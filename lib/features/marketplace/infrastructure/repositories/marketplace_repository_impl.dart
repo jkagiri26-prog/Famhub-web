@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
 import 'package:famhub_app/features/marketplace/domain/entities/stock_item.dart';
 import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart';
+import 'package:famhub_app/features/marketplace/domain/models/buyer_order_item.dart';
 import 'package:famhub_app/features/marketplace/domain/models/contact_unlock_payment.dart';
 import 'package:famhub_app/features/marketplace/domain/models/listing_edit_changes.dart';
 import 'package:famhub_app/features/marketplace/domain/models/listing_image_file.dart';
@@ -458,6 +459,18 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
   Future<MarketplaceOrder?> fetchBuyerOrder(String orderId) async {
     final row = await dataSource.fetchBuyerOrder(orderId);
     return row == null ? null : MarketplaceOrder.fromJson(row);
+  }
+
+  @override
+  Future<List<MarketplaceOrder>> fetchBuyerOrders() async {
+    final rows = await dataSource.fetchBuyerOrders();
+    return [for (final row in rows) MarketplaceOrder.fromJson(row)];
+  }
+
+  @override
+  Future<List<BuyerOrderItem>> fetchBuyerOrderItems(String orderId) async {
+    final rows = await dataSource.fetchBuyerOrderItems(orderId);
+    return [for (final row in rows) BuyerOrderItem.fromJson(row)];
   }
 
   @override

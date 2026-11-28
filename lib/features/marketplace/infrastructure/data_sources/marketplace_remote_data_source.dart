@@ -1368,11 +1368,42 @@ class MarketplaceRemoteDataSource {
         .from('orders')
         .select(
           'id, listing_id, buyer_entity_id, seller_entity_id, quantity, '
-          'total_amount, currency, status, created_at',
+          'total_amount, currency, status, created_at, updated_at',
         )
         .eq('id', orderId)
         .maybeSingle();
     return response;
+  }
+
+  /// Read the authenticated buyer's order history. RLS scopes rows to the
+  /// current buyer profile.
+  Future<List<Map<String, dynamic>>> fetchBuyerOrders() async {
+    final response = await _client
+        .schema('commerce')
+        .from('orders')
+        .select(
+          'id, listing_id, buyer_entity_id, seller_entity_id, quantity, '
+          'total_amount, currency, status, created_at, updated_at',
+        )
+        .order('created_at', ascending: false);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Read the line rows for one authenticated buyer order. RLS scopes the
+  /// parent order and its items to the current buyer profile.
+  Future<List<Map<String, dynamic>>> fetchBuyerOrderItems(
+    String orderId,
+  ) async {
+    final response = await _client
+        .schema('commerce')
+        .from('order_items')
+        .select(
+          'id, order_id, listing_id, product_id, variant_id, unit_id, unit, '
+          'quantity, price_per_unit, total_amount, created_at',
+        )
+        .eq('order_id', orderId)
+        .order('created_at', ascending: true);
+    return (response as List).cast<Map<String, dynamic>>();
   }
 
   /// Create or reuse the contact-unlock Finance obligation and M-Pesa

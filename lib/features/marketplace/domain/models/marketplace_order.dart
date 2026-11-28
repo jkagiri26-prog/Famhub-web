@@ -55,6 +55,7 @@ class MarketplaceOrder {
   final MarketplaceOrderStatus status;
   final String rawStatus;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const MarketplaceOrder({
     required this.id,
@@ -67,6 +68,7 @@ class MarketplaceOrder {
     required this.status,
     required this.rawStatus,
     this.createdAt,
+    this.updatedAt,
   });
 
   factory MarketplaceOrder.fromJson(Map<String, dynamic> json) {
@@ -82,6 +84,7 @@ class MarketplaceOrder {
       status: MarketplaceOrderStatus.fromBackend(rawStatus),
       rawStatus: rawStatus,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
     );
   }
 

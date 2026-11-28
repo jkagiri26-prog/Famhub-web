@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/models/my_reputation_state.dart';
+import '../domain/models/order_review_opportunity.dart';
 import '../domain/models/reputation_rating_summary.dart';
 import '../domain/models/reputation_review.dart';
 
@@ -92,9 +93,7 @@ class ReputationReviewsService {
     if (response is List && response.isNotEmpty) {
       final row = response.first;
       if (row is Map) {
-        return ReputationRatingSummary.fromJson(
-          Map<String, dynamic>.from(row),
-        );
+        return ReputationRatingSummary.fromJson(Map<String, dynamic>.from(row));
       }
     }
     if (response is Map) {
@@ -154,6 +153,26 @@ class ReputationReviewsService {
     return null;
   }
 
+  Future<List<OrderReviewOpportunity>> fetchOrderReviewOpportunities({
+    required String orderId,
+    String? orderItemId,
+  }) async {
+    final response = await _client
+        .schema('system')
+        .rpc(
+          'get_reputation_order_review_opportunities',
+          params: {'p_order_id': orderId, 'p_order_item_id': orderItemId},
+        );
+    if (response is! List) return const [];
+    return response
+        .whereType<Map>()
+        .map(
+          (row) =>
+              OrderReviewOpportunity.fromJson(Map<String, dynamic>.from(row)),
+        )
+        .toList(growable: false);
+  }
+
   Future<void> submitRating({
     required String subjectId,
     required int rating,
@@ -171,7 +190,10 @@ class ReputationReviewsService {
         );
   }
 
-  Future<void> editRating({required String ratingId, required int rating}) async {
+  Future<void> editRating({
+    required String ratingId,
+    required int rating,
+  }) async {
     await _client
         .schema('system')
         .rpc(

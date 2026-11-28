@@ -37,6 +37,8 @@ import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 import 'package:famhub_app/features/farm_management/presentation/pages/farm_management_page.dart'
     as farm;
 import 'package:famhub_app/features/marketplace/presentation/pages/marketplace_page.dart';
+import 'package:famhub_app/features/marketplace/presentation/pages/buyer_orders_page.dart';
+import 'package:famhub_app/features/marketplace/presentation/pages/buyer_order_detail_page.dart';
 import 'package:famhub_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:famhub_app/features/financing/presentation/pages/financing_page.dart';
 import 'package:famhub_app/features/financing/presentation/pages/financing_catalogue_page.dart';
@@ -124,18 +126,26 @@ class DynamicRouteRegistrar {
       final path =
           ModuleRegistry.byId(module.moduleId)?.entryRoute ?? module.route;
       signature.add((module.moduleId, path));
+      if (module.moduleId == 'marketplace') {
+        signature
+          ..add((AppRoutes.marketplaceOrdersName, AppRoutes.marketplaceOrders))
+          ..add((
+            AppRoutes.marketplaceOrderDetailName,
+            AppRoutes.marketplaceOrderDetail,
+          ));
+      }
+
       if (module.moduleId == 'finance') {
         signature
           ..add((AppRoutes.financingCatalogName, AppRoutes.financingCatalog))
-          ..add(
-            (AppRoutes.financingManagementName, AppRoutes.financingManagement),
-          )
-          ..add(
-            (
-              AppRoutes.financingProviderDetailName,
-              AppRoutes.financingProviderDetail,
-            ),
-          );
+          ..add((
+            AppRoutes.financingManagementName,
+            AppRoutes.financingManagement,
+          ))
+          ..add((
+            AppRoutes.financingProviderDetailName,
+            AppRoutes.financingProviderDetail,
+          ));
       }
     }
     for (final key in _workspaceKeys) {
@@ -216,6 +226,25 @@ class DynamicRouteRegistrar {
         ),
       );
 
+      // Buyer order history/detail. Registered only while Marketplace is
+      // enabled, matching the existing module-scoped route convention.
+      if (module.moduleId == 'marketplace') {
+        moduleRoutes.addAll([
+          GoRoute(
+            path: AppRoutes.marketplaceOrders,
+            name: AppRoutes.marketplaceOrdersName,
+            builder: (context, state) => const BuyerOrdersPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.marketplaceOrderDetail,
+            name: AppRoutes.marketplaceOrderDetailName,
+            builder: (context, state) => BuyerOrderDetailPage(
+              orderId: state.pathParameters['orderId'] ?? '',
+            ),
+          ),
+        ]);
+      }
+
       // Finance Phase 1 catalogue sub-pages.
       // Registered inside this loop (rather than as static shell routes) so
       // they only exist while the `finance` module is enabled — a disabled
@@ -254,7 +283,8 @@ class DynamicRouteRegistrar {
     // builder is present. The route gate rejects configured-but-ineligible
     // Trader modules rather than bypassing enablement or maintenance.
     for (final key in _workspaceKeys) {
-      final builder = workspaceBuilders[key] ??
+      final builder =
+          workspaceBuilders[key] ??
           (key == 'trader' ? ModulePageRegistry.resolve('trader') : null);
       if (builder == null) continue;
       final (name, path) = _workspaceRoute(key);
@@ -262,10 +292,8 @@ class DynamicRouteRegistrar {
         GoRoute(
           path: path,
           name: name,
-          builder: (context, state) => _WorkspaceLandingRoute(
-            workspaceKey: key,
-            builder: builder,
-          ),
+          builder: (context, state) =>
+              _WorkspaceLandingRoute(workspaceKey: key, builder: builder),
         ),
       );
     }
@@ -340,11 +368,7 @@ class DynamicRouteRegistrar {
     return buildRouter(enabledModules);
   }
 
-  static const _workspaceKeys = [
-    'farm_management',
-    'admin_console',
-    'trader',
-  ];
+  static const _workspaceKeys = ['farm_management', 'admin_console', 'trader'];
 
   static Map<String, ModulePageBuilder> _workspaceBuilders(
     List<RuntimeModule> modules,
@@ -457,9 +481,7 @@ class _WorkspaceLandingRouteState
     _invalidateHistoryRestore();
   }
 
-  void _observeHistoryRestore(
-    Future<WorkspaceHistoryRestoreResult> restore,
-  ) {
+  void _observeHistoryRestore(Future<WorkspaceHistoryRestoreResult> restore) {
     final generation = ++_uiGeneration;
     _historyRestoreOwnsUi = true;
     if (mounted) {
@@ -527,12 +549,12 @@ class _WorkspaceLandingRouteState
       );
     }
     if (_historyRestoreFailed) {
-      final message = _historyRestoreMessage ??
+      final message =
+          _historyRestoreMessage ??
           'The recorded workspace context could not be restored.';
       return ErrorStateWidget(
         title: 'Workspace history unavailable',
-        message:
-            '$message\n\nSelect a workspace from the app bar to continue.',
+        message: '$message\n\nSelect a workspace from the app bar to continue.',
       );
     }
 
@@ -643,9 +665,10 @@ class _WorkspaceLandingRouteState
         message: 'The active workspace could not be resolved.',
       );
     }
-    final rawType = (activeWorkspaceEntries.single.category ??
-            activeWorkspaceEntries.single.name)
-        .trim();
+    final rawType =
+        (activeWorkspaceEntries.single.category ??
+                activeWorkspaceEntries.single.name)
+            .trim();
     final activeType = WorkspaceDashboardCatalog.normalizeType(rawType);
     final expectedType = switch (widget.workspaceKey) {
       'farm_management' => 'farmer',

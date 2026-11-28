@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../entities/listing.dart';
 import '../entities/stock_item.dart';
 import '../enums/listing_status.dart';
+import '../models/buyer_order_item.dart';
 import '../models/contact_unlock_payment.dart';
 import '../models/listing_edit_changes.dart';
 import '../models/listing_image_file.dart';
@@ -65,6 +66,14 @@ abstract class MarketplaceRepository {
   /// Read the authenticated buyer's order by id. RLS limits the result to
   /// orders owned by the current buyer profile.
   Future<MarketplaceOrder?> fetchBuyerOrder(String orderId);
+
+  /// Read the authenticated buyer's order history. RLS limits rows to the
+  /// current buyer profile.
+  Future<List<MarketplaceOrder>> fetchBuyerOrders();
+
+  /// Read the item lines for an authenticated buyer's order. RLS limits the
+  /// parent order and its lines to the current buyer profile.
+  Future<List<BuyerOrderItem>> fetchBuyerOrderItems(String orderId);
 
   /// Cancel a pending order as its authenticated buyer via
   /// `commerce.cancel_listing_order(uuid, text)`.

@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
 import 'package:famhub_app/features/marketplace/domain/entities/stock_item.dart';
 import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart';
+import 'package:famhub_app/features/marketplace/domain/models/buyer_order_item.dart';
 import 'package:famhub_app/features/marketplace/domain/models/contact_unlock_payment.dart';
 import 'package:famhub_app/features/marketplace/domain/models/listing_edit_changes.dart';
 import 'package:famhub_app/features/marketplace/domain/models/listing_image_file.dart';
@@ -500,6 +501,14 @@ class DemoMarketplaceRepository implements MarketplaceRepository {
 
   @override
   Future<MarketplaceOrder?> fetchBuyerOrder(String orderId) async => null;
+
+  @override
+  Future<List<MarketplaceOrder>> fetchBuyerOrders() async => const [];
+
+  @override
+  Future<List<BuyerOrderItem>> fetchBuyerOrderItems(String orderId) async {
+    return const [];
+  }
 
   @override
   Future<MarketplaceOrder> cancelListingOrder({

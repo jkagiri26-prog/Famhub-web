@@ -41,11 +41,20 @@ class AppRoutes {
   static const marketplace = '/marketplace';
   static const marketplaceName = 'marketplace';
 
+  /// Buyer order history and detail.
+  static const marketplaceOrders = '/marketplace/orders';
+  static const marketplaceOrdersName = 'marketplace_orders';
+  static const marketplaceOrderDetail = '/marketplace/orders/:orderId';
+  static const marketplaceOrderDetailName = 'marketplace_order_detail';
+
+  static String marketplaceOrderDetailLocation(String orderId) =>
+      '/marketplace/orders/$orderId';
+
   /// Analytics module
   static const analytics = '/analytics';
   static const analyticsName = 'analytics';
 
-    /// Finance module
+  /// Finance module
   static const finance = '/finance';
   static const financeName = 'finance';
 
@@ -146,7 +155,7 @@ class AppRoutes {
   // SYSTEM
   // =========================
 
-    // =========================
+  // =========================
   // ENTERPRISE PHASE: SYSTEM PAGES
   // =========================
 

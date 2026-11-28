@@ -7,6 +7,7 @@ import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import '../../domain/entities/listing.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../domain/enums/listing_status.dart';
+import '../../domain/models/buyer_order_item.dart';
 import '../../domain/models/contact_unlock_payment.dart';
 import '../../domain/models/listing_edit_changes.dart';
 import '../../domain/models/listing_edit_images_state.dart';
@@ -572,6 +573,8 @@ class BuyerOrderController extends Notifier<BuyerOrderCreationState> {
       _retryKey = null;
       state = BuyerOrderSuccess(order);
       ref.invalidate(buyerOrderDetailsProvider(order.id));
+      ref.invalidate(buyerOrdersProvider);
+      ref.invalidate(buyerOrderItemsProvider(order.id));
     } catch (error) {
       state = BuyerOrderFailure(_orderErrorMessage(error));
     }
@@ -632,6 +635,19 @@ final buyerOrderDetailsProvider =
     FutureProvider.family<MarketplaceOrder?, String>((ref, orderId) async {
       final repo = ref.read(marketplaceRepositoryProvider);
       return repo.fetchBuyerOrder(orderId);
+    });
+
+/// Authenticated buyer order history. The backend/RLS scopes the rows.
+final buyerOrdersProvider = FutureProvider<List<MarketplaceOrder>>((ref) async {
+  final repo = ref.read(marketplaceRepositoryProvider);
+  return repo.fetchBuyerOrders();
+});
+
+/// Item lines for one authenticated buyer order.
+final buyerOrderItemsProvider =
+    FutureProvider.family<List<BuyerOrderItem>, String>((ref, orderId) async {
+      final repo = ref.read(marketplaceRepositoryProvider);
+      return repo.fetchBuyerOrderItems(orderId);
     });
 
 /// Current contact-unlock/payment state for the active buyer and listing.
