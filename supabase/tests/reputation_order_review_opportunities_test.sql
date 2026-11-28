@@ -529,6 +529,85 @@ BEGIN
 END;
 $existing_state$;
 
+-- Add a separately submitted verified rating/review for product one, and a
+-- verified-only state for product two. The existing unverified product-one
+-- row must remain untouched.
+DO $verified_state$
+DECLARE
+    v_engagement uuid;
+    v_product_one uuid;
+    v_product_two uuid;
+    v_result record;
+    v_count integer;
+BEGIN
+    SELECT id INTO v_engagement
+      FROM reputation.engagements
+     WHERE commerce_order_id = 'e7000000-0000-4000-8000-000000001001';
+    SELECT id INTO v_product_one
+      FROM reputation.subjects
+     WHERE subject_type = 'item'
+       AND subject_role = 'product'
+       AND item_id = 'e7000000-0000-4000-8000-000000000401';
+    SELECT id INTO v_product_two
+      FROM reputation.subjects
+     WHERE subject_type = 'item'
+       AND subject_role = 'product'
+       AND item_id = 'e7000000-0000-4000-8000-000000000402';
+
+    PERFORM pg_temp.actor(
+        'e7000000-0000-4000-8000-000000000901',
+        'authenticated'
+    );
+
+    -- Before the verified submission, the gateway must expose the existing
+    -- unverified-only state without inventing a verified row.
+    SELECT count(*) INTO v_count
+      FROM system.get_reputation_order_review_opportunities(
+          'e7000000-0000-4000-8000-000000001001'
+      ) AS x
+     WHERE x.subject_id = v_product_one
+       AND x.unverified_rating_id IS NOT NULL
+       AND x.unverified_rating_verification_status = 'unverified'
+       AND x.verified_rating_id IS NULL
+       AND x.existing_rating_id = x.unverified_rating_id;
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'TEST FAILED: unverified-only opportunity state mismatch';
+    END IF;
+
+    SELECT * INTO v_result
+      FROM reputation.submit_rating(v_product_one, 5::smallint, v_engagement);
+    IF v_result.verification_status <> 'verified' THEN
+        RAISE EXCEPTION 'verified product-one rating fixture failed: %', v_result;
+    END IF;
+
+    SELECT * INTO v_result
+      FROM reputation.submit_review(
+          v_product_one,
+          'Verified product one review.',
+          NULL, NULL, v_engagement, 'display_name'
+      );
+    IF v_result.verification_status <> 'verified' THEN
+        RAISE EXCEPTION 'verified product-one review fixture failed: %', v_result;
+    END IF;
+
+    SELECT * INTO v_result
+      FROM reputation.submit_rating(v_product_two, 4::smallint, v_engagement);
+    IF v_result.verification_status <> 'verified' THEN
+        RAISE EXCEPTION 'verified product-two rating fixture failed: %', v_result;
+    END IF;
+
+    SELECT * INTO v_result
+      FROM reputation.submit_review(
+          v_product_two,
+          'Verified product two review.',
+          NULL, NULL, v_engagement, 'display_name'
+      );
+    IF v_result.verification_status <> 'verified' THEN
+        RAISE EXCEPTION 'verified product-two review fixture failed: %', v_result;
+    END IF;
+END;
+$verified_state$;
+
 -- ---------------------------------------------------------------------------
 -- Non-opportunity orders.
 -- ---------------------------------------------------------------------------
@@ -916,7 +995,13 @@ BEGIN
        AND x.subject_id = v_seller_subject
        AND x.seller_subject_id = v_seller_subject
        AND x.seller_entity_id = 'e7000000-0000-4000-8000-000000000203'
-       AND x.order_item_id IS NULL;
+       AND x.order_item_id IS NULL
+       AND x.existing_rating_id IS NULL
+       AND x.existing_review_id IS NULL
+       AND x.unverified_rating_id IS NULL
+       AND x.verified_rating_id IS NULL
+       AND x.unverified_review_id IS NULL
+       AND x.verified_review_id IS NULL;
     IF v_count <> 1 THEN
         RAISE EXCEPTION 'TEST FAILED: seller opportunity mapping';
     END IF;
@@ -933,7 +1018,17 @@ BEGIN
            'e7000000-0000-4000-8000-000000001014'::uuid
        ]
        AND x.product_id = 'e7000000-0000-4000-8000-000000000401'
-       AND x.variant_id = 'e7000000-0000-4000-8000-000000000501';
+       AND x.variant_id = 'e7000000-0000-4000-8000-000000000501'
+       AND x.unverified_rating_id IS NOT NULL
+       AND x.unverified_rating_verification_status = 'unverified'
+       AND x.verified_rating_id IS NOT NULL
+       AND x.verified_rating_verification_status = 'verified'
+       AND x.unverified_review_id IS NOT NULL
+       AND x.unverified_review_verification_status = 'unverified'
+       AND x.verified_review_id IS NOT NULL
+       AND x.verified_review_verification_status = 'verified'
+       AND x.existing_rating_id = x.verified_rating_id
+       AND x.existing_review_id = x.verified_review_id;
     IF v_count <> 1 THEN
         RAISE EXCEPTION 'TEST FAILED: product one mapping/grouping';
     END IF;
@@ -944,7 +1039,15 @@ BEGIN
       ) AS x
      WHERE x.opportunity_kind = 'product'
        AND x.subject_id = v_product_two_subject
-       AND x.order_item_id = 'e7000000-0000-4000-8000-000000001012';
+       AND x.order_item_id = 'e7000000-0000-4000-8000-000000001012'
+       AND x.unverified_rating_id IS NULL
+       AND x.verified_rating_id IS NOT NULL
+       AND x.verified_rating_verification_status = 'verified'
+       AND x.unverified_review_id IS NULL
+       AND x.verified_review_id IS NOT NULL
+       AND x.verified_review_verification_status = 'verified'
+       AND x.existing_rating_id = x.verified_rating_id
+       AND x.existing_review_id = x.verified_review_id;
     IF v_count <> 1 THEN
         RAISE EXCEPTION 'TEST FAILED: product two mapping';
     END IF;
@@ -959,18 +1062,55 @@ BEGIN
         RAISE EXCEPTION 'TEST FAILED: unrelated seller product returned';
     END IF;
 
-    -- Existing unverified state must be surfaced accurately.
+    -- Existing unverified content remains present beside the verified content,
+    -- and the explicit fields expose both without arbitrary selection.
     SELECT count(*) INTO v_count
-      FROM system.get_reputation_order_review_opportunities(
-          'e7000000-0000-4000-8000-000000001001'
-      ) AS x
-     WHERE x.subject_id = v_product_one_subject
-       AND x.existing_rating_id IS NOT NULL
-       AND x.existing_rating_verification_status = 'unverified'
-       AND x.existing_review_id IS NOT NULL
-       AND x.existing_review_verification_status = 'unverified';
+      FROM reputation.ratings
+     WHERE subject_id = v_product_one_subject
+       AND reviewer_profile_id = 'e7000000-0000-4000-8000-000000000101'
+       AND verification_status = 'unverified';
     IF v_count <> 1 THEN
-        RAISE EXCEPTION 'TEST FAILED: existing unverified state not exposed';
+        RAISE EXCEPTION 'TEST FAILED: unverified product-one rating disappeared';
+    END IF;
+
+    SELECT count(*) INTO v_count
+      FROM reputation.ratings r
+      JOIN reputation.verification_snapshots s
+        ON s.rating_id = r.id
+     WHERE r.subject_id = v_product_one_subject
+       AND r.reviewer_profile_id = 'e7000000-0000-4000-8000-000000000101'
+       AND r.verification_status = 'verified'
+       AND s.engagement_id = (
+           SELECT id FROM reputation.engagements
+            WHERE commerce_order_id = 'e7000000-0000-4000-8000-000000001001'
+       );
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'TEST FAILED: verified product-one snapshot/engagement mismatch';
+    END IF;
+
+    SELECT count(*) INTO v_count
+      FROM reputation.reviews r
+      JOIN reputation.verification_snapshots s
+        ON s.review_id = r.id
+     WHERE r.subject_id = v_product_one_subject
+       AND r.reviewer_profile_id = 'e7000000-0000-4000-8000-000000000101'
+       AND r.verification_status = 'verified'
+       AND s.engagement_id = (
+           SELECT id FROM reputation.engagements
+            WHERE commerce_order_id = 'e7000000-0000-4000-8000-000000001001'
+       );
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'TEST FAILED: verified product-one review snapshot/engagement mismatch';
+    END IF;
+
+    SELECT count(*) INTO v_count
+      FROM reputation.reviews
+     WHERE subject_id = v_product_one_subject
+       AND reviewer_profile_id = 'e7000000-0000-4000-8000-000000000101'
+       AND verification_status = 'unverified'
+       AND engagement_id IS NULL;
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'TEST FAILED: unverified product-one review disappeared';
     END IF;
 
     -- Optional item filter keeps seller and narrows product rows.

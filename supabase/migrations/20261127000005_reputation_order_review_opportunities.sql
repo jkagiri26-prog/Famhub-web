@@ -16,6 +16,11 @@
 --   delivery evidence and does not read Finance or the unapplied returns/
 --   refunds migration. Until those producers exist, this RPC must not be used
 --   to enable a user-facing verified-review action.
+--
+-- Mixed-state dependency:
+--   This gateway requires reputation.get_my_subject_state mixed fields and
+--   reputation.get_my_subject_review_state from 20261127000006. Apply 00006
+--   before invoking this gateway in production.
 -- ============================================================================
 
 BEGIN;
@@ -36,10 +41,25 @@ RETURNS TABLE (
     product_id uuid,
     variant_id uuid,
     order_item_ids uuid[],
+    -- Legacy compatibility fields. These retain their pre-mixed-state
+    -- semantics: rating fields prefer the verified rating when both exist;
+    -- review fields are the latest review by the caller for the subject.
     existing_rating_id uuid,
     existing_rating_verification_status text,
     existing_review_id uuid,
-    existing_review_verification_status text
+    existing_review_verification_status text,
+    -- Explicit mixed rating state.
+    unverified_rating_id uuid,
+    unverified_rating smallint,
+    unverified_rating_verification_status text,
+    verified_rating_id uuid,
+    verified_rating smallint,
+    verified_rating_verification_status text,
+    -- Explicit review state, scoped to the current engagement.
+    unverified_review_id uuid,
+    unverified_review_verification_status text,
+    verified_review_id uuid,
+    verified_review_verification_status text
 )
 LANGUAGE plpgsql
 VOLATILE
@@ -54,10 +74,8 @@ DECLARE
     v_product_eligibility record;
     v_product_subject record;
     v_order_item_ids uuid[];
-    v_existing_rating_id uuid;
-    v_existing_rating_verification_status text;
-    v_existing_review_id uuid;
-    v_existing_review_verification_status text;
+    v_state record;
+    v_review_state record;
 BEGIN
     IF p_order_id IS NULL THEN
         RAISE EXCEPTION 'order_id is required' USING ERRCODE = '22023';
@@ -136,17 +154,18 @@ BEGIN
            AND ep.entity_id IS NOT NULL
          LIMIT 1;
 
-        SELECT s.rating_id,
-               s.rating_verification_status,
-               s.review_id,
-               s.review_verification_status
-          INTO v_existing_rating_id,
-               v_existing_rating_verification_status,
-               v_existing_review_id,
-               v_existing_review_verification_status
+        SELECT *
+          INTO v_state
           FROM reputation.get_my_subject_state(
               v_seller_eligibility.subject_id
-          ) AS s;
+          );
+
+        SELECT *
+          INTO v_review_state
+          FROM reputation.get_my_subject_review_state(
+              v_seller_eligibility.subject_id,
+              v_engagement_id
+          );
 
         RETURN QUERY
         SELECT p_order_id,
@@ -160,10 +179,20 @@ BEGIN
                NULL::uuid,
                NULL::uuid,
                NULL::uuid[],
-               v_existing_rating_id,
-               v_existing_rating_verification_status,
-               v_existing_review_id,
-               v_existing_review_verification_status;
+               v_state.rating_id,
+               v_state.rating_verification_status,
+               v_state.review_id,
+               v_state.review_verification_status,
+               v_state.unverified_rating_id,
+               v_state.unverified_rating,
+               v_state.unverified_rating_verification_status,
+               v_state.verified_rating_id,
+               v_state.verified_rating,
+               v_state.verified_rating_verification_status,
+               v_review_state.unverified_review_id,
+               v_review_state.unverified_review_verification_status,
+               v_review_state.verified_review_id,
+               v_review_state.verified_review_verification_status;
     END IF;
 
     -- Product opportunities: one per distinct eligible product subject, not
@@ -214,17 +243,18 @@ BEGIN
             CONTINUE;
         END IF;
 
-        SELECT s.rating_id,
-               s.rating_verification_status,
-               s.review_id,
-               s.review_verification_status
-          INTO v_existing_rating_id,
-               v_existing_rating_verification_status,
-               v_existing_review_id,
-               v_existing_review_verification_status
+        SELECT *
+          INTO v_state
           FROM reputation.get_my_subject_state(
               v_product_subject.subject_id
-          ) AS s;
+          );
+
+        SELECT *
+          INTO v_review_state
+          FROM reputation.get_my_subject_review_state(
+              v_product_subject.subject_id,
+              v_engagement_id
+          );
 
         RETURN QUERY
         SELECT p_order_id,
@@ -238,10 +268,20 @@ BEGIN
                v_product_eligibility.purchased_item_id,
                v_product_eligibility.purchased_variant_id,
                v_order_item_ids,
-               v_existing_rating_id,
-               v_existing_rating_verification_status,
-               v_existing_review_id,
-               v_existing_review_verification_status;
+               v_state.rating_id,
+               v_state.rating_verification_status,
+               v_state.review_id,
+               v_state.review_verification_status,
+               v_state.unverified_rating_id,
+               v_state.unverified_rating,
+               v_state.unverified_rating_verification_status,
+               v_state.verified_rating_id,
+               v_state.verified_rating,
+               v_state.verified_rating_verification_status,
+               v_review_state.unverified_review_id,
+               v_review_state.unverified_review_verification_status,
+               v_review_state.verified_review_id,
+               v_review_state.verified_review_verification_status;
     END LOOP;
 END;
 $function$;
