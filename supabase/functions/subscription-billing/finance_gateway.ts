@@ -16,7 +16,7 @@ export type SubscriptionAttemptRequest = {
 };
 
 export interface SubscriptionFinanceGateway extends FinanceGateway {
-  requestAnnualSubscriptionMpesaAttempt(
+  requestSubscriptionMpesaAttempt(
     subscriptionCycleId: string,
     phone: string,
     idempotencyKey: string,
@@ -90,7 +90,7 @@ export function createSubscriptionFinanceGateway(
   }
 
   return {
-    async requestAnnualSubscriptionMpesaAttempt(
+    async requestSubscriptionMpesaAttempt(
       subscriptionCycleId,
       phone,
       idempotencyKey,

@@ -44,7 +44,7 @@ class FakeGateway implements SubscriptionFinanceGateway {
   failureCalls = 0;
   loadedAttempt: MpesaPaymentAttempt | null = attempt;
 
-  async requestAnnualSubscriptionMpesaAttempt(
+  async requestSubscriptionMpesaAttempt(
     subscriptionCycleId: string,
     _phone: string,
     _idempotencyKey: string,

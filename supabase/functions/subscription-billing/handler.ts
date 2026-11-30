@@ -74,7 +74,7 @@ export async function handleSubscriptionBillingRequest(
 
   let requested;
   try {
-    requested = await deps.finance.requestAnnualSubscriptionMpesaAttempt(
+    requested = await deps.finance.requestSubscriptionMpesaAttempt(
       subscriptionCycleId,
       phone,
       idempotencyKey,
@@ -117,7 +117,7 @@ export async function handleSubscriptionBillingRequest(
     accountReference: `subscription:${
       requested.subscriptionCycleId || subscriptionCycleId
     }`,
-    transactionDesc: "Vunio annual subscription",
+    transactionDesc: "Vunio subscription",
   };
 
   try {

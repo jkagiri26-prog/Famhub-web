@@ -1103,20 +1103,39 @@ class MarketplaceRemoteDataSource {
     }
   }
 
-  /// Update an existing listing.
+  /// Update an existing listing through the canonical edit RPC.
+  ///
+  /// Legacy callers may still pass a broad payload, but only the canonical
+  /// editable fields are forwarded. Protected lifecycle/ownership fields are
+  /// never sent to the backend.
   Future<Map<String, dynamic>> updateListing(
     String id,
     Map<String, dynamic> payload,
   ) async {
+    final changes = <String, dynamic>{};
+    for (final key in const [
+      'title',
+      'description',
+      'price_per_unit',
+      'currency',
+    ]) {
+      if (payload.containsKey(key)) changes[key] = payload[key];
+    }
+    if (changes.isEmpty) {
+      throw Exception('No editable listing fields provided.');
+    }
     try {
       final response = await _client
           .schema('marketplace')
-          .from('listings')
-          .update({...payload, 'updated_at': DateTime.now().toIso8601String()})
-          .eq('id', id)
-          .select()
-          .single();
-      return response;
+          .rpc(
+            'update_listing',
+            params: {'p_listing_id': id, 'p_changes': changes},
+          );
+      final row = MarketplaceRemoteDataSource._firstListingRow(response);
+      if (row == null) {
+        throw Exception('Listing update returned no row.');
+      }
+      return row;
     } on PostgrestException catch (e) {
       throw Exception('Failed to update listing: ${e.message}');
     } catch (e) {
@@ -1124,17 +1143,15 @@ class MarketplaceRemoteDataSource {
     }
   }
 
-  /// Archive (soft-delete) a listing.
+  /// Archive (soft-delete) a listing through the canonical lifecycle RPC.
   Future<void> archiveListing(String id) async {
     try {
       await _client
           .schema('marketplace')
-          .from('listings')
-          .update({
-            'status': 'archived',
-            'updated_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', id);
+          .rpc(
+            'set_listing_status',
+            params: {'p_listing_id': id, 'p_status': 'archived'},
+          );
     } on PostgrestException catch (e) {
       throw Exception('Failed to archive listing: ${e.message}');
     } catch (e) {
@@ -1142,20 +1159,20 @@ class MarketplaceRemoteDataSource {
     }
   }
 
-  /// Publish a listing (move from draft → active).
+  /// Publish a listing (move to active) through the canonical lifecycle RPC.
   Future<Map<String, dynamic>> publishListing(String id) async {
     try {
       final response = await _client
           .schema('marketplace')
-          .from('listings')
-          .update({
-            'status': 'active',
-            'updated_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', id)
-          .select()
-          .single();
-      return response;
+          .rpc(
+            'set_listing_status',
+            params: {'p_listing_id': id, 'p_status': 'active'},
+          );
+      final row = MarketplaceRemoteDataSource._firstListingRow(response);
+      if (row == null) {
+        throw Exception('Listing activation returned no row.');
+      }
+      return row;
     } on PostgrestException catch (e) {
       throw Exception('Failed to publish listing: ${e.message}');
     } catch (e) {
