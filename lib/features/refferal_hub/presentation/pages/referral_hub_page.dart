@@ -1,63 +1,596 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:famhub_app/core/session/app_session.dart';
+import 'package:famhub_app/core/session/session_provider.dart';
+import 'package:famhub_app/features/refferal_hub/application/providers/referral_hub_providers.dart';
+import 'package:famhub_app/features/refferal_hub/domain/models/referral_summary.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
-import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 import 'package:famhub_app/shared/layouts/section_container_widget.dart';
 import 'package:famhub_app/shared/widgets/cards/stats_card_widget.dart';
+import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
+import 'package:famhub_app/shared/widgets/states/empty_state_widget.dart';
+import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
+import 'package:famhub_app/shared/widgets/states/loading_state_widget.dart';
 
 import '../widgets/referral_action_card_widget.dart';
-import '../widgets/referral_milestone_card_widget.dart';
-import '../widgets/referral_earning_tile_widget.dart';
-import '../widgets/referral_user_tile_widget.dart';
-import '../widgets/referral_leaderboard_tile_widget.dart';
+import '../widgets/referral_history_tile_widget.dart';
+import '../widgets/referral_progress_card_widget.dart';
 import '../widgets/referral_withdraw_button_widget.dart';
 
-class ReferralHubPage extends StatelessWidget {
+class ReferralHubPage extends ConsumerWidget {
   const ReferralHubPage({super.key});
 
-  static const String referralCode = "FAM-772-HUB";
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+
+    return ResponsiveWrapper(
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          ModuleHeaderWidget(
+            title: 'Referral Hub',
+            subtitle: 'Invite • Earn • Network Growth',
+            trailingIcon: Icons.share_outlined,
+            onTrailingTap: () {},
+          ),
+          const SizedBox(height: 16),
+          Expanded(child: _ReferralHubBody(session: session)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReferralHubBody extends StatelessWidget {
+  final AppSession session;
+
+  const _ReferralHubBody({required this.session});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 4,
-      child: ResponsiveWrapper(
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
+    if (session is InitializingSession) {
+      return const _StateList(
+        icon: Icons.hourglass_top_outlined,
+        title: 'Loading Refer & Earn',
+        message: 'Checking your account…',
+        loading: true,
+      );
+    }
 
-            /// Shared Header
-            ModuleHeaderWidget(
-              title: 'Referral Hub',
-              subtitle: 'Invite ? Earn ? Network Growth',
-              trailingIcon: Icons.share_outlined,
-              onTrailingTap: () {},
-            ),
+    if (session is SessionFailure) {
+      return const _StateList(
+        icon: Icons.cloud_off_outlined,
+        title: "Couldn't load Refer & Earn",
+        message: 'We could not restore your session. Please try again.',
+      );
+    }
 
-            const SizedBox(height: 16),
+    if (!session.isAuthenticated) {
+      return const _StateList(
+        icon: Icons.lock_outline,
+        title: 'Sign in to view Refer & Earn',
+        message: 'Your referral summary is linked to your Vunio account.',
+      );
+    }
 
-            /// Tabs
-            const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'Overview'),
-                Tab(text: 'Earnings'),
-                Tab(text: 'My Referrals'),
-                Tab(text: 'Leaderboard'),
+    if (!session.hasProfile) {
+      return const _StateList(
+        icon: Icons.person_off_outlined,
+        title: 'Complete your profile',
+        message:
+            'Your referral summary will appear once your profile is ready.',
+      );
+    }
+
+    return const _ReferralHubContent();
+  }
+}
+
+class _ReferralHubContent extends StatelessWidget {
+  const _ReferralHubContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DefaultTabController(
+      length: 3,
+      child: Column(
+        children: [
+          TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: 'Overview'),
+              Tab(text: 'Earnings'),
+              Tab(text: 'Referral History'),
+            ],
+          ),
+          SizedBox(height: 12),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _OverviewTab(),
+                _PlaceholderTab(
+                  icon: Icons.payments_outlined,
+                  title: 'Earnings',
+                  message:
+                      'Detailed referral earnings and payout history will be '
+                      'available in a later phase.',
+                ),
+                _ReferralHistoryTab(),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-            const SizedBox(height: 12),
+class _OverviewTab extends ConsumerWidget {
+  const _OverviewTab();
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summaryAsync = ref.watch(referralSummaryProvider);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 80),
+      children: [
+        const _ReferralCodeSection(),
+        const SizedBox(height: 16),
+        summaryAsync.when(
+          loading: () =>
+              const _LoadingCard(message: 'Loading your referral summary…'),
+          error: (_, __) => _MessageCard(
+            icon: Icons.cloud_off_outlined,
+            title: "Couldn't load Refer & Earn",
+            message: 'We could not load your referral summary.',
+            onRetry: () => ref.invalidate(referralSummaryProvider),
+          ),
+          data: (summary) => _SummaryContent(summary: summary),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReferralCodeSection extends ConsumerWidget {
+  const _ReferralCodeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final codeAsync = ref.watch(referralCodeProvider);
+
+    return codeAsync.when(
+      loading: () => const ReferralActionCardWidget(isLoading: true),
+      error: (_, __) => ReferralActionCardWidget(
+        errorMessage: "We couldn't load your referral code.",
+        onRetry: () => ref.invalidate(referralCodeProvider),
+      ),
+      data: (code) => ReferralActionCardWidget(referralCode: code),
+    );
+  }
+}
+
+class _ReferralHistoryTab extends ConsumerStatefulWidget {
+  const _ReferralHistoryTab();
+
+  @override
+  ConsumerState<_ReferralHistoryTab> createState() =>
+      _ReferralHistoryTabState();
+}
+
+class _ReferralHistoryTabState extends ConsumerState<_ReferralHistoryTab>
+    with AutomaticKeepAliveClientMixin {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_maybeLoadMore);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_maybeLoadMore);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _maybeLoadMore() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.extentAfter > 320) return;
+
+    final history = ref.read(referralHistoryProvider).asData?.value;
+    if (history == null ||
+        !history.hasMore ||
+        history.isLoadingMore ||
+        history.loadMoreFailed) {
+      return;
+    }
+
+    ref.read(referralHistoryProvider.notifier).loadMore();
+  }
+
+  Future<void> _refresh() {
+    return ref.read(referralHistoryProvider.notifier).refresh();
+  }
+
+  Future<void> _loadMore() {
+    return ref.read(referralHistoryProvider.notifier).loadMore();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final historyAsync = ref.watch(referralHistoryProvider);
+
+    return historyAsync.when(
+      loading: () =>
+          const LoadingStateWidget(message: 'Loading referral history…'),
+      error: (_, __) => ErrorStateWidget(
+        title: "Couldn't load referral history",
+        message: 'We could not load your referral history.',
+        retryLabel: 'Retry',
+        onRetry: () => ref.invalidate(referralHistoryProvider),
+      ),
+      data: (history) {
+        if (history.entries.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 80),
+              children: const [
+                SizedBox(
+                  height: 360,
+                  child: EmptyStateWidget(
+                    icon: Icons.group_outlined,
+                    title: 'No referral history yet',
+                    subtitle:
+                        'Your referrals will appear here once they are recorded.',
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView.builder(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 80),
+            itemCount: history.entries.length + 1,
+            itemBuilder: (context, index) {
+              if (index < history.entries.length) {
+                return ReferralHistoryTileWidget(entry: history.entries[index]);
+              }
+
+              return _HistoryFooter(state: history, onLoadMore: _loadMore);
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HistoryFooter extends StatelessWidget {
+  final ReferralHistoryState state;
+  final VoidCallback onLoadMore;
+
+  const _HistoryFooter({required this.state, required this.onLoadMore});
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+
+    if (state.loadMoreFailed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: TextButton.icon(
+            onPressed: onLoadMore,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry loading more'),
+          ),
+        ),
+      );
+    }
+
+    if (state.hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: TextButton(
+            onPressed: onLoadMore,
+            child: const Text('Load more'),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Center(
+        child: Text(
+          'End of referral history.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryContent extends StatelessWidget {
+  final ReferralSummary summary;
+
+  const _SummaryContent({required this.summary});
+
+  @override
+  Widget build(BuildContext context) {
+    final programme = summary.programme;
+    final currency = programme.currency;
+    final isEnabled = programme.enabled;
+    final balance = summary.eligibleRewardBalance;
+    final balanceLabel = isEnabled && balance != null
+        ? _formatMoney(balance, currency)
+        : 'Not available';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!isEnabled) ...[
+          const _MessageCard(
+            icon: Icons.hourglass_top_outlined,
+            title: 'Refer & Earn is not active yet.',
+            message:
+                'You can still view your referral activity. Rewards and payouts will become available when the programme opens.',
+          ),
+          const SizedBox(height: 16),
+        ],
+        Row(
+          children: [
             Expanded(
-              child: TabBarView(
-                children: [
-                  _OverviewTab(),
-                  _EarningsTab(),
-                  _ReferralsTab(),
-                  _LeaderboardTab(),
-                ],
+              child: StatsCard(
+                title: 'Total Referrals',
+                value: '${summary.referrals.total}',
+                icon: Icons.group_add,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatsCard(
+                title: 'Eligible Referral Rewards',
+                value: balanceLabel,
+                icon: Icons.payments,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionContainerWidget(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Programme details',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              const SizedBox(height: 12),
+              _DetailRow(
+                label: 'Reward per qualified referral',
+                value: _formatMoneyOrDash(programme.rewardAmount, currency),
+              ),
+              _DetailRow(
+                label: 'Minimum referral payout',
+                value: _formatMoneyOrDash(
+                  programme.minimumWithdrawal,
+                  currency,
+                ),
+              ),
+              if (programme.qualificationRule != null)
+                _DetailRow(
+                  label: 'Qualification',
+                  value: programme.qualificationRule!,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ReferralProgressCardWidget(summary: summary),
+        const SizedBox(height: 16),
+        ReferralWithdrawButtonWidget(summary: summary),
+        const SizedBox(height: 4),
+        _ReferralStatusCard(counts: summary.referrals),
+      ],
+    );
+  }
+}
+
+class _ReferralStatusCard extends StatelessWidget {
+  final ReferralStatusCounts counts;
+
+  const _ReferralStatusCard({required this.counts});
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionContainerWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Referral status',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 12),
+          _CountRow(label: 'Attributed', value: counts.attributed),
+          _CountRow(label: 'Pending review', value: counts.reviewRequired),
+          _CountRow(label: 'Qualified', value: counts.qualified),
+          _CountRow(label: 'Ineligible', value: counts.ineligible),
+          _CountRow(label: 'Void', value: counts.voided),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _DetailRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CountRow extends StatelessWidget {
+  final String label;
+  final int value;
+
+  const _CountRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+            ),
+          ),
+          Text(
+            '$value',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceholderTab extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+
+  const _PlaceholderTab({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 80),
+      children: [_MessageCard(icon: icon, title: title, message: message)],
+    );
+  }
+}
+
+class _StateList extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final bool loading;
+
+  const _StateList({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.loading = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 80),
+      children: [
+        _MessageCard(
+          icon: icon,
+          title: title,
+          message: message,
+          loading: loading,
+        ),
+      ],
+    );
+  }
+}
+
+class _LoadingCard extends StatelessWidget {
+  final String message;
+
+  const _LoadingCard({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionContainerWidget(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
               ),
             ),
           ],
@@ -67,146 +600,70 @@ class ReferralHubPage extends StatelessWidget {
   }
 }
 
-class _OverviewTab extends StatelessWidget {
+class _MessageCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+  final bool loading;
+
+  const _MessageCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.onRetry,
+    this.loading = false,
+  });
+
   @override
   Widget build(BuildContext context) {
-        return ListView(
-      children: const [
-        ReferralActionCardWidget(
-          referralCode: ReferralHubPage.referralCode,
-        ),
+    final cs = Theme.of(context).colorScheme;
 
-        SizedBox(height: 16),
-
-        Row(
+    return SectionContainerWidget(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
           children: [
-            Expanded(
-              child: StatsCard(
-                title: 'Total Referrals',
-                value: '12',
-                icon: Icons.group_add,
-              ),
+            if (loading)
+              const CircularProgressIndicator()
+            else
+              Icon(icon, size: 36, color: cs.primary),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
-            SizedBox(width: 12),
-            Expanded(
-              child: StatsCard(
-                title: 'Total Earned',
-                value: 'KSh 2,400',
-                icon: Icons.payments,
-              ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
             ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
           ],
         ),
-
-        SizedBox(height: 16),
-
-        ReferralMilestoneCardWidget(),
-
-        SizedBox(height: 16),
-
-        ReferralWithdrawButtonWidget(),
-
-        SizedBox(height: 80),
-      ],
+      ),
     );
   }
 }
 
-class _EarningsTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final earnings = [
-      {
-        'title': 'Direct Referral: Brian O.',
-        'amount': '+200',
-        'date': 'Today, 10:45 AM',
-        'isDebit': false,
-      },
-      {
-        'title': 'Wallet Withdrawal',
-        'amount': '-1,000',
-        'date': 'Jan 25, 2026',
-        'isDebit': true,
-      },
-    ];
-
-    return ListView.builder(
-      itemCount: earnings.length,
-      itemBuilder: (context, index) {
-        final item = earnings[index];
-
-        return ReferralEarningTileWidget(
-          title: item['title'] as String,
-          amount: item['amount'] as String,
-          date: item['date'] as String,
-          isDebit: item['isDebit'] as bool,
-        );
-      },
-    );
-  }
+String _formatMoney(double value, String? currency) {
+  final amount = value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(2);
+  final code = (currency ?? '').trim();
+  return code.isEmpty ? amount : '$code $amount';
 }
 
-class _ReferralsTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final users = [
-      {
-        'name': 'Brian Omondi',
-        'joined': 'Feb 05, 2026',
-        'verified': true,
-      },
-      {
-        'name': 'Sarah Chen',
-        'joined': 'Feb 02, 2026',
-        'verified': false,
-      },
-    ];
-
-    return ListView.builder(
-      itemCount: users.length,
-      itemBuilder: (context, index) {
-        final user = users[index];
-
-        return ReferralUserTileWidget(
-          name: user['name'] as String,
-          joinedDate: user['joined'] as String,
-          isVerified: user['verified'] as bool,
-        );
-      },
-    );
-  }
-}
-
-class _LeaderboardTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final rankings = [
-      {
-        'name': 'Kelvin K.',
-        'rank': 1,
-        'referrals': 45,
-        'isMe': false,
-      },
-      {
-        'name': 'You',
-        'rank': 4,
-        'referrals': 12,
-        'isMe': true,
-      },
-    ];
-
-    return ListView.builder(
-      itemCount: rankings.length,
-      itemBuilder: (context, index) {
-        final item = rankings[index];
-
-        return ReferralLeaderboardTileWidget(
-          name: item['name'] as String,
-          rank: item['rank'] as int,
-          referrals: item['referrals'] as int,
-          isCurrentUser: item['isMe'] as bool,
-        );
-      },
-    );
-  }
+String _formatMoneyOrDash(double? value, String? currency) {
+  if (value == null) return '—';
+  return _formatMoney(value, currency);
 }
