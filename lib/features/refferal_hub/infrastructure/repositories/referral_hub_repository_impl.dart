@@ -1,5 +1,6 @@
 import 'package:famhub_app/core/services/supabase_service.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_history_entry.dart';
+import 'package:famhub_app/features/refferal_hub/domain/models/referral_leaderboard_entry.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_payout_result.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_summary.dart';
 import 'package:famhub_app/features/refferal_hub/domain/repositories/referral_hub_repository.dart';
@@ -12,6 +13,19 @@ class ReferralHubRepositoryImpl implements ReferralHubRepository {
   static const String _codeRpc = 'get_my_referral_code';
   static const String _historyRpc = 'get_my_referral_history';
   static const String _payoutRpc = 'request_my_referral_payout';
+  static const String _leaderboardRpc = 'get_referral_leaderboard';
+
+  static Map<String, Object?> leaderboardRpcParams({
+    required int limit,
+    required int offset,
+    required DateTime? asOf,
+  }) {
+    return {
+      'p_limit': limit,
+      'p_offset': offset,
+      'p_as_of': asOf?.toUtc().toIso8601String(),
+    };
+  }
 
   @override
   Future<ReferralSummary> fetchSummary() async {
@@ -64,6 +78,60 @@ class ReferralHubRepositoryImpl implements ReferralHubRepository {
               ReferralHistoryEntry.fromJson(Map<String, dynamic>.from(row)),
         )
         .toList(growable: false);
+  }
+
+  @override
+  Future<List<ReferralLeaderboardEntry>> getReferralLeaderboard({
+    required int limit,
+    required int offset,
+    required DateTime? asOf,
+  }) async {
+    try {
+      final response = await SupabaseService.instance.client
+          .schema('system')
+          .rpc(
+            _leaderboardRpc,
+            params: leaderboardRpcParams(
+              limit: limit,
+              offset: offset,
+              asOf: asOf,
+            ),
+          );
+
+      if (response is! List) {
+        throw const ReferralHubException(
+          'Referral leaderboard is unavailable.',
+        );
+      }
+
+      final entries = <ReferralLeaderboardEntry>[];
+      for (final row in response) {
+        if (row is! Map) {
+          throw const ReferralHubException(
+            'Referral leaderboard is unavailable.',
+          );
+        }
+        try {
+          entries.add(
+            ReferralLeaderboardEntry.fromJson(Map<String, dynamic>.from(row)),
+          );
+        } on FormatException {
+          throw const ReferralHubException(
+            'Referral leaderboard is unavailable.',
+          );
+        }
+      }
+
+      return List<ReferralLeaderboardEntry>.unmodifiable(entries);
+    } on PostgrestException catch (error) {
+      final message = error.message.toLowerCase();
+      if (error.code == '55000' &&
+          (message.contains('activation') ||
+              message.contains('programme is inactive'))) {
+        throw const ReferralLeaderboardInactiveException();
+      }
+      throw const ReferralHubException('Referral leaderboard is unavailable.');
+    }
   }
 
   @override

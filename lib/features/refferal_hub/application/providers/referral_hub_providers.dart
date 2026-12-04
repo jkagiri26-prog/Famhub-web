@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_history_entry.dart';
+import 'package:famhub_app/features/refferal_hub/domain/models/referral_leaderboard_entry.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_payout_result.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_summary.dart';
 import 'package:famhub_app/features/refferal_hub/domain/repositories/referral_hub_repository.dart';
@@ -122,6 +123,159 @@ class ReferralHistoryController extends AsyncNotifier<ReferralHistoryState> {
       }
 
       state = AsyncData<ReferralHistoryState>(
+        current.copyWith(isLoadingMore: false, loadMoreFailed: true),
+      );
+    }
+  }
+}
+
+class ReferralLeaderboardState {
+  final List<ReferralLeaderboardEntry> entries;
+  final DateTime? asOf;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final bool loadMoreFailed;
+  final bool isInactive;
+
+  const ReferralLeaderboardState({
+    required this.entries,
+    required this.asOf,
+    required this.hasMore,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
+    this.isInactive = false,
+  });
+
+  static const inactive = ReferralLeaderboardState(
+    entries: <ReferralLeaderboardEntry>[],
+    asOf: null,
+    hasMore: false,
+    isInactive: true,
+  );
+
+  ReferralLeaderboardState copyWith({
+    List<ReferralLeaderboardEntry>? entries,
+    DateTime? asOf,
+    bool? hasMore,
+    bool? isLoadingMore,
+    bool? loadMoreFailed,
+    bool? isInactive,
+  }) {
+    return ReferralLeaderboardState(
+      entries: entries ?? this.entries,
+      asOf: asOf ?? this.asOf,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
+      isInactive: isInactive ?? this.isInactive,
+    );
+  }
+}
+
+final referralLeaderboardProvider =
+    AsyncNotifierProvider.autoDispose<
+      ReferralLeaderboardController,
+      ReferralLeaderboardState
+    >(ReferralLeaderboardController.new);
+
+class ReferralLeaderboardController
+    extends AsyncNotifier<ReferralLeaderboardState> {
+  static const int pageSize = 20;
+
+  ReferralHubRepository get _repository =>
+      ref.read(referralHubRepositoryProvider);
+
+  @override
+  Future<ReferralLeaderboardState> build() async {
+    try {
+      return await _loadFirstPage();
+    } on ReferralLeaderboardInactiveException {
+      return ReferralLeaderboardState.inactive;
+    }
+  }
+
+  Future<ReferralLeaderboardState> _loadFirstPage() async {
+    final entries = await _repository.getReferralLeaderboard(
+      limit: pageSize,
+      offset: 0,
+      asOf: null,
+    );
+
+    return _stateFromEntries(entries, null);
+  }
+
+  ReferralLeaderboardState _stateFromEntries(
+    List<ReferralLeaderboardEntry> entries,
+    DateTime? asOf,
+  ) {
+    final snapshot = asOf ?? (entries.isEmpty ? null : entries.first.asOf);
+    return ReferralLeaderboardState(
+      entries: List<ReferralLeaderboardEntry>.unmodifiable(entries),
+      asOf: snapshot,
+      hasMore: entries.length == pageSize,
+    );
+  }
+
+  Future<void> refresh() async {
+    try {
+      state = AsyncData<ReferralLeaderboardState>(await _loadFirstPage());
+    } on ReferralLeaderboardInactiveException {
+      state = const AsyncData<ReferralLeaderboardState>(
+        ReferralLeaderboardState.inactive,
+      );
+    } catch (error, stackTrace) {
+      state = AsyncError<ReferralLeaderboardState>(error, stackTrace);
+    }
+  }
+
+  Future<void> loadMore() async {
+    final current = state.asData?.value;
+    if (current == null ||
+        current.isInactive ||
+        !current.hasMore ||
+        current.isLoadingMore ||
+        current.asOf == null) {
+      return;
+    }
+
+    final requestOffset = current.entries.length;
+    state = AsyncData<ReferralLeaderboardState>(
+      current.copyWith(isLoadingMore: true, loadMoreFailed: false),
+    );
+
+    try {
+      final nextEntries = await _repository.getReferralLeaderboard(
+        limit: pageSize,
+        offset: requestOffset,
+        asOf: current.asOf,
+      );
+
+      final latest = state.asData?.value;
+      if (latest == null || latest.entries.length != requestOffset) {
+        return;
+      }
+
+      state = AsyncData<ReferralLeaderboardState>(
+        ReferralLeaderboardState(
+          entries: List<ReferralLeaderboardEntry>.unmodifiable([
+            ...current.entries,
+            ...nextEntries,
+          ]),
+          asOf: current.asOf,
+          hasMore: nextEntries.length == pageSize,
+        ),
+      );
+    } on ReferralLeaderboardInactiveException {
+      state = const AsyncData<ReferralLeaderboardState>(
+        ReferralLeaderboardState.inactive,
+      );
+    } catch (_) {
+      final latest = state.asData?.value;
+      if (latest == null || latest.entries.length != requestOffset) {
+        return;
+      }
+
+      state = AsyncData<ReferralLeaderboardState>(
         current.copyWith(isLoadingMore: false, loadMoreFailed: true),
       );
     }

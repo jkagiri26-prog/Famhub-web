@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:famhub_app/features/refferal_hub/application/providers/referral_hub_providers.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_history_entry.dart';
+import 'package:famhub_app/features/refferal_hub/domain/models/referral_leaderboard_entry.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_payout_result.dart';
 import 'package:famhub_app/features/refferal_hub/domain/models/referral_summary.dart';
 import 'package:famhub_app/features/refferal_hub/domain/repositories/referral_hub_repository.dart';
@@ -47,6 +48,13 @@ class _FakeReferralHubRepository implements ReferralHubRepository {
     historyCalls++;
     return const [];
   }
+
+  @override
+  Future<List<ReferralLeaderboardEntry>> getReferralLeaderboard({
+    required int limit,
+    required int offset,
+    required DateTime? asOf,
+  }) => throw UnimplementedError();
 
   @override
   Future<ReferralPayoutResult> requestReferralPayout({

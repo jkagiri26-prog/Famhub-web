@@ -15,6 +15,7 @@ import 'package:famhub_app/shared/widgets/states/loading_state_widget.dart';
 
 import '../widgets/referral_action_card_widget.dart';
 import '../widgets/referral_history_tile_widget.dart';
+import '../widgets/referral_leaderboard_widget.dart';
 import '../widgets/referral_progress_card_widget.dart';
 import '../widgets/referral_withdraw_button_widget.dart';
 
@@ -29,11 +30,9 @@ class ReferralHubPage extends ConsumerWidget {
       child: Column(
         children: [
           const SizedBox(height: 12),
-          ModuleHeaderWidget(
+          const ModuleHeaderWidget(
             title: 'Referral Hub',
             subtitle: 'Invite • Earn • Network Growth',
-            trailingIcon: Icons.share_outlined,
-            onTrailingTap: () {},
           ),
           const SizedBox(height: 16),
           Expanded(child: _ReferralHubBody(session: session)),
@@ -94,7 +93,7 @@ class _ReferralHubContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           TabBar(
@@ -104,6 +103,7 @@ class _ReferralHubContent extends StatelessWidget {
               Tab(text: 'Overview'),
               Tab(text: 'Earnings'),
               Tab(text: 'Referral History'),
+              Tab(text: 'Leaderboard'),
             ],
           ),
           SizedBox(height: 12),
@@ -119,6 +119,7 @@ class _ReferralHubContent extends StatelessWidget {
                       'available in a later phase.',
                 ),
                 _ReferralHistoryTab(),
+                _LeaderboardTab(),
               ],
             ),
           ),
@@ -152,6 +153,42 @@ class _OverviewTab extends ConsumerWidget {
           data: (summary) => _SummaryContent(summary: summary),
         ),
       ],
+    );
+  }
+}
+
+class _LeaderboardTab extends ConsumerWidget {
+  const _LeaderboardTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summaryAsync = ref.watch(referralSummaryProvider);
+
+    return summaryAsync.when(
+      loading: () => const LoadingStateWidget(message: 'Loading leaderboard…'),
+      error: (_, __) => ErrorStateWidget(
+        title: "Couldn't load leaderboard",
+        message: 'We could not confirm the programme state.',
+        retryLabel: 'Retry',
+        onRetry: () => ref.invalidate(referralSummaryProvider),
+      ),
+      data: (summary) {
+        if (!summary.programme.enabled) {
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 80),
+            children: const [
+              _MessageCard(
+                icon: Icons.hourglass_top_outlined,
+                title: 'Leaderboard unavailable',
+                message:
+                    'Leaderboard unavailable while Refer & Earn is inactive.',
+              ),
+            ],
+          );
+        }
+
+        return const ReferralLeaderboardWidget();
+      },
     );
   }
 }

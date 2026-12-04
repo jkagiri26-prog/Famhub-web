@@ -114,7 +114,7 @@ ModuleRuntimeDescriptor createReferralHubDescriptor() {
       ),
       QuickActionDescriptor(
         actionKey: 'referral_share_code',
-        label: 'Share Code',
+        label: 'Referral Code',
         iconKey: 'share',
         displayOrder: 3,
         route: '/referrals',

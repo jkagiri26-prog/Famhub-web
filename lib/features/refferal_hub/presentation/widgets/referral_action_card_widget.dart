@@ -68,27 +68,19 @@ class _CodeContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.share),
-                label: const Text('Share'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: referralCode));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Referral code copied.')),
-                );
-              },
-              icon: const Icon(Icons.copy, color: Colors.white),
-            ),
-          ],
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: referralCode));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Referral code copied.')),
+              );
+            },
+            icon: const Icon(Icons.copy),
+            label: const Text('Copy referral code'),
+          ),
         ),
       ],
     );

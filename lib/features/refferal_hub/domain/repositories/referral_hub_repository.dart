@@ -1,4 +1,5 @@
 import '../models/referral_history_entry.dart';
+import '../models/referral_leaderboard_entry.dart';
 import '../models/referral_payout_result.dart';
 import '../models/referral_summary.dart';
 
@@ -16,6 +17,12 @@ abstract class ReferralHubRepository {
     required num amount,
     required String idempotencyKey,
   });
+
+  Future<List<ReferralLeaderboardEntry>> getReferralLeaderboard({
+    required int limit,
+    required int offset,
+    required DateTime? asOf,
+  });
 }
 
 enum ReferralPayoutFailureType {
@@ -26,6 +33,13 @@ enum ReferralPayoutFailureType {
   unauthorized,
   conflict,
   unknown,
+}
+
+class ReferralLeaderboardInactiveException implements Exception {
+  const ReferralLeaderboardInactiveException();
+
+  @override
+  String toString() => 'Referral leaderboard programme is inactive.';
 }
 
 class ReferralHubException implements Exception {

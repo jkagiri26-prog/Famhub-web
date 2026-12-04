@@ -54,7 +54,7 @@ class ReferralHistoryTileWidget extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _InfoLine(
-            icon: Icons.account_balance_wallet_outlined,
+            icon: Icons.receipt_long_outlined,
             text: 'Payout: ${_payoutLabel(context, entry)}',
           ),
         ],
