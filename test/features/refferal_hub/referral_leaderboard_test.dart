@@ -609,9 +609,7 @@ void main() {
   });
 
   group('Referral sharing controls', () {
-    testWidgets('removes unsupported share action and keeps copy action', (
-      tester,
-    ) async {
+    testWidgets('shows canonical link, copy and share actions', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -620,7 +618,9 @@ void main() {
         ),
       );
 
-      expect(find.text('Share'), findsNothing);
+      expect(find.text('https://vunio.co.ke/r/REF-123'), findsOneWidget);
+      expect(find.text('Copy link'), findsOneWidget);
+      expect(find.text('Share link'), findsOneWidget);
       expect(find.text('Copy referral code'), findsOneWidget);
     });
   });

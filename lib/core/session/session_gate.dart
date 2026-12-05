@@ -22,6 +22,8 @@
 /// ============================================================
 library famhub_app.core.session.session_gate;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,6 +40,8 @@ import 'package:famhub_app/core/services/auth_service.dart';
 import 'package:famhub_app/core/theme/shell_theme_provider.dart';
 import 'package:famhub_app/features/auth/presentation/pages/workspace_selection_page.dart';
 import 'package:famhub_app/features/profile/presentation/pages/create_profile_page.dart';
+import 'package:famhub_app/features/refferal_hub/infrastructure/services/referral_link_service.dart';
+import 'package:famhub_app/features/refferal_hub/presentation/pages/referral_invite_landing_page.dart';
 import 'package:famhub_app/features/guest/famhub_home_page.dart';
 
 /// The main session gate that wraps the app.
@@ -71,6 +75,7 @@ class _SessionGateState extends ConsumerState<SessionGate> {
   bool _initialized = false;
   bool _restoredOtpSession = false;
   bool _continueExploring = false;
+  bool _referralLandingDismissed = false;
 
   @override
   void initState() {
@@ -79,6 +84,8 @@ class _SessionGateState extends ConsumerState<SessionGate> {
   }
 
   Future<void> _initialize() async {
+    unawaited(ReferralLinkService.instance.initialize());
+
     final controller = ref.read(sessionProvider.notifier);
     final status = await controller.initialize();
     debugPrint('[SESSION-DIAG] SessionGate._initialize -> status=$status '
@@ -160,16 +167,35 @@ class _SessionGateState extends ConsumerState<SessionGate> {
         if (_continueExploring) {
           return _FamhubHomeFlow();
         }
-        return _buildAppShell(
-          Builder(
-            builder: (context) => _AuthFlow(
-              onSignIn: () => _showSignIn(context),
-              onCreateAccount: () => _showSignUp(context),
-              onContinueExploring: () {
-                setState(() => _continueExploring = true);
-              },
-            ),
-          ),
+        return ValueListenableBuilder<PendingReferralAttribution?>(
+          valueListenable: ReferralLinkService.instance.pending,
+          builder: (context, pending, _) {
+            if (!_referralLandingDismissed && pending != null) {
+              return _buildAppShell(
+                Builder(
+                  builder: (context) => ReferralInviteLandingPage(
+                    pending: pending,
+                    onCreateAccount: () => _showSignUp(context),
+                    onSignIn: () => _showSignIn(context),
+                    onDismiss: () {
+                      setState(() => _referralLandingDismissed = true);
+                    },
+                  ),
+                ),
+              );
+            }
+            return _buildAppShell(
+              Builder(
+                builder: (context) => _AuthFlow(
+                  onSignIn: () => _showSignIn(context),
+                  onCreateAccount: () => _showSignUp(context),
+                  onContinueExploring: () {
+                    setState(() => _continueExploring = true);
+                  },
+                ),
+              ),
+            );
+          },
         );
 
       // Authenticated, no profile → Create Profile.
@@ -400,6 +426,9 @@ class _SessionGateState extends ConsumerState<SessionGate> {
     required String otp,
   }) async {
     try {
+      await ReferralLinkService.instance.initialize();
+      await ReferralLinkService.instance.ensureSignupSession();
+
       final authService = AuthService();
       final result = await authService.verifyOtp(
         phone: contact,

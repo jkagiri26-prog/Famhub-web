@@ -127,6 +127,12 @@ class AppRoutes {
   static const referrals = '/referrals';
   static const referralsName = 'referrals';
 
+  /// Public referral invitation link: https://vunio.co.ke/r/CODE
+  static const referralLink = '/r/:code';
+  static const referralLinkName = 'referral_link';
+
+  static String referralLinkLocation(String code) => '/r/$code';
+
   /// Profile module
   static const profile = '/profile';
   static const profileName = 'profile';

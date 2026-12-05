@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'package:famhub_app/features/refferal_hub/infrastructure/services/referral_link_service.dart';
 
 class ReferralActionCardWidget extends StatelessWidget {
   final String? referralCode;
@@ -56,6 +59,10 @@ class _CodeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final referralLink = ReferralLinkService.buildReferralUrl(referralCode);
+    final shareMessage =
+        'Join me on Vunio and grow your agribusiness: $referralLink';
+
     return Column(
       children: [
         Text(
@@ -67,20 +74,81 @@ class _CodeContent extends StatelessWidget {
             letterSpacing: 1.5,
           ),
         ),
-        const SizedBox(height: 16),
-        SizedBox(
+        const SizedBox(height: 12),
+        Container(
           width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: referralCode));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Referral code copied.')),
-              );
-            },
-            icon: const Icon(Icons.copy),
-            label: const Text('Copy referral code'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
           ),
+          child: Text(
+            referralLink,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: referralLink));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Referral link copied.')),
+                  );
+                },
+                icon: const Icon(Icons.link),
+                label: const Text('Copy link'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Builder(
+                builder: (shareContext) => OutlinedButton.icon(
+                  onPressed: () async {
+                    final box = shareContext.findRenderObject() as RenderBox?;
+                    await SharePlus.instance.share(
+                      ShareParams(
+                        text: shareMessage,
+                        subject: 'Join Vunio',
+                        sharePositionOrigin: box == null
+                            ? null
+                            : box.localToGlobal(Offset.zero) & box.size,
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white70),
+                  ),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Share link'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: referralCode));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Referral code copied.')),
+            );
+          },
+          style: TextButton.styleFrom(foregroundColor: Colors.white70),
+          icon: const Icon(Icons.copy_all_outlined, size: 16),
+          label: const Text('Copy referral code'),
         ),
       ],
     );

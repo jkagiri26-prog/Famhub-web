@@ -29,3 +29,11 @@
 /manifest.json
   Cache-Control: no-cache, no-store, must-revalidate
 
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+

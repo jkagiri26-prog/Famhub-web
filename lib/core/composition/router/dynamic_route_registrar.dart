@@ -55,6 +55,7 @@ import 'package:famhub_app/features/extension_services/presentation/pages/extens
 import 'package:famhub_app/features/agri_connect/presentation/pages/agri_connect_page.dart';
 import 'package:famhub_app/features/agri_tech_lab/presentation/pages/agri_tech_lab_page.dart';
 import 'package:famhub_app/features/refferal_hub/presentation/pages/referral_hub_page.dart';
+import 'package:famhub_app/features/refferal_hub/presentation/pages/referral_link_capture_page.dart';
 import 'package:famhub_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:famhub_app/features/profile/presentation/pages/settings_page.dart';
 import 'package:famhub_app/features/admin_console/presentation/pages/admin_dashboard_page.dart';
@@ -299,6 +300,12 @@ class DynamicRouteRegistrar {
     }
 
     return [
+      GoRoute(
+        path: AppRoutes.referralLink,
+        name: AppRoutes.referralLinkName,
+        builder: (context, state) =>
+            ReferralLinkCapturePage(code: state.pathParameters['code'] ?? ''),
+      ),
       ShellRoute(
         builder: (context, state, child) => UnifiedAppShellV2(child: child),
         routes: [

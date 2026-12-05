@@ -28,6 +28,7 @@ import 'package:famhub_app/core/session/session_provider.dart';
 import 'package:famhub_app/core/session/providers/session_country_provider.dart';
 import 'package:famhub_app/features/profile/application/providers/profile_location_provider.dart';
 import 'package:famhub_app/features/profile/presentation/widgets/dynamic_location_fields.dart';
+import 'package:famhub_app/features/refferal_hub/infrastructure/services/referral_link_service.dart';
 import 'package:famhub_app/features/auth/domain/models/otp_session.dart';
 import 'package:famhub_app/features/auth/infrastructure/services/otp_session_storage.dart';
 
@@ -129,10 +130,26 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
       return;
     }
 
+    final attribution =
+        await ReferralLinkService.instance.attributePendingReferral(
+      phone: _phone!,
+    );
+    if (!mounted) return;
+
+    final referralSuffix = switch (attribution) {
+      null => '',
+      ReferralAttributionResult(isAttributed: true) => ' Referral applied.',
+      ReferralAttributionResult(requiresReview: true) =>
+        ' Referral is pending review.',
+      ReferralAttributionResult(isIneligible: true) =>
+        ' Referral link could not be applied.',
+      _ => ' Referral was received.',
+    };
+
     // ── Success ──
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profile created successfully'),
+      SnackBar(
+        content: Text('Profile created successfully.$referralSuffix'),
       ),
     );
 
