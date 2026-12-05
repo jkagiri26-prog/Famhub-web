@@ -32,6 +32,11 @@ async function createAuthProfile(label,phone,emailLabel=label){
   if(!s.ok||!s.body?.access_token)throw new Error(`signin ${label}: ${s.status}`);
   return {token:s.body.access_token,profile:first(p.body,'profile').id,email,phone};
 }
+async function createSession(token){
+  const s=await rpc('referrals','create_attribution_session',{p_method:'link',p_phone:null,p_expires_at:null},token);
+  if(!s.ok)throw new Error(`session: ${s.status} ${JSON.stringify(s.body)}`);
+  return first(s.body,'session').session_id;
+}
 async function activate(billing, label, i){
   const purchase=await rpc('finance','create_annual_subscription',{p_billing_account_id:billing,p_plan_id:planId,p_invoice_number:`E2E-${suffix}-${i}`,p_idempotency_key:`e2e-${suffix}-${i}`,p_requested_start_date:null,p_due_at:null},service);
   if(!purchase.ok)throw new Error(`purchase ${label}: ${purchase.status} ${JSON.stringify(purchase.body)}`);
@@ -69,10 +74,11 @@ try{
   referrerEntity=first(refBilling.body,'referrer billing').entity_id;
   const rewards=[];
   for(let i=1;i<=13;i++){
+    const sessionId=await createSession(referrerToken);
     const u=await createAuthProfile(`Referred${i}`,`+254756${String(i).padStart(6,'0')}${suffix.replace(/\D/g,'').slice(-2)}`);
     const billing=await rpc('system','ensure_individual_billing_account',{},u.token);
     if(!billing.ok)throw new Error(`billing ${i}: ${billing.status} ${JSON.stringify(billing.body)}`); const b=first(billing.body,'billing');
-    const reg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:null,p_phone:u.phone,p_email:u.email},u.token);
+    const reg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:sessionId,p_phone:u.phone,p_email:u.email},u.token);
     if(!reg.ok)throw new Error(`register ${i}: ${reg.status} ${JSON.stringify(reg.body)}`);
     globalThis.currentToken=u.token;
     const completed=await activate(b.billing_account_id,`Referred${i}`,i);
@@ -90,11 +96,11 @@ try{
   // Duplicate event.
   const dup=await rpc('referrals','consume_finance_event',{p_event_id:rewards[0].eventId},service); rec('duplicate activation does not add reward',dup.ok&&first(dup.body,'dup').outcome==='already_processed',JSON.stringify(dup.body));
   // Self and ambiguous.
-  const selfPhone='+2547'+crypto.randomInt(10000000,99999999); const self=await createAuthProfile('SelfAttempt',selfPhone); const selfReg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:null,p_phone:ref.phone,p_email:self.email},self.token); rec('self referral rejected',selfReg.ok&&first(selfReg.body,'self').referral_status==='ineligible',JSON.stringify(selfReg.body));
-  const ambPhone='+2547'+crypto.randomInt(10000000,99999999); const amb=await createAuthProfile('Referrer',ambPhone,'Ambiguous'); const ambReg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:null,p_phone:amb.phone,p_email:amb.email},amb.token); rec('ambiguous referral held for review',ambReg.ok&&first(ambReg.body,'amb').referral_status==='review_required',JSON.stringify(ambReg.body));
+  const selfSessionId=await createSession(referrerToken); const selfPhone='+2547'+crypto.randomInt(10000000,99999999); const self=await createAuthProfile('SelfAttempt',selfPhone); const selfReg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:selfSessionId,p_phone:ref.phone,p_email:self.email},self.token); rec('self referral rejected',selfReg.ok&&first(selfReg.body,'self').referral_status==='ineligible',JSON.stringify(selfReg.body));
+  const ambSessionId=await createSession(referrerToken); const ambPhone='+2547'+crypto.randomInt(10000000,99999999); const amb=await createAuthProfile('Referrer',ambPhone,'Ambiguous'); const ambReg=await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:ambSessionId,p_phone:amb.phone,p_email:amb.email},amb.token); rec('ambiguous referral held for review',ambReg.ok&&first(ambReg.body,'amb').referral_status==='review_required',JSON.stringify(ambReg.body));
   // Vunio employee fixture via staging control plane only.
-  const empPhone='+2547'+crypto.randomInt(10000000,99999999); const emp=await createAuthProfile('Employee',empPhone); const empBilling=await rpc('system','ensure_individual_billing_account',{},emp.token); const eb=first(empBilling.body,'billing');
-  await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:null,p_phone:emp.phone,p_email:emp.email},emp.token);
+  const empSessionId=await createSession(referrerToken); const empPhone='+2547'+crypto.randomInt(10000000,99999999); const emp=await createAuthProfile('Employee',empPhone); const empBilling=await rpc('system','ensure_individual_billing_account',{},emp.token); const eb=first(empBilling.body,'billing');
+  await rpc('referrals','register_referral',{p_referral_code:referrerCode,p_attribution_session_id:empSessionId,p_phone:emp.phone,p_email:emp.email},emp.token);
   await mgmtQuery(`insert into referrals.employee_exclusions (profile_id, employer_entity_id, employment_start_at, reason, created_by) values ('${emp.profile}','${platform}', now() - interval '1 hour','Vunio employee','00000000-0000-4000-8000-000000000103')`);
   globalThis.currentToken=emp.token; const empEvent=await activate(eb.billing_account_id,'EmployeeCase',2000); const empCons=await rpc('referrals','consume_finance_event',{p_event_id:empEvent.eventId},service); rec('Vunio employee exclusion via consumer',empCons.ok&&first(empCons.body,'emp').outcome==='employee_excluded',JSON.stringify(empCons.body));
   // Balance and concurrent withdrawal.

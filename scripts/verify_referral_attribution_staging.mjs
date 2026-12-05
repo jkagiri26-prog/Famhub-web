@@ -33,8 +33,10 @@ try{
  if(!rs.ok||!rs.body?.access_token)throw new Error(`referrer sign-in ${rs.status} ${JSON.stringify(rs.body)}`); refToken=rs.body.access_token;
  const codeRes=await rpc('referrals','get_or_create_referral_code',{},refToken);
  const codeBody=Array.isArray(codeRes.body)?codeRes.body[0]:codeRes.body; code=typeof codeBody==='string'?codeBody:(codeBody?.referral_code||codeBody?.get_or_create_referral_code); rec('referral code generated',codeRes.ok&&typeof code==='string'&&code.length>3,JSON.stringify(codeRes.body));
+ const createSession=async()=>{const s=await rpc('referrals','create_attribution_session',{p_method:'code',p_phone:refPhone,p_expires_at:null},refToken); if(!s.ok)throw new Error(`session ${s.status} ${JSON.stringify(s.body)}`); return first(s.body,'session').session_id;};
  const sess=await rpc('referrals','create_attribution_session',{p_method:'code',p_phone:refPhone,p_expires_at:null},refToken);
- rec('attribution session created',sess.ok&&first(sess.body,'session').session_id,JSON.stringify(sess.body));
+ const sessionId=sess.ok?first(sess.body,'session').session_id:null;
+ rec('attribution session created',Boolean(sessionId),JSON.stringify(sess.body));
  const mkReferred=async(email,firstN,lastN,phone)=>{
    const u=await req('/auth/v1/admin/users',{method:'POST',headers:{apikey:service,Authorization:`Bearer ${service}`,'Content-Type':'application/json'},body:JSON.stringify({email,password,email_confirm:true})});
    if(!u.ok)throw new Error(`auth ${email}: ${u.status}`);
@@ -45,14 +47,16 @@ try{
  };
  const referred=await mkReferred(referredEmail,'Referred','Person',referredPhone);
  referredToken=referred.token;
- const reg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:null,p_phone:referredPhone,p_email:referredEmail},referred.token);
+ const reg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:sessionId,p_phone:referredPhone,p_email:referredEmail},referred.token);
  const regRow=reg.ok?first(reg.body,'referral'):null;
  rec('ordinary referral attributed',reg.ok&&regRow.referral_status==='attributed',JSON.stringify(reg.body));
+ const selfSessionId=await createSession();
  const self=await mkReferred(selfEmail,'Self','Attempt',selfPhone);
- const selfReg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:null,p_phone:refPhone,p_email:selfEmail},self.token);
+ const selfReg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:selfSessionId,p_phone:refPhone,p_email:selfEmail},self.token);
  rec('self-referral rejected',selfReg.ok&&first(selfReg.body,'self').referral_status==='ineligible',JSON.stringify(selfReg.body));
+ const ambSessionId=await createSession();
  const amb=await mkReferred(ambEmail,'Referrer','Owner',ambPhone);
- const ambReg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:null,p_phone:ambPhone,p_email:ambEmail},amb.token);
+ const ambReg=await rpc('referrals','register_referral',{p_referral_code:code,p_attribution_session_id:ambSessionId,p_phone:ambPhone,p_email:ambEmail},amb.token);
  rec('ambiguous referral held for review',ambReg.ok&&first(ambReg.body,'amb').referral_status==='review_required',JSON.stringify(ambReg.body));
  const bal=await rpc('referrals','get_reward_balance',{},refToken);
  rec('authenticated balance accessible',bal.ok,JSON.stringify(bal.body));

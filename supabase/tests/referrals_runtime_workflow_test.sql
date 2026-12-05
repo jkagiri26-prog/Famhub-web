@@ -36,6 +36,14 @@ VALUES
  ('10000000-0000-4000-8000-000000000012', '20000000-0000-4000-8000-000000000012', 'Carol', 'Same', 'carol@example.invalid', '+254700000012', '10000000-0000-4000-8000-000000000001', true, 'active'),
  ('10000000-0000-4000-8000-000000000013', '20000000-0000-4000-8000-000000000013', 'Dave', 'Employee', 'dave@example.invalid', '+254700000013', '10000000-0000-4000-8000-000000000001', true, 'active');
 
+INSERT INTO auth.users (id, created_at)
+VALUES
+ ('20000000-0000-4000-8000-000000000010', clock_timestamp() + interval '1 day'),
+ ('20000000-0000-4000-8000-000000000011', clock_timestamp() + interval '1 day'),
+ ('20000000-0000-4000-8000-000000000012', clock_timestamp() + interval '1 day'),
+ ('20000000-0000-4000-8000-000000000013', clock_timestamp() + interval '1 day')
+ON CONFLICT (id) DO UPDATE SET created_at = EXCLUDED.created_at;
+
 INSERT INTO core.user_roles (name, type, description, is_active)
 SELECT 'Admin', 'administration',
        'Existing platform administration role used by Refer & Earn tests', true
@@ -62,6 +70,7 @@ VALUES ('10000000-0000-4000-8000-000000000020', 'Alice Individual', 'individual_
 DO $attribution$
 DECLARE
     v_code text;
+    v_session_id uuid;
     v_ref record;
     v_self record;
     v_review record;
@@ -72,15 +81,20 @@ BEGIN
         RAISE EXCEPTION 'referral code generation failed';
     END IF;
 
+    SELECT session_id INTO v_session_id
+      FROM referrals.create_attribution_session('link');
     PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000011', true);
-    SELECT * INTO v_ref FROM referrals.register_referral(v_code, NULL, '+254700000011', 'bob@example.invalid');
+    SELECT * INTO v_ref FROM referrals.register_referral(v_code, v_session_id, '+254700000011', 'bob@example.invalid');
     IF v_ref.referral_status <> 'attributed' THEN
         RAISE EXCEPTION 'ordinary referral was not attributed: %', v_ref.referral_status;
     END IF;
 
     -- Same phone is a confirmed self-referral signal.
+    PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000010', true);
+    SELECT session_id INTO v_session_id
+      FROM referrals.create_attribution_session('link');
     PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000012', true);
-    SELECT * INTO v_self FROM referrals.register_referral(v_code, NULL, '+254700000010', 'carol@example.invalid');
+    SELECT * INTO v_self FROM referrals.register_referral(v_code, v_session_id, '+254700000010', 'carol@example.invalid');
     IF v_self.referral_status <> 'ineligible' THEN
         RAISE EXCEPTION 'self phone referral was not rejected: %', v_self.referral_status;
     END IF;
@@ -88,8 +102,11 @@ BEGIN
     -- Same normalized name with different contact signals requires review.
     UPDATE users.profiles SET first_name='Alice', last_name='Referrer'
      WHERE id='10000000-0000-4000-8000-000000000013';
+    PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000010', true);
+    SELECT session_id INTO v_session_id
+      FROM referrals.create_attribution_session('link');
     PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000013', true);
-    SELECT * INTO v_review FROM referrals.register_referral(v_code, NULL, '+254700000099', 'dave@example.invalid');
+    SELECT * INTO v_review FROM referrals.register_referral(v_code, v_session_id, '+254700000099', 'dave@example.invalid');
     IF v_review.referral_status <> 'review_required' THEN
         RAISE EXCEPTION 'ambiguous referral was not held for review: %', v_review.referral_status;
     END IF;
