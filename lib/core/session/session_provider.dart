@@ -32,6 +32,7 @@ import 'package:famhub_app/core/services/auth_service.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/core/session/app_session.dart';
 import 'package:famhub_app/features/auth/infrastructure/services/otp_session_storage.dart';
+import 'package:famhub_app/features/refferal_hub/infrastructure/services/referral_link_service.dart';
 import 'package:famhub_app/features/profile/application/providers/profile_location_provider.dart';
 
 /// ============================================================
@@ -135,7 +136,7 @@ class SessionController extends Notifier<AppSession> {
         if (profileReadFailed) {
           debugPrint('[SESSION-DIAG] initialize() profile read FAILED and no '
               'workspaces → SessionFailure');
-          state = SessionFailure(
+          state = const SessionFailure(
             message: 'We could not restore your session. '
                 'Please check your connection and try again.',
           );
@@ -183,7 +184,7 @@ class SessionController extends Notifier<AppSession> {
         label: '[SessionController.initialize]',
         maxFrames: 6,
       );
-      state = SessionFailure(
+      state = const SessionFailure(
         message: 'We could not restore your session. '
             'Please check your connection and try again.',
       );
@@ -209,6 +210,7 @@ class SessionController extends Notifier<AppSession> {
       // Continue resetting local state even if remote sign-out fails.
     }
     await OtpSessionStorage.clearSession();
+    await ReferralLinkService.instance.clearPendingOnSignOut();
     state = const UnauthenticatedSession();
   }
 

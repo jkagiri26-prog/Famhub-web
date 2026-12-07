@@ -27,10 +27,7 @@ class _ReferralLinkCapturePageState extends State<ReferralLinkCapturePage> {
   void initState() {
     super.initState();
     _code = ReferralLinkService.normalizeCode(widget.code);
-    unawaited(() async {
-      await ReferralLinkService.instance.captureCode(widget.code);
-      await ReferralLinkService.instance.ensureSignupSession();
-    }());
+    unawaited(ReferralLinkService.instance.captureCode(widget.code));
   }
 
   @override
@@ -63,7 +60,7 @@ class _ReferralLinkCapturePageState extends State<ReferralLinkCapturePage> {
                     Text(
                       code == null
                           ? 'This referral link is not valid.'
-                          : 'Referral invitation captured',
+                          : 'Referral invitation',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleLarge,
                     ),
@@ -71,7 +68,7 @@ class _ReferralLinkCapturePageState extends State<ReferralLinkCapturePage> {
                     Text(
                       code == null
                           ? 'Ask the sender for a fresh Vunio referral link.'
-                          : 'Create a new Vunio account to use this invitation.',
+                          : 'Referral invitations apply when creating a new Vunio account.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),

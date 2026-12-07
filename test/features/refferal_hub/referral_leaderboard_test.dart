@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -622,6 +623,50 @@ void main() {
       expect(find.text('Copy link'), findsOneWidget);
       expect(find.text('Share link'), findsOneWidget);
       expect(find.text('Copy referral code'), findsOneWidget);
+    });
+
+    testWidgets('reports share success without claiming a failure', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReferralActionCardWidget(
+              referralCode: 'REF-123',
+              shareAction: (params) async =>
+                  const ShareResult('ok', ShareResultStatus.success),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Share link'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Referral link shared.'), findsOneWidget);
+    });
+
+    testWidgets('reports share failure instead of a false success', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReferralActionCardWidget(
+              referralCode: 'REF-123',
+              shareAction: (params) async {
+                throw Exception('share unavailable');
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Share link'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not share the referral link.'), findsOneWidget);
+      expect(find.text('Referral link shared.'), findsNothing);
     });
   });
 

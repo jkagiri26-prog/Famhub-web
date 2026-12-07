@@ -9,6 +9,7 @@ class ReferralActionCardWidget extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final VoidCallback? onRetry;
+  final Future<ShareResult> Function(ShareParams params)? shareAction;
 
   const ReferralActionCardWidget({
     super.key,
@@ -16,6 +17,7 @@ class ReferralActionCardWidget extends StatelessWidget {
     this.isLoading = false,
     this.errorMessage,
     this.onRetry,
+    this.shareAction,
   });
 
   @override
@@ -45,7 +47,10 @@ class ReferralActionCardWidget extends StatelessWidget {
               onRetry: onRetry,
             )
           else
-            _CodeContent(referralCode: referralCode!.trim()),
+            _CodeContent(
+              referralCode: referralCode!.trim(),
+              shareAction: shareAction,
+            ),
         ],
       ),
     );
@@ -54,8 +59,9 @@ class ReferralActionCardWidget extends StatelessWidget {
 
 class _CodeContent extends StatelessWidget {
   final String referralCode;
+  final Future<ShareResult> Function(ShareParams params)? shareAction;
 
-  const _CodeContent({required this.referralCode});
+  const _CodeContent({required this.referralCode, this.shareAction});
 
   @override
   Widget build(BuildContext context) {
@@ -116,15 +122,43 @@ class _CodeContent extends StatelessWidget {
                 builder: (shareContext) => OutlinedButton.icon(
                   onPressed: () async {
                     final box = shareContext.findRenderObject() as RenderBox?;
-                    await SharePlus.instance.share(
-                      ShareParams(
-                        text: shareMessage,
-                        subject: 'Join Vunio',
-                        sharePositionOrigin: box == null
-                            ? null
-                            : box.localToGlobal(Offset.zero) & box.size,
-                      ),
+                    final params = ShareParams(
+                      text: shareMessage,
+                      subject: 'Join Vunio',
+                      sharePositionOrigin: box == null
+                          ? null
+                          : box.localToGlobal(Offset.zero) & box.size,
                     );
+                    try {
+                      final result =
+                          await (shareAction ?? SharePlus.instance.share)(
+                            params,
+                          );
+                      if (!context.mounted) return;
+                      final message = switch (result.status) {
+                        ShareResultStatus.success => 'Referral link shared.',
+                        ShareResultStatus.dismissed => 'Sharing cancelled.',
+                        ShareResultStatus.unavailable =>
+                          'Sharing is unavailable on this device.',
+                      };
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(message)));
+                    } on PlatformException {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Could not share the referral link.'),
+                        ),
+                      );
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Could not share the referral link.'),
+                        ),
+                      );
+                    }
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,

@@ -42,6 +42,7 @@ import 'package:famhub_app/features/auth/presentation/pages/workspace_selection_
 import 'package:famhub_app/features/profile/presentation/pages/create_profile_page.dart';
 import 'package:famhub_app/features/refferal_hub/infrastructure/services/referral_link_service.dart';
 import 'package:famhub_app/features/refferal_hub/presentation/pages/referral_invite_landing_page.dart';
+import 'package:famhub_app/features/refferal_hub/presentation/pages/referral_link_issue_page.dart';
 import 'package:famhub_app/features/guest/famhub_home_page.dart';
 
 /// The main session gate that wraps the app.
@@ -62,10 +63,7 @@ import 'package:famhub_app/features/guest/famhub_home_page.dart';
 class SessionGate extends ConsumerStatefulWidget {
   final Widget Function() authenticatedBuilder;
 
-  const SessionGate({
-    super.key,
-    required this.authenticatedBuilder,
-  });
+  const SessionGate({super.key, required this.authenticatedBuilder});
 
   @override
   ConsumerState<SessionGate> createState() => _SessionGateState();
@@ -74,6 +72,7 @@ class SessionGate extends ConsumerStatefulWidget {
 class _SessionGateState extends ConsumerState<SessionGate> {
   bool _initialized = false;
   bool _restoredOtpSession = false;
+  bool _restoredSignupIntent = false;
   bool _continueExploring = false;
   bool _referralLandingDismissed = false;
 
@@ -83,15 +82,23 @@ class _SessionGateState extends ConsumerState<SessionGate> {
     _initialize();
   }
 
+  @override
+  void dispose() {
+    unawaited(ReferralLinkService.instance.dispose());
+    super.dispose();
+  }
+
   Future<void> _initialize() async {
     unawaited(ReferralLinkService.instance.initialize());
 
     final controller = ref.read(sessionProvider.notifier);
     final status = await controller.initialize();
-    debugPrint('[SESSION-DIAG] SessionGate._initialize -> status=$status '
-        'state=${ref.read(sessionProvider).runtimeType} '
-        'hasProfile=${ref.read(sessionProvider).hasProfile} '
-        'workspaceIds=${ref.read(sessionProvider).workspaceIds}');
+    debugPrint(
+      '[SESSION-DIAG] SessionGate._initialize -> status=$status '
+      'state=${ref.read(sessionProvider).runtimeType} '
+      'hasProfile=${ref.read(sessionProvider).hasProfile} '
+      'workspaceIds=${ref.read(sessionProvider).workspaceIds}',
+    );
 
     // ── OTP SESSION RESTORATION ──
     // Check for a persisted OTP session. If one exists and is valid,
@@ -103,10 +110,21 @@ class _SessionGateState extends ConsumerState<SessionGate> {
       if (stored != null) {
         if (!stored.isExpired) {
           _restoredOtpSession = true;
+          _restoredSignupIntent = stored.isSignupIntent;
         } else {
           // Clean up expired session
           await OtpSessionStorage.clearSession();
         }
+      }
+    }
+
+    final currentSession = ref.read(sessionProvider);
+    if (currentSession is AuthenticatedSession && currentSession.hasProfile) {
+      final phone = currentSession.profile?['phone'] as String?;
+      if (phone != null && phone.trim().isNotEmpty) {
+        unawaited(
+          ReferralLinkService.instance.attributePendingReferral(phone: phone),
+        );
       }
     }
 
@@ -136,10 +154,12 @@ class _SessionGateState extends ConsumerState<SessionGate> {
 
     final session = ref.watch(sessionProvider);
     final destination = resolveSessionDestination(session);
-    debugPrint('[SESSION-DIAG] SessionGate.build -> destination=$destination '
-        'session=${session.runtimeType} '
-        'hasProfile=${session.hasProfile} '
-        'workspaceIds=${session.workspaceIds}');
+    debugPrint(
+      '[SESSION-DIAG] SessionGate.build -> destination=$destination '
+      'session=${session.runtimeType} '
+      'hasProfile=${session.hasProfile} '
+      'workspaceIds=${session.workspaceIds}',
+    );
 
     switch (destination) {
       // ── Still restoring startup state (session → profile → workspaces) ──
@@ -167,9 +187,14 @@ class _SessionGateState extends ConsumerState<SessionGate> {
         if (_continueExploring) {
           return _FamhubHomeFlow();
         }
-        return ValueListenableBuilder<PendingReferralAttribution?>(
-          valueListenable: ReferralLinkService.instance.pending,
-          builder: (context, pending, _) {
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            ReferralLinkService.instance.pending,
+            ReferralLinkService.instance.issue,
+          ]),
+          builder: (context, _) {
+            final pending = ReferralLinkService.instance.pending.value;
+            final issue = ReferralLinkService.instance.issue.value;
             if (!_referralLandingDismissed && pending != null) {
               return _buildAppShell(
                 Builder(
@@ -178,6 +203,27 @@ class _SessionGateState extends ConsumerState<SessionGate> {
                     onCreateAccount: () => _showSignUp(context),
                     onSignIn: () => _showSignIn(context),
                     onDismiss: () {
+                      unawaited(
+                        ReferralLinkService.instance.clearPendingOnSignOut(),
+                      );
+                      setState(() => _referralLandingDismissed = true);
+                    },
+                  ),
+                ),
+              );
+            }
+            if (!_referralLandingDismissed && issue != null) {
+              return _buildAppShell(
+                Builder(
+                  builder: (context) => ReferralLinkIssuePage(
+                    issue: issue,
+                    onRetry: () {
+                      unawaited(
+                        ReferralLinkService.instance.retryLastCapture(),
+                      );
+                    },
+                    onDismiss: () {
+                      ReferralLinkService.instance.clearIssue();
                       setState(() => _referralLandingDismissed = true);
                     },
                   ),
@@ -228,100 +274,102 @@ class _SessionGateState extends ConsumerState<SessionGate> {
         builder: (context) {
           final cs = Theme.of(context).colorScheme;
           return Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                cs.primary.withValues(alpha: 0.06),
-                cs.primary.withValues(alpha: 0.02),
-                Theme.of(context).scaffoldBackgroundColor,
-              ],
-            ),
-          ),
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Card(
-                    elevation: 8,
-                    shadowColor: cs.primary.withValues(alpha: 0.15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    color: cs.surface,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 32, vertical: 40),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              color: cs.error.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Icon(
-                              Icons.cloud_off_outlined,
-                              size: 30,
-                              color: cs.error,
-                            ),
+            body: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    cs.primary.withValues(alpha: 0.06),
+                    cs.primary.withValues(alpha: 0.02),
+                    Theme.of(context).scaffoldBackgroundColor,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Card(
+                        elevation: 8,
+                        shadowColor: cs.primary.withValues(alpha: 0.15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        color: cs.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 40,
                           ),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Something went wrong',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurface,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            message,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              height: 1.5,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: FilledButton.icon(
-                              onPressed: () async {
-                                setState(() => _initialized = false);
-                                await _initialize();
-                              },
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Retry'),
-                              style: FilledButton.styleFrom(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  color: cs.error.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Icon(
+                                  Icons.cloud_off_outlined,
+                                  size: 30,
+                                  color: cs.error,
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 24),
+                              Text(
+                                'Something went wrong',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                message,
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  height: 1.5,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 28),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: FilledButton.icon(
+                                  onPressed: () async {
+                                    setState(() => _initialized = false);
+                                    await _initialize();
+                                  },
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Retry'),
+                                  style: FilledButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      );
+          );
         },
       ),
     );
@@ -346,21 +394,21 @@ class _SessionGateState extends ConsumerState<SessionGate> {
           _dismissRestoredOtpFlow();
         },
         child: SignInScreenPage(
-          onAuthenticate: ({
-            required String contact,
-            required String otp,
-          }) async {
-            final success = await _authenticateWithOtp(
-              contact: contact,
-              otp: otp,
-            );
-            if (success && mounted) {
-              setState(() {
-                _restoredOtpSession = false;
-              });
-            }
-            return success;
-          },
+          isSignupIntent: _restoredSignupIntent,
+          onAuthenticate:
+              ({required String contact, required String otp}) async {
+                final success = await _authenticateWithOtp(
+                  contact: contact,
+                  otp: otp,
+                );
+                if (success && mounted) {
+                  setState(() {
+                    _restoredOtpSession = false;
+                    _restoredSignupIntent = false;
+                  });
+                }
+                return success;
+              },
           onBack: _dismissRestoredOtpFlow,
         ),
       ),
@@ -427,16 +475,31 @@ class _SessionGateState extends ConsumerState<SessionGate> {
   }) async {
     try {
       await ReferralLinkService.instance.initialize();
-      await ReferralLinkService.instance.ensureSignupSession();
+      final otpSession = await OtpSessionStorage.loadSession();
+      final isSignup =
+          otpSession?.isSignupIntent == true &&
+          otpSession?.signupAttemptId != null;
+      final attemptId = otpSession?.signupAttemptId;
+
+      if (isSignup && attemptId != null) {
+        await ReferralLinkService.instance.attachToSignupAttempt(attemptId);
+      } else {
+        await ReferralLinkService.instance.discardPendingForExistingSignIn();
+      }
 
       final authService = AuthService();
-      final result = await authService.verifyOtp(
-        phone: contact,
-        token: otp,
-      );
+      final result = await authService.verifyOtp(phone: contact, token: otp);
 
       if (!result.success) {
         return false;
+      }
+
+      final userId = result.userId ?? authService.currentUserId;
+      if (userId != null && isSignup && attemptId != null) {
+        await ReferralLinkService.instance.bindToAuthenticatedUser(
+          authUserId: userId,
+          attemptId: attemptId,
+        );
       }
 
       // Refresh session after successful OTP verification.
@@ -456,19 +519,18 @@ class _SessionGateState extends ConsumerState<SessionGate> {
     navigator.push(
       MaterialPageRoute(
         builder: (context) => SignInScreenPage(
-          onAuthenticate: ({
-            required String contact,
-            required String otp,
-          }) async {
-            final success = await _authenticateWithOtp(
-              contact: contact,
-              otp: otp,
-            );
-            if (success && mounted) {
-              navigator.pop();
-            }
-            return success;
-          },
+          isSignupIntent: false,
+          onAuthenticate:
+              ({required String contact, required String otp}) async {
+                final success = await _authenticateWithOtp(
+                  contact: contact,
+                  otp: otp,
+                );
+                if (success && mounted) {
+                  navigator.pop();
+                }
+                return success;
+              },
           onBack: () => navigator.pop(),
         ),
       ),
@@ -480,19 +542,18 @@ class _SessionGateState extends ConsumerState<SessionGate> {
     navigator.push(
       MaterialPageRoute(
         builder: (context) => SignInScreenPage(
-          onAuthenticate: ({
-            required String contact,
-            required String otp,
-          }) async {
-            final success = await _authenticateWithOtp(
-              contact: contact,
-              otp: otp,
-            );
-            if (success && mounted) {
-              navigator.pop();
-            }
-            return success;
-          },
+          isSignupIntent: true,
+          onAuthenticate:
+              ({required String contact, required String otp}) async {
+                final success = await _authenticateWithOtp(
+                  contact: contact,
+                  otp: otp,
+                );
+                if (success && mounted) {
+                  navigator.pop();
+                }
+                return success;
+              },
           onBack: () => navigator.pop(),
         ),
       ),
@@ -536,32 +597,30 @@ class _FamhubHomeFlowState extends ConsumerState<_FamhubHomeFlow> {
     navigator.push(
       MaterialPageRoute(
         builder: (context) => SignInScreenPage(
-          onAuthenticate: ({
-            required String contact,
-            required String otp,
-          }) async {
-            try {
-              final authService = AuthService();
-              final result = await authService.verifyOtp(
-                phone: contact,
-                token: otp,
-              );
+          onAuthenticate:
+              ({required String contact, required String otp}) async {
+                try {
+                  final authService = AuthService();
+                  final result = await authService.verifyOtp(
+                    phone: contact,
+                    token: otp,
+                  );
 
-              if (!result.success) return false;
+                  if (!result.success) return false;
 
-              // Refresh session after successful OTP verification.
-              await ref.read(sessionProvider.notifier).refresh();
-              if (!mounted) return true;
+                  // Refresh session after successful OTP verification.
+                  await ref.read(sessionProvider.notifier).refresh();
+                  if (!mounted) return true;
 
-              final session = ref.read(sessionProvider);
-              if (session is AuthenticatedSession) {
-                navigator.pop();
-              }
-              return true;
-            } catch (_) {
-              return false;
-            }
-          },
+                  final session = ref.read(sessionProvider);
+                  if (session is AuthenticatedSession) {
+                    navigator.pop();
+                  }
+                  return true;
+                } catch (_) {
+                  return false;
+                }
+              },
           onBack: () => navigator.pop(),
         ),
       ),
@@ -580,9 +639,8 @@ class _FamhubHomeFlowState extends ConsumerState<_FamhubHomeFlow> {
       darkTheme: shellTheme.toThemeData(ThemeMode.dark),
       themeMode: themeMode,
       home: Builder(
-        builder: (context) => FamhubHomePage(
-          onExploreSignIn: _navigateToSignIn,
-        ),
+        builder: (context) =>
+            FamhubHomePage(onExploreSignIn: _navigateToSignIn),
       ),
     );
   }

@@ -28,8 +28,6 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -71,6 +69,7 @@ class SignInScreenPage extends StatefulWidget {
   final VoidCallback onBack;
   final String title;
   final String subtitle;
+  final bool isSignupIntent;
 
   const SignInScreenPage({
     super.key,
@@ -78,6 +77,7 @@ class SignInScreenPage extends StatefulWidget {
     required this.onBack,
     this.title = 'Welcome to Vunio',
     this.subtitle = 'Enter your phone number to continue',
+    this.isSignupIntent = false,
   });
 
   @override
@@ -179,6 +179,12 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
     return '+$code$cleaned';
   }
 
+  String _newSignupAttemptId() {
+    final timestamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final nonce = math.Random.secure().nextInt(1 << 32).toRadixString(36);
+    return 'signup-$timestamp-$nonce';
+  }
+
   // ════════════════════════════════════════════
   // ACTIONS
   // ════════════════════════════════════════════
@@ -214,6 +220,10 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
           countryName: _selectedCountry?.name,
           countryIsoAlpha2: _selectedCountry?.isoAlpha2,
           dialingCode: _selectedCountry?.dialingCode,
+          isSignupIntent: widget.isSignupIntent,
+          signupAttemptId: widget.isSignupIntent
+              ? (_otpSession?.signupAttemptId ?? _newSignupAttemptId())
+              : null,
         );
         await OtpSessionStorage.saveSession(session);
         if (!mounted) return;

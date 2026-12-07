@@ -48,6 +48,12 @@ class OtpSession {
   /// When resend becomes available (rate limiting).
   final DateTime resendAvailableAt;
 
+  /// Whether this OTP flow started from the explicit Create Account action.
+  final bool isSignupIntent;
+
+  /// One local identifier for the signup attempt that owns this OTP flow.
+  final String? signupAttemptId;
+
   OtpSession({
     required this.phoneNumber,
     this.verificationId,
@@ -58,6 +64,8 @@ class OtpSession {
     this.countryName,
     this.countryIsoAlpha2,
     this.dialingCode,
+    this.isSignupIntent = false,
+    this.signupAttemptId,
   }) : sentAt = sentAt ?? DateTime.now(),
        expiresAt = expiresAt ?? DateTime.now().add(const Duration(minutes: 5)),
        resendAvailableAt = resendAvailableAt ?? DateTime.now().add(const Duration(minutes: 1));
@@ -91,6 +99,8 @@ class OtpSession {
     DateTime? sentAt,
     DateTime? expiresAt,
     DateTime? resendAvailableAt,
+    bool? isSignupIntent,
+    String? signupAttemptId,
   }) {
     return OtpSession(
       phoneNumber: phoneNumber ?? this.phoneNumber,
@@ -102,6 +112,8 @@ class OtpSession {
       sentAt: sentAt ?? this.sentAt,
       expiresAt: expiresAt ?? this.expiresAt,
       resendAvailableAt: resendAvailableAt ?? this.resendAvailableAt,
+      isSignupIntent: isSignupIntent ?? this.isSignupIntent,
+      signupAttemptId: signupAttemptId ?? this.signupAttemptId,
     );
   }
 
@@ -117,6 +129,8 @@ class OtpSession {
       'sentAt': sentAt.toIso8601String(),
       'expiresAt': expiresAt.toIso8601String(),
       'resendAvailableAt': resendAvailableAt.toIso8601String(),
+      'isSignupIntent': isSignupIntent,
+      if (signupAttemptId != null) 'signupAttemptId': signupAttemptId,
     };
   }
 
@@ -132,6 +146,8 @@ class OtpSession {
       sentAt: DateTime.parse(json['sentAt'] as String),
       expiresAt: DateTime.parse(json['expiresAt'] as String),
       resendAvailableAt: DateTime.parse(json['resendAvailableAt'] as String),
+      isSignupIntent: json['isSignupIntent'] == true,
+      signupAttemptId: json['signupAttemptId'] as String?,
     );
   }
 }
