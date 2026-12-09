@@ -10,7 +10,7 @@
 
 - Added nullable `core.entity_context_sessions.session_id uuid` without a foreign key or fabricated backfill.
 - Added a private `core.current_auth_session_id()` resolver. It validates the JWT subject, session ID and expiry against `auth.sessions` and its `not_after` value. It has no client EXECUTE grants.
-- Updated the own-context SELECT RLS policy to require the current JWT session ID as well as the caller's profile.
+- Added a narrowly scoped authenticated-only RLS validator that checks the session UUID against the live `auth.sessions` row and expiry; the own-context SELECT policy now requires this check as well as the caller's profile.
 - Added session-row then profile-row locking to the two context writers and workspace completion path. The existing one-active-context-per-profile rule remains unchanged.
 - Session-bound the existing context readers and the Agritech authorization evaluator while preserving their signatures and existing validation logic.
 - Added authenticated-only `users.get_current_workspace_context()`, which derives identity from the request and returns only the fields used by Flutter.
@@ -63,3 +63,4 @@ This session has repository/GitHub access but no connected Supabase SQL executio
 - Session-bound SQL migration: `1343238b2beca05c58666f0523d659e70a107fe2`
 - Dart session-ID unit tests: `fe7f4300df8d7f2aeef9f52e3f9312eb45cbd34f`
 - SQL contract test: `fa954e1c7ba1210d9cbe6f5090c96038a02440a5`
+- Live-session RLS validator and ACL contract: `5f3e07a1b322360e5b9221f14c12c0472d2940c8`, `7c55fe2b9c8e5310d960c77c5c8daf1f7e79c9a8`
