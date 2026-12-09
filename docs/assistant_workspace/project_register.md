@@ -35,7 +35,7 @@ The status notes below are an initial baseline, not a fresh full-repository audi
 | Identity, Entities and workspace context | Personal and organisation Entities, membership, permissions and active context | Architecture locked; implementation present | Architecture specification: `docs/architecture/identity-and-operations.md`. Verify end-to-end frontend/backend alignment. |
 | Finance | Authoritative financial records, payment accounting and financial workflows | Implemented — unverified | Verify ledger invariants, posting paths, reconciliation and integrations. |
 | Subscriptions and entitlements | Entity subscriptions, plans, entitlement enforcement and billing | Core phases reported complete; validation ongoing | Verify current migrations, billing flows, expiry behaviour and all enforcement boundaries. |
-| Marketplace | Seller Entity listings, discovery and Contact Unlock | In progress | Initial launch excludes Vunio-handled buyer-seller order payments. Discovery UI sorting/search/empty-state upgrade implemented on `feature/marketplace-discovery-sort`; awaiting Flutter validation. Public listing visibility and seller authorization audit remains separate. |
+| Marketplace | Seller Entity listings, discovery and Contact Unlock | In progress | Initial launch excludes Vunio-handled buyer-seller order payments. Discovery UI sorting/search/empty-state upgrade and promoted-only mixed-category featured carousel implemented on `feature/marketplace-discovery-sort`; awaiting Flutter validation. Public listing visibility and seller authorization audit remains separate. |
 | Refer & Earn | Referral links, attribution, qualification, eligible rewards and payout requests | Partially implemented; activation gate OFF | Flutter integration and server gateways exist; attribution hardening and end-to-end real-user validation remain important. Do not imply payouts are active. |
 | Agritech Lab / farm management | Farm activities, agricultural workflows and related services | In progress | Current next feature recorded as `farm_management.create_activity(jsonb)`. Continue architecture, RLS and authorization validation before client exposure. |
 | Devices and farmer device sharing | Device registration/control and scoped sharing between farmers/operators | Design requirements established; implementation status to verify | Preserve distinctions between ownership, operator authority, usage rights, physical access, data visibility and command permissions. |
@@ -93,6 +93,7 @@ Use this template when adding a module or expanding its entry:
 | Date | Module / service | Change | Evidence / reference |
 |---|---|---|---|
 | 2026-12-09 | Cross-project | Initial register created from established project context; entries marked for verification where current evidence is incomplete. | Initial portfolio baseline |
+| 2026-12-09 | Marketplace | Added promoted-only mixed-category featured carousel above ordinary category shelves on the implementation branch; Flutter validation pending. | `docs/assistant_workspace/reports/marketplace-discovery-ui-upgrade-2026-12-09.md` |
 
 ## Important distinction
 
