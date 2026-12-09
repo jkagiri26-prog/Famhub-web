@@ -31,6 +31,12 @@ BEGIN
     RAISE EXCEPTION 'current workspace context RPC must be executable only by authenticated';
   END IF;
 
+  IF NOT has_function_privilege('authenticated', 'core.is_current_auth_session(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'core.is_current_auth_session(uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'core.is_current_auth_session(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'RLS session validator must be executable only by authenticated';
+  END IF;
+
   FOREACH v_definition IN ARRAY ARRAY[
     pg_get_functiondef('core.set_active_entity(uuid)'::regprocedure),
     pg_get_functiondef('core.get_active_entity()'::regprocedure),
