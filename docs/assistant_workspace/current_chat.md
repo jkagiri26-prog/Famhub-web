@@ -1245,3 +1245,20 @@ $function$
 - Corrected the `users.complete_workspace_selection` source anchor: the live function initializes `v_auth_user_id` in its `DECLARE` block and begins with `IF v_auth_user_id IS NULL`, rather than assigning `auth.uid()` after `BEGIN`. The original anchor would have raised the migration's drift exception and rolled back the transaction. The new session lock is inserted before the existing authentication guard.
 - Corrected `supabase/tests/auth_session_bound_context_contract_test.sql` to check for `is_current_auth_session` in the RLS policy expression instead of `jwt`. The policy calls the wrapper; JWT validation is encapsulated in the helper and does not appear in `pg_policies.qual`.
 - `git diff --check` passed after these corrections. No production, live database, `main`, or deployment changes were made.
+
+
+## 9 December 2026 — A2.7T-P7 Auth-session selection guard correction
+
+**Commit:** `ef24c07830ff0e07cb4c0936570b37d06d75f31f`
+
+- Closed the client-side selection-operation gap identified during independent review.
+- `beginSelectionOperation()` now captures the current Auth `session_id`; a missing session ID prevents the operation from starting.
+- `selectionOperationIsCurrent()` requires the captured session ID to still match the current access-token session ID, in addition to generation, user, and profile checks.
+- `_matchesAuthenticatedIdentity()` now rejects a missing/undecodable/expired Auth session ID.
+- `applySelectionContext()` captures and validates the session, preserves the operation-generation guard when supplied, and checks generation/session/user/profile again after asynchronous persistence.
+- Local role/entity changes and logout clear the captured selection session.
+- Repository search confirmed the selection-operation lifecycle is used by onboarding workspace completion, the workspace switcher, and browser-history restoration. Their guarded callers pass the operation generation into the final apply step.
+
+**Validation status:** Patch is committed to `Assistant_workspace`, but formatter, Flutter tests, analyzer, and live Auth-session race scenarios have not yet been rerun against this commit. This is a targeted code correction, not evidence of runtime verification. SQL migration remains unexecuted; no production database, `main`, or deployment changes were made.
+
+**Next:** Run targeted Flutter tests and formatting, inspect analyzer output, and specifically exercise same-user/same-profile session replacement while workspace completion, switching, and history restoration are awaiting responses. Then continue isolated SQL migration validation. Production rollout remains separately gated by explicit approval.
