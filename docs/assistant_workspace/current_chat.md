@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** Workspace setup in progress  
+**Status:** Workspace active; Marketplace UI implementation awaiting local Flutter validation  
 **Last updated:** 2026-12-09  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Branch:** `Assistant_workspace`
@@ -114,11 +114,11 @@ After that evidence is available, ChatGPT will prepare the precise migration and
 - Inspected the existing Marketplace UI and its listing model before selecting a narrow, non-backend upgrade.
 - Implemented on `feature/marketplace-discovery-sort`, based directly on `main`.
 - Added newest/price sorting, filtered result count, expanded search across resolved item/variant/location fields, and a category-aware empty state with a Clear Filters action.
-- Implementation commit: `3b14a34f799c91a22c42e125e1d71f7b4bb35f1e`.
-- One file changed: `lib/features/marketplace/presentation/pages/marketplace_page.dart`.
-- No database, production, deployment, Finance, or backend changes.
+- Added a mixed-category Featured carousel at the top of the listing feed. It shows only promoted listings, supports swipe, arrows and page indicators, opens the existing listing detail route, and avoids repeating promoted items in the category shelves.
+- Implementation files: `marketplace_page.dart` and new `featured_listing_carousel.dart`.
+- Latest implementation commit: `19f09eba419d19fa78a57a951f117a9931ce2405`. GitHub compare confirms four commits ahead of `main`, zero behind, and two changed files.
+- No database, production, deployment, Finance, or backend changes. Nothing has been merged into `main`.
 - Report: `docs/assistant_workspace/reports/marketplace-discovery-ui-upgrade-2026-12-09.md`.
-- GitHub compare confirms one commit ahead of `main`; no merge or PR has been created.
-- Static repository verification completed. Flutter formatting, analysis, tests, and Android runtime verification remain outstanding because this session does not have the local Flutter toolchain/device runtime.
+- Static repository inspection confirms carousel placement, promoted-only input, category shelf exclusion, swipe support and detail navigation. Flutter formatting, analysis, tests and Android runtime verification remain outstanding because this session does not have the local Flutter toolchain/device runtime.
 
-**Next:** Review the implementation report and diff, then arrange local formatting/analyse/runtime checks. Do not merge or deploy without the user's explicit approval.
+**Next:** Run Dart formatting and Flutter analysis/tests locally, then review the feature branch. Do not merge or deploy before successful validation and the user's explicit release approval.
