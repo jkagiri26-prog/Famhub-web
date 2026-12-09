@@ -90,8 +90,28 @@ ALTER FUNCTION core.current_auth_session_id() OWNER TO postgres;
 REVOKE ALL ON FUNCTION core.current_auth_session_id()
   FROM PUBLIC, anon, authenticated, service_role;
 
--- Session-bound RLS for direct table consumers. The UUID cast is guarded so
--- malformed/missing claims fail closed instead of raising during policy eval.
+-- Narrow boolean wrapper permits RLS to verify that the JWT session still
+-- exists and has not passed auth.sessions.not_after. The UUID resolver itself
+-- remains private and has no client EXECUTE grant.
+CREATE OR REPLACE FUNCTION core.is_current_auth_session(p_session_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+  SELECT p_session_id IS NOT NULL
+     AND p_session_id = core.current_auth_session_id();
+$function$;
+
+ALTER FUNCTION core.is_current_auth_session(uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION core.is_current_auth_session(uuid)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION core.is_current_auth_session(uuid)
+  TO authenticated;
+
+-- Session-bound RLS for direct table consumers. The wrapper also verifies the
+-- live Auth session row, not merely the session_id claim embedded in the JWT.
 DROP POLICY IF EXISTS entity_context_sessions_select_own
   ON core.entity_context_sessions;
 
@@ -101,12 +121,7 @@ CREATE POLICY entity_context_sessions_select_own
   TO authenticated
   USING (
     (SELECT core.current_profile_id()) = user_id
-    AND session_id = CASE
-      WHEN (auth.jwt() ->> 'session_id') ~*
-        '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      THEN (auth.jwt() ->> 'session_id')::uuid
-      ELSE NULL
-    END
+    AND core.is_current_auth_session(session_id)
   );
 
 -- Add session locking to both context writers. Exact source fragments are
