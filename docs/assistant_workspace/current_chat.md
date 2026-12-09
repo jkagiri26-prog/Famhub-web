@@ -106,3 +106,19 @@ Also verify the hosted API-exposed schema list and whether the client currently 
 After that evidence is available, ChatGPT will prepare the precise migration and client integration plan. Coding assistants should not be asked to rediscover these files or design the architecture. They should receive only narrow implementation or environment-dependent test tasks when needed.
 
 **Status:** Repository inspection complete; A2.7T remains blocked on exact live Supabase function definitions and hosted schema exposure evidence.
+
+## 9 December 2026 — Marketplace discovery UI trial
+
+**Purpose:** First direct ChatGPT implementation trial using GitHub repository access.
+
+- Inspected the existing Marketplace UI and its listing model before selecting a narrow, non-backend upgrade.
+- Implemented on `feature/marketplace-discovery-sort`, based directly on `main`.
+- Added newest/price sorting, filtered result count, expanded search across resolved item/variant/location fields, and a category-aware empty state with a Clear Filters action.
+- Implementation commit: `3b14a34f799c91a22c42e125e1d71f7b4bb35f1e`.
+- One file changed: `lib/features/marketplace/presentation/pages/marketplace_page.dart`.
+- No database, production, deployment, Finance, or backend changes.
+- Report: `docs/assistant_workspace/reports/marketplace-discovery-ui-upgrade-2026-12-09.md`.
+- GitHub compare confirms one commit ahead of `main`; no merge or PR has been created.
+- Static repository verification completed. Flutter formatting, analysis, tests, and Android runtime verification remain outstanding because this session does not have the local Flutter toolchain/device runtime.
+
+**Next:** Review the implementation report and diff, then arrange local formatting/analyse/runtime checks. Do not merge or deploy without the user's explicit approval.
