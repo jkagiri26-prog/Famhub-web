@@ -1201,3 +1201,20 @@ BEGIN
 END;
 $function$
 ```
+
+
+## 9 December 2026 — A2.7T Auth-session-bound context implementation draft
+
+**Status:** Coordinated migration and Flutter draft committed to `Assistant_workspace`; runtime validation outstanding.
+
+- Added `supabase/migrations/20261209000001_auth_session_bound_entity_context.sql`.
+- Added authenticated-only `users.get_current_workspace_context()`; Flutter startup now calls it instead of directly reading `core.entity_context_sessions`.
+- Added JWT session-ID parsing for client stale-request guards and unit tests.
+- Session-bound the existing context readers/writers and Agritech evaluator; writers lock Auth session before profile.
+- Preserved the one-active-context-per-profile rule and did not backfill legacy session IDs.
+- **Rollout implication:** existing active context rows have no trustworthy Auth session ID and will not be returned by the new RPC. Existing users may need to reselect/activate their workspace once after rollout.
+- Added SQL catalog/ACL contract checks. No SQL or Dart tests were run in this environment.
+- No production migration, production data/configuration, deployment, or `main` changes.
+- Full implementation report: `docs/assistant_workspace/reports/auth-session-bound-context-implementation-2026-12-09.md`.
+
+**Next:** Obtain a read-only confirmation of the target project's `auth.sessions.not_after` type and migration-role privileges, run the migration and test suite in an isolated environment, then complete authenticated lifecycle and Flutter validation. Production rollout remains separately gated by explicit approval.
