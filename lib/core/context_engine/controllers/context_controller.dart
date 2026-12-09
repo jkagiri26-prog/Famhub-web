@@ -82,6 +82,7 @@ class ContextController extends Notifier<EntityContext> {
     final generation = ++_refreshGeneration;
     final isAuthenticated = ref.read(isAuthenticatedProvider);
     final initiatingUserId = SupabaseService.instance.currentUserId;
+    final initiatingAuthSessionId = sync.currentAuthSessionId;
     final initiatingSession = ref.read(sessionProvider);
     String? initiatingProfileId;
     if (initiatingSession is AuthenticatedSession) {
@@ -95,7 +96,9 @@ class ContextController extends Notifier<EntityContext> {
           initiatingUserId == null ||
           initiatingProfileId == null ||
           initiatingProfileId.isEmpty ||
-          SupabaseService.instance.currentUserId != initiatingUserId) {
+          SupabaseService.instance.currentUserId != initiatingUserId ||
+          initiatingAuthSessionId == null ||
+          sync.currentAuthSessionId != initiatingAuthSessionId) {
         return false;
       }
       final session = ref.read(sessionProvider);
@@ -117,7 +120,9 @@ class ContextController extends Notifier<EntityContext> {
             ref.read(sessionProvider) is! AuthenticatedSession;
       }
       if (initiatingUserId == null ||
-          SupabaseService.instance.currentUserId != initiatingUserId) {
+          SupabaseService.instance.currentUserId != initiatingUserId ||
+          initiatingAuthSessionId == null ||
+          sync.currentAuthSessionId != initiatingAuthSessionId) {
         return false;
       }
       final session = ref.read(sessionProvider);
@@ -140,7 +145,8 @@ class ContextController extends Notifier<EntityContext> {
         (initiatingUserId == null ||
             initiatingUserId.isEmpty ||
             initiatingProfileId == null ||
-            initiatingProfileId.isEmpty)) {
+            initiatingProfileId.isEmpty ||
+            initiatingAuthSessionId == null)) {
       state = const EntityContext(isGuest: false, isLoading: false);
       return;
     }
