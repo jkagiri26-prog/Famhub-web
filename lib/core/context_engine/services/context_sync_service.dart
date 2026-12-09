@@ -14,7 +14,6 @@ class ContextSyncService {
 
   /// Decode the session identity from a Supabase JWT without trusting it as
   /// an authorization decision. The backend remains authoritative.
-  @visibleForTesting
   static String? authSessionIdFromAccessToken(
     String? accessToken, {
     String? expectedUserId,
