@@ -30,3 +30,10 @@ Set up this shared assistant workspace without changing `main`.
 - Confirmed that local `Assistant_workspace` tracks `origin/Assistant_workspace`.
 - Verified `README.md`, this current handover file, and the `archive/` directory.
 - Preserved existing unrelated modified and untracked development files.
+
+## 9 December 2026 — Operating model improvement
+
+- Created `docs/assistant_workspace/standing_decisions.md` as the canonical register for durable, binding product, architecture, security, governance, and collaboration decisions.
+- All assistants must read it before planning, auditing, or implementing work, together with the relevant detailed specification and current handover.
+- Binding decisions must not be silently changed. Conflicts must be raised for the user's decision; updates must be explicit and recorded in the register.
+- The register is the durable source of truth; conversational memory should retain a pointer to it rather than trying to hold every detailed decision.
