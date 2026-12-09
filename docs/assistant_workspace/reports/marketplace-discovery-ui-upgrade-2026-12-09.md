@@ -3,8 +3,9 @@
 **Date:** 2026-12-09  
 **Implementation branch:** `feature/marketplace-discovery-sort`  
 **Base branch:** `main`  
-**Implementation commit:** `3b14a34f799c91a22c42e125e1d71f7b4bb35f1e`  
-**Status:** Implemented on feature branch; awaiting validation and review.
+**Initial implementation commit:** `3b14a34f799c91a22c42e125e1d71f7b4bb35f1e`  
+**Latest implementation commit:** `19f09eba419d19fa78a57a951f117a9931ce2405`  
+**Status:** Discovery sorting/search and featured carousel implemented on feature branch; awaiting Flutter validation and review.
 
 ## Objective
 
@@ -21,6 +22,7 @@ The existing page already supported category filtering, text search, promoted/ca
 File changed:
 
 - `lib/features/marketplace/presentation/pages/marketplace_page.dart`
+- `lib/features/marketplace/presentation/widgets/featured_listing_carousel.dart`
 
 Changes:
 
@@ -35,21 +37,24 @@ Changes:
 6. Trimmed search input before matching.
 7. Corrected the filtered-empty state so category-only filtering receives a category-specific message.
 8. Added a Clear Filters action that resets both the search text and selected category.
+9. Added a featured horizontal `PageView` carousel above the category shelves. It receives only promoted listings, combines them across categories, supports swipe plus previous/next controls and page indicators, and opens the existing listing detail page when tapped.
+10. Featured listings are independent of the selected category tab (but still respect the search query); promoted items are excluded from ordinary category shelves to avoid duplicate display.
 
 ## Scope and safety
 
-- One Flutter presentation file changed.
+- Two Flutter presentation files changed.
 - No SQL migrations, RPCs, RLS policies, grants, Edge Functions, Finance logic, listing lifecycle rules, or production data were changed.
 - No deployment or merge was performed.
-- The implementation branch is one commit ahead of `main` and has no commits behind it at the time of this report.
+- The implementation branch is four commits ahead of `main` and has no commits behind it at the time of this report.
 
 ## Validation
 
 Verified through repository inspection:
 
 - The feature branch exists and is based directly on `main`.
-- GitHub compare reports exactly one commit ahead and one changed file.
-- The updated file was fetched again from the feature branch and the new sort, search and filter-reset code was confirmed present.
+- GitHub compare reports four commits ahead and two changed files.
+- Both updated files were fetched again from the feature branch. The featured rail placement, promoted-only filtering, category-shelf exclusion, swipeable `PageView`, and existing detail navigation were confirmed present.
+- The carousel page index is explicitly converted to `int` after clamping.
 - The project declares Dart SDK `>=3.10.0 <4.0.0`, so the switch expression used in the comparator is supported.
 - Repository code search did not find a dedicated Marketplace page/widget test matching the page or filter widget.
 
@@ -64,9 +69,9 @@ The GitHub repository interface used for this task can edit and inspect reposito
 
 ## Review notes / next steps
 
-1. Run `dart format lib/features/marketplace/presentation/pages/marketplace_page.dart`.
+1. Run `dart format lib/features/marketplace/presentation/pages/marketplace_page.dart lib/features/marketplace/presentation/widgets/featured_listing_carousel.dart`.
 2. Run `flutter analyze` and relevant Marketplace tests in the local development environment.
-3. Exercise the three sort modes, combined search/category filtering, and Clear Filters on a narrow Android screen.
+3. Exercise the three sort modes, combined search/category filtering, Clear Filters, featured swipe/arrow/dot navigation, mixed-category promoted results, and listing-detail navigation on a narrow Android screen.
 4. Confirm the displayed price currency assumptions remain consistent with the Marketplace's KES presentation.
 5. Review the diff before any PR/merge decision.
 
@@ -74,6 +79,7 @@ The separate Marketplace public-listing visibility/security audit remains outsta
 
 ## Evidence
 
-- [Implementation file](https://github.com/jkagiri26-prog/Famhub-web/blob/feature/marketplace-discovery-sort/lib/features/marketplace/presentation/pages/marketplace_page.dart)
-- [Implementation commit](https://github.com/jkagiri26-prog/Famhub-web/commit/3b14a34f799c91a22c42e125e1d71f7b4bb35f1e)
+- [Marketplace page](https://github.com/jkagiri26-prog/Famhub-web/blob/feature/marketplace-discovery-sort/lib/features/marketplace/presentation/pages/marketplace_page.dart)
+- [Featured carousel widget](https://github.com/jkagiri26-prog/Famhub-web/blob/feature/marketplace-discovery-sort/lib/features/marketplace/presentation/widgets/featured_listing_carousel.dart)
+- [Latest implementation commit](https://github.com/jkagiri26-prog/Famhub-web/commit/19f09eba419d19fa78a57a951f117a9931ce2405)
 - [Feature branch](https://github.com/jkagiri26-prog/Famhub-web/tree/feature/marketplace-discovery-sort)
