@@ -1209,6 +1209,7 @@ $function$
 
 - Added `supabase/migrations/20261209000001_auth_session_bound_entity_context.sql`.
 - Added authenticated-only `users.get_current_workspace_context()`; Flutter startup now calls it instead of directly reading `core.entity_context_sessions`.
+- Added a narrowly scoped authenticated-only RLS validator so direct reads also confirm the live Auth session row and expiry; the raw session resolver remains private.
 - Added JWT session-ID parsing for client stale-request guards and unit tests.
 - Session-bound the existing context readers/writers and Agritech evaluator; writers lock Auth session before profile.
 - Preserved the one-active-context-per-profile rule and did not backfill legacy session IDs.
