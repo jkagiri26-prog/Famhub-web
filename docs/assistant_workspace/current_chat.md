@@ -45,3 +45,10 @@ Set up this shared assistant workspace without changing `main`.
 - Deliverables include verified project progress reports, project overviews, non-technical explanations, user guides/FAQs, release notes, technical references, setup/operations guides, and stakeholder briefings where useful.
 - Reports must distinguish completed, in-progress, planned, proposed, and deprecated capabilities; include blockers, risks, decisions needed, and next steps where relevant.
 - The scope is now recorded in `standing_decisions.md` section 9 and the workspace README.
+
+## 9 December 2026 — Project module and service register
+
+- Created `docs/assistant_workspace/project_register.md` as the living high-level inventory of Vunio modules and services, covering existing work and agreed/planned work.
+- The register defines consistent status meanings, a module detail template, progress-update rules, and evidence-based completion criteria.
+- Initial entries are a baseline from established context, not a completed repository-wide audit; entries requiring confirmation are explicitly marked for verification.
+- README and standing decisions now require assistants to maintain and consult the register.
