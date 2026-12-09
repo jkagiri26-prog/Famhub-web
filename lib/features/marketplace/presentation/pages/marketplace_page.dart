@@ -86,6 +86,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
   final _searchController = TextEditingController();
   String _activeTab = 'ALL';
   String _searchQuery = '';
+  String _sortOrder = 'newest';
 
   @override
   void initState() {
@@ -203,55 +204,121 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                   );
 
                   if (filtered.isEmpty) {
+                    final hasSearch = _searchQuery.trim().isNotEmpty;
+                    final hasCategoryFilter = _activeTab != 'ALL';
+                    final hasFilters = hasSearch || hasCategoryFilter;
+
                     return EmptyStateWidget(
-                      icon: _searchQuery.isNotEmpty
+                      icon: hasSearch
                           ? Icons.search_off
                           : Icons.store_outlined,
-                      title: _searchQuery.isNotEmpty
+                      title: hasSearch
                           ? 'No Results'
-                          : 'No Listings Yet',
-                      subtitle: _searchQuery.isNotEmpty
-                          ? 'Try a different search term or clear filters.'
-                          : 'Create your first listing to start selling.',
-                      actionLabel: _searchQuery.isNotEmpty
-                          ? 'Clear Search'
-                          : null,
-                      onAction: _searchQuery.isNotEmpty
+                          : hasCategoryFilter
+                              ? 'No $_activeTab Listings'
+                              : 'No Listings Yet',
+                      subtitle: hasSearch
+                          ? 'Try another search term or clear your filters.'
+                          : hasCategoryFilter
+                              ? 'There are no listings in this category yet.'
+                              : 'Create your first listing to start selling.',
+                      actionLabel: hasFilters ? 'Clear Filters' : null,
+                      onAction: hasFilters
                           ? () {
                               _searchController.clear();
-                              setState(() => _searchQuery = '');
+                              setState(() {
+                                _searchQuery = '';
+                                _activeTab = 'ALL';
+                              });
                             }
                           : null,
                     );
                   }
 
-                  return ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 24),
+                  final sorted = _sortListings(filtered, _sortOrder);
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildShelf(
-                        context,
-                        'Promoted',
-                        filtered.where((l) => l.isPromoted).toList(),
-                        promoted: true,
-                      ),
-                      for (final category in const [
-                        'Livestock',
-                        'Equipment',
-                        'Crops',
-                        'Inputs',
-                        'Other',
-                      ])
-                        _buildShelf(
-                          context,
-                          category,
-                          filtered
-                              .where(
-                                (listing) =>
-                                    _listingCategory(listing) == category,
-                              )
-                              .toList(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${sorted.length} ${sorted.length == 1 ? 'listing' : 'listings'}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ),
+                            Text(
+                              'Sort',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(width: 8),
+                            DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _sortOrder,
+                                isDense: true,
+                                borderRadius: BorderRadius.circular(12),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'newest',
+                                    child: Text('Newest'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'price_low',
+                                    child: Text('Price: low to high'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'price_high',
+                                    child: Text('Price: high to low'),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  setState(() => _sortOrder = value);
+                                },
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.only(bottom: 24),
+                          children: [
+                            _buildShelf(
+                              context,
+                              'Promoted',
+                              sorted.where((l) => l.isPromoted).toList(),
+                              promoted: true,
+                            ),
+                            for (final category in const [
+                              'Livestock',
+                              'Equipment',
+                              'Crops',
+                              'Inputs',
+                              'Other',
+                            ])
+                              _buildShelf(
+                                context,
+                                category,
+                                sorted
+                                    .where(
+                                      (listing) =>
+                                          _listingCategory(listing) == category,
+                                    )
+                                    .toList(),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -276,20 +343,48 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
           .toList();
     }
 
-    if (query.isNotEmpty) {
-      final q = query.toLowerCase();
+    final normalizedQuery = query.trim().toLowerCase();
+    if (normalizedQuery.isNotEmpty) {
       result = result
           .where(
-            (l) =>
-                l.title.toLowerCase().contains(q) ||
-                (l.description?.toLowerCase().contains(q) ?? false) ||
-                (l.locationName?.toLowerCase().contains(q) ?? false) ||
-                (l.sellerName?.toLowerCase().contains(q) ?? false),
+            (listing) =>
+                listing.title.toLowerCase().contains(normalizedQuery) ||
+                (listing.itemName?.toLowerCase().contains(normalizedQuery) ??
+                    false) ||
+                (listing.variantName?.toLowerCase().contains(normalizedQuery) ??
+                    false) ||
+                (listing.description?.toLowerCase().contains(normalizedQuery) ??
+                    false) ||
+                (listing.locationName?.toLowerCase().contains(normalizedQuery) ??
+                    false) ||
+                (listing.locationShortName?.toLowerCase().contains(
+                      normalizedQuery,
+                    ) ??
+                    false) ||
+                (listing.sellerName?.toLowerCase().contains(normalizedQuery) ??
+                    false),
           )
           .toList();
     }
 
     return result;
+  }
+
+  List<Listing> _sortListings(List<Listing> listings, String sortOrder) {
+    final sorted = List<Listing>.of(listings);
+
+    sorted.sort((a, b) {
+      final comparison = switch (sortOrder) {
+        'price_low' => a.pricePerUnit.compareTo(b.pricePerUnit),
+        'price_high' => b.pricePerUnit.compareTo(a.pricePerUnit),
+        _ => b.createdAt.compareTo(a.createdAt),
+      };
+
+      if (comparison != 0) return comparison;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+
+    return sorted;
   }
 
   /// Groups a listing into the Marketplace shelf/tab taxonomy.
