@@ -64,3 +64,22 @@ This session has repository/GitHub access but no connected Supabase SQL executio
 - Dart session-ID unit tests: `fe7f4300df8d7f2aeef9f52e3f9312eb45cbd34f`
 - SQL contract test: `fa954e1c7ba1210d9cbe6f5090c96038a02440a5`
 - Live-session RLS validator and ACL contract: `5f3e07a1b322360e5b9221f14c12c0472d2940c8`, `7c55fe2b9c8e5310d960c77c5c8daf1f7e79c9a8`
+
+
+## Follow-up review — Auth-session-bound selection operations (9 December 2026)
+
+An independent review found that the initial stale-request protection checked Auth session identity during context startup, but selection-operation guards only checked generation, user, and profile. This left a same-account/same-profile session replacement race.
+
+Commit `ef24c07830ff0e07cb4c0936570b37d06d75f31f` on `Assistant_workspace` addresses that gap:
+
+- Selection operations capture the current Auth session ID at start.
+- Every selection-operation validity check requires that captured ID to match the current session ID.
+- Identity checks reject a missing or invalid current session ID.
+- Context application validates the captured session and operation generation before changing state, then rechecks generation, session, user, and profile after asynchronous persistence.
+- Logout and local role/entity changes invalidate the captured selection session.
+
+The workspace-completion, workspace-switcher, and browser-history restoration call paths were inspected; they use the shared selection-operation lifecycle and pass its generation to the final context application.
+
+**Important validation boundary:** The correction has been committed, but tests, formatting, and analyzer have not yet been rerun on this exact commit. No test pass is claimed. The SQL migration remains unexecuted and unverified in a database. No production database, production data, deployment, or `main` changes were made.
+
+Next validation must include targeted Flutter tests, formatting, analyzer review, and a same-user/same-profile session-replacement race across each selection flow. Only after that should isolated database migration execution and authenticated lifecycle tests proceed.
