@@ -60,7 +60,7 @@ BEGIN
 
   IF v_policy IS NULL
      OR position('session_id' IN lower(v_policy)) = 0
-     OR position('jwt' IN lower(v_policy)) = 0 THEN
+     OR position('is_current_auth_session' IN lower(v_policy)) = 0 THEN
     RAISE EXCEPTION 'entity context SELECT policy must be Auth-session-bound';
   END IF;
 END

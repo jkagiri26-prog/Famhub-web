@@ -1205,7 +1205,7 @@ $function$
 
 ## 9 December 2026 — A2.7T Auth-session-bound context implementation draft
 
-**Status:** Coordinated migration and Flutter draft committed to `Assistant_workspace`; runtime validation outstanding.
+**Status:** Targeted Flutter test passed; full analysis reports warnings; migration received a static review and minimal corrections. No database execution.
 
 - Added `supabase/migrations/20261209000001_auth_session_bound_entity_context.sql`.
 - Added authenticated-only `users.get_current_workspace_context()`; Flutter startup now calls it instead of directly reading `core.entity_context_sessions`.
@@ -1214,8 +1214,34 @@ $function$
 - Session-bound the existing context readers/writers and Agritech evaluator; writers lock Auth session before profile.
 - Preserved the one-active-context-per-profile rule and did not backfill legacy session IDs.
 - **Rollout implication:** existing active context rows have no trustworthy Auth session ID and will not be returned by the new RPC. Existing users may need to reselect/activate their workspace once after rollout.
-- Added SQL catalog/ACL contract checks. No SQL or Dart tests were run in this environment.
+- Added SQL catalog/ACL contract checks. Initial draft validation was outstanding; the P6 follow-up below records subsequent checks.
 - No production migration, production data/configuration, deployment, or `main` changes.
 - Full implementation report: `docs/assistant_workspace/reports/auth-session-bound-context-implementation-2026-12-09.md`.
 
 **Next:** Obtain a read-only confirmation of the target project's `auth.sessions.not_after` type and migration-role privileges, run the migration and test suite in an isolated environment, then complete authenticated lifecycle and Flutter validation. Production rollout remains separately gated by explicit approval.
+
+## 9 December 2026 — A2.7T-P6 Validation and SQL Review
+
+**Target:** `adbe796434c1bbf77b13a7eefe9c5677bc0b1c60`
+**Environment:** Detached worktree at the target commit (`/tmp/famhub-a27t-adbe`) to preserve the dirty primary checkout.
+
+### Dart formatting and targeted test
+
+- Command: `cd /tmp/famhub-a27t-adbe && /opt/flutter/bin/cache/dart-sdk/bin/dart format lib/core/context_engine/controllers/context_controller.dart lib/core/context_engine/services/context_sync_service.dart test/core/context_engine/context_sync_service_test.dart`
+- Initial result: 3 files formatted (3 changed). Formatter warned that `package:flutter_lints/flutter.yaml` was unresolved because package resolution had not completed.
+- Command: `cd /tmp/famhub-a27t-adbe && /opt/flutter/bin/flutter test test/core/context_engine/context_sync_service_test.dart`
+- Result: PASS, all 5 tests passed. Flutter resolved dependencies as part of this run.
+- Formatter verification command (same `dart format` command above): 3 files checked, 0 changed, no package-resolution warning.
+
+### Flutter analysis
+
+- Command: `cd /tmp/famhub-a27t-adbe && /opt/flutter/bin/flutter analyze`
+- First attempt: exit 69; `Connection terminated during handshake` / `Failed to update packages`.
+- Retry: exit 1; `87 issues found` (39 warnings, 48 infos, 0 errors). Two warnings are in `context_controller.dart` for unnecessary non-null assertions at lines 527 and 530. No Dart analyzer fixes were made; these findings are non-fatal and the full project still has analyzer warnings.
+
+### SQL migration review and minimal corrections
+
+- Reviewed `supabase/migrations/20261209000001_auth_session_bound_entity_context.sql` against the P3 `pg_get_functiondef` outputs recorded above. A static check confirmed all 16 source anchors now match those recorded live definitions. The migration was not executed, applied to any database, or deployed; the SQL contract test was not run against a database.
+- Corrected the `users.complete_workspace_selection` source anchor: the live function initializes `v_auth_user_id` in its `DECLARE` block and begins with `IF v_auth_user_id IS NULL`, rather than assigning `auth.uid()` after `BEGIN`. The original anchor would have raised the migration's drift exception and rolled back the transaction. The new session lock is inserted before the existing authentication guard.
+- Corrected `supabase/tests/auth_session_bound_context_contract_test.sql` to check for `is_current_auth_session` in the RLS policy expression instead of `jwt`. The policy calls the wrapper; JWT validation is encapsulated in the helper and does not appear in `pg_policies.qual`.
+- `git diff --check` passed after these corrections. No production, live database, `main`, or deployment changes were made.

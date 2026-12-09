@@ -8,9 +8,9 @@ class ContextSyncService {
   /// This is used only to invalidate stale client-side work. The backend
   /// independently validates the JWT and matching auth.sessions row.
   String? get currentAuthSessionId => authSessionIdFromAccessToken(
-        SupabaseService.instance.accessToken,
-        expectedUserId: SupabaseService.instance.currentUserId,
-      );
+    SupabaseService.instance.accessToken,
+    expectedUserId: SupabaseService.instance.currentUserId,
+  );
 
   /// Decode the session identity from a Supabase JWT without trusting it as
   /// an authorization decision. The backend remains authoritative.
@@ -41,8 +41,7 @@ class ContextSyncService {
         return null;
       }
 
-      final nowSeconds =
-          (now ?? DateTime.now()).millisecondsSinceEpoch / 1000;
+      final nowSeconds = (now ?? DateTime.now()).millisecondsSinceEpoch / 1000;
       if (expiry <= nowSeconds) return null;
       return sessionId;
     } on FormatException {

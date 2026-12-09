@@ -16,10 +16,10 @@ void main() {
   }
 
   Map<String, Object?> validClaims() => {
-        'sub': userId,
-        'session_id': sessionId,
-        'exp': now.millisecondsSinceEpoch ~/ 1000 + 3600,
-      };
+    'sub': userId,
+    'session_id': sessionId,
+    'exp': now.millisecondsSinceEpoch ~/ 1000 + 3600,
+  };
 
   group('authSessionIdFromAccessToken', () {
     test('returns the session id for a current token and expected user', () {
@@ -45,7 +45,8 @@ void main() {
     });
 
     test('rejects expired tokens', () {
-      final claims = validClaims()..['exp'] = now.millisecondsSinceEpoch ~/ 1000;
+      final claims = validClaims()
+        ..['exp'] = now.millisecondsSinceEpoch ~/ 1000;
       expect(
         ContextSyncService.authSessionIdFromAccessToken(
           token(claims),

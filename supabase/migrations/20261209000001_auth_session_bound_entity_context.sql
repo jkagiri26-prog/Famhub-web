@@ -194,8 +194,8 @@ BEGIN
   v_definition := pg_get_functiondef(
     'users.complete_workspace_selection(uuid,uuid,uuid,uuid)'::regprocedure
   );
-  v_old := E'BEGIN\n  v_auth_user_id := auth.uid();';
-  v_new := E'BEGIN\n  PERFORM 1 FROM auth.sessions AS s\n  WHERE s.id = core.current_auth_session_id()\n    AND s.user_id = auth.uid()\n    AND (s.not_after IS NULL OR s.not_after > statement_timestamp())\n  FOR UPDATE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION ''valid authenticated session required'' USING ERRCODE = ''42501'';\n  END IF;\n  v_auth_user_id := auth.uid();';
+  v_old := E'BEGIN\n  IF v_auth_user_id IS NULL THEN';
+  v_new := E'BEGIN\n  PERFORM 1 FROM auth.sessions AS s\n  WHERE s.id = core.current_auth_session_id()\n    AND s.user_id = auth.uid()\n    AND (s.not_after IS NULL OR s.not_after > statement_timestamp())\n  FOR UPDATE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION ''valid authenticated session required'' USING ERRCODE = ''42501'';\n  END IF;\n  IF v_auth_user_id IS NULL THEN';
   v_count := (length(v_definition) - length(replace(v_definition, v_old, ''))) / length(v_old);
   IF v_count <> 1 THEN RAISE EXCEPTION 'Unexpected users.complete_workspace_selection body; migration aborted'; END IF;
   v_definition := replace(v_definition, v_old, v_new);

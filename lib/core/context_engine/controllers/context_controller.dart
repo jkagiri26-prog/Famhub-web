@@ -137,8 +137,7 @@ class ContextController extends Notifier<EntityContext> {
           profileId != initiatingProfileId) {
         return false;
       }
-      return expectedProfileId == null ||
-          currentProfileId == expectedProfileId;
+      return expectedProfileId == null || currentProfileId == expectedProfileId;
     }
 
     if (isAuthenticated &&
@@ -209,8 +208,7 @@ class ContextController extends Notifier<EntityContext> {
       }
       return;
     }
-    if (initiatingUserId != userId ||
-        !isCurrentRefresh(profileId: profileId)) {
+    if (initiatingUserId != userId || !isCurrentRefresh(profileId: profileId)) {
       if (isCurrentUserRequest()) {
         await ref
             .read(activeWorkspaceProvider.notifier)
@@ -372,11 +370,9 @@ class ContextController extends Notifier<EntityContext> {
         profileId.isEmpty) {
       return null;
     }
-    final generation = expectedGeneration ??
-        beginSelectionOperation(
-          userId: userId,
-          profileId: profileId,
-        );
+    final generation =
+        expectedGeneration ??
+        beginSelectionOperation(userId: userId, profileId: profileId);
     if (generation < 0 ||
         !selectionOperationIsCurrent(
           generation: generation,
@@ -425,10 +421,10 @@ class ContextController extends Notifier<EntityContext> {
       }
     }
     if (!selectionOperationIsCurrent(
-          generation: generation,
-          userId: userId,
-          profileId: profileId,
-        )) {
+      generation: generation,
+      userId: userId,
+      profileId: profileId,
+    )) {
       return null;
     }
     if (authoritative == null) {
@@ -442,19 +438,24 @@ class ContextController extends Notifier<EntityContext> {
       return null;
     }
 
-    final activeWorkspaceId = authoritative['workspace_id']?.toString() ??
+    final activeWorkspaceId =
+        authoritative['workspace_id']?.toString() ??
         authoritative['workspaceId']?.toString();
-    final activeProfileId = authoritative['profile_id']?.toString() ??
+    final activeProfileId =
+        authoritative['profile_id']?.toString() ??
         authoritative['profileId']?.toString();
-    final activeEntityId = authoritative['entity_id']?.toString() ??
+    final activeEntityId =
+        authoritative['entity_id']?.toString() ??
         authoritative['entityId']?.toString();
-    final activeRoleId = authoritative['role_id']?.toString() ??
+    final activeRoleId =
+        authoritative['role_id']?.toString() ??
         authoritative['roleId']?.toString();
-    final resolvedActiveMode = authoritative['active_mode']?.toString() ??
+    final resolvedActiveMode =
+        authoritative['active_mode']?.toString() ??
         authoritative['role']?.toString();
     final activeBusinessProfileId =
         authoritative['business_profile_id']?.toString() ??
-            authoritative['businessProfileId']?.toString();
+        authoritative['businessProfileId']?.toString();
     if (activeWorkspaceId == null ||
         activeWorkspaceId.isEmpty ||
         activeProfileId == null ||
@@ -470,11 +471,13 @@ class ContextController extends Notifier<EntityContext> {
         resolvedActiveMode.isEmpty ||
         resolvedActiveMode != activeMode ||
         activeBusinessProfileId != businessProfileId) {
-      debugPrint('[ContextActivate] mismatch — expected workspace=$workspaceId '
-          'entity=$entityId role=$roleId mode=$activeMode '
-          'businessProfile=$businessProfileId, got workspace=$activeWorkspaceId '
-          'entity=$activeEntityId role=$activeRoleId mode=$resolvedActiveMode '
-          'businessProfile=$activeBusinessProfileId');
+      debugPrint(
+        '[ContextActivate] mismatch — expected workspace=$workspaceId '
+        'entity=$entityId role=$roleId mode=$activeMode '
+        'businessProfile=$businessProfileId, got workspace=$activeWorkspaceId '
+        'entity=$activeEntityId role=$activeRoleId mode=$resolvedActiveMode '
+        'businessProfile=$activeBusinessProfileId',
+      );
       if (selectionOperationIsCurrent(
         generation: generation,
         userId: userId,
@@ -582,11 +585,11 @@ class ContextController extends Notifier<EntityContext> {
     await ref
         .read(activeWorkspaceProvider.notifier)
         .reconcileWithActiveContext(
-      isCurrent: () =>
-          generation == _refreshGeneration &&
-          !ref.read(isAuthenticatedProvider) &&
-          SupabaseService.instance.currentUserId == null,
-    );
+          isCurrent: () =>
+              generation == _refreshGeneration &&
+              !ref.read(isAuthenticatedProvider) &&
+              SupabaseService.instance.currentUserId == null,
+        );
   }
 
   Future<void> _persist() async {
