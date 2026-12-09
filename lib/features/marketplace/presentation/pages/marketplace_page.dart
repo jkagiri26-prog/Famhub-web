@@ -15,6 +15,7 @@ import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 
 import '../widgets/marketplace_filter_tabs_widget.dart';
 import '../widgets/listing_tile.dart';
+import '../widgets/featured_listing_carousel.dart';
 import '../../application/providers/marketplace_provider.dart';
 import '../../application/providers/market_prices_provider.dart';
 import '../../domain/entities/listing.dart';
@@ -202,8 +203,16 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     _activeTab,
                     _searchQuery,
                   );
+                  // Featured listings are promoted across every category.
+                  // Category tabs affect the ordinary shelves, not this rail.
+                  final featured = _sortListings(
+                    _filterListings(listings, 'ALL', _searchQuery)
+                        .where((listing) => listing.isPromoted)
+                        .toList(),
+                    _sortOrder,
+                  );
 
-                  if (filtered.isEmpty) {
+                  if (filtered.isEmpty && featured.isEmpty) {
                     final hasSearch = _searchQuery.trim().isNotEmpty;
                     final hasCategoryFilter = _activeTab != 'ALL';
                     final hasFilters = hasSearch || hasCategoryFilter;
@@ -293,12 +302,18 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                           physics: const BouncingScrollPhysics(),
                           padding: const EdgeInsets.only(bottom: 24),
                           children: [
-                            _buildShelf(
-                              context,
-                              'Promoted',
-                              sorted.where((l) => l.isPromoted).toList(),
-                              promoted: true,
-                            ),
+                            if (featured.isNotEmpty)
+                              FeaturedListingCarousel(listings: featured),
+                            if (sorted.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 20),
+                                child: EmptyStateWidget(
+                                  icon: Icons.filter_alt_off_outlined,
+                                  title: 'No Listings in This View',
+                                  subtitle:
+                                      'Try another category or clear your search.',
+                                ),
+                              ),
                             for (final category in const [
                               'Livestock',
                               'Equipment',
@@ -312,6 +327,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                                 sorted
                                     .where(
                                       (listing) =>
+                                          !listing.isPromoted &&
                                           _listingCategory(listing) == category,
                                     )
                                     .toList(),
