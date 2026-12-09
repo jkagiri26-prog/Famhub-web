@@ -37,3 +37,11 @@ Set up this shared assistant workspace without changing `main`.
 - All assistants must read it before planning, auditing, or implementing work, together with the relevant detailed specification and current handover.
 - Binding decisions must not be silently changed. Conflicts must be raised for the user's decision; updates must be explicit and recorded in the register.
 - The register is the durable source of truth; conversational memory should retain a pointer to it rather than trying to hold every detailed decision.
+
+## 9 December 2026 — Broad project documentation responsibility
+
+- ChatGPT's documentation responsibility is broad and ongoing, not limited to technical architecture documentation.
+- Required audiences include developers/coding assistants, project owners/coordinators, stakeholders, partners, funders, public-sector collaborators, and ordinary users.
+- Deliverables include verified project progress reports, project overviews, non-technical explanations, user guides/FAQs, release notes, technical references, setup/operations guides, and stakeholder briefings where useful.
+- Reports must distinguish completed, in-progress, planned, proposed, and deprecated capabilities; include blockers, risks, decisions needed, and next steps where relevant.
+- The scope is now recorded in `standing_decisions.md` section 9 and the workspace README.
