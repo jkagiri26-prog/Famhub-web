@@ -46,7 +46,9 @@ class _FeaturedListingCarouselState extends State<FeaturedListingCarousel> {
   }
 
   void _movePage(int delta) {
-    final next = (_currentPage + delta).clamp(0, widget.listings.length - 1);
+    final next = (_currentPage + delta)
+        .clamp(0, widget.listings.length - 1)
+        .toInt();
     _pageController.animateToPage(
       next,
       duration: const Duration(milliseconds: 260),
