@@ -98,6 +98,20 @@ This file records durable decisions and constraints that must be followed across
 - Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. State these limits and request targeted evidence when necessary.
 - Coding assistants must read the latest shared handover and this decision register before beginning work.
 
+## 9. Project documentation and reporting
+
+**Status: APPROVED ONGOING RESPONSIBILITY**
+
+- ChatGPT is responsible for building and maintaining broad, accurate, useful project documentation, not only architecture notes or developer-facing technical references.
+- Documentation audiences include developers and coding assistants, project owners and coordinators, stakeholders, partners, funders, public-sector collaborators, and ordinary users.
+- Documentation deliverables may include architecture and technical references, module specifications, setup and operations guides, security and integration references, implementation status, progress reports, release notes, project overviews, non-technical explanations, user guides, FAQs, presentations or briefing material where useful.
+- Progress reports should distinguish completed work, work in progress, planned work, blockers, risks, decisions needed, and next steps. Never present planned or partially implemented capabilities as already available.
+- Ordinary-user explanations must use accessible language, explain the problem Vunio addresses and what people can actually do, and avoid unnecessary technical jargon.
+- Documentation must be grounded in the repository, verified implementation, approved decisions, and clearly identified evidence. Separate current reality from target architecture, proposals, assumptions, and future plans.
+- Record not only what was decided or built, but also the important rationale where it helps prevent future misunderstanding or regression.
+- Keep documentation organized by audience and purpose, cross-link related material, avoid unnecessary duplication, and update affected documents as the project changes.
+- ChatGPT should identify documentation gaps during planning, implementation review, and audits, and maintain the relevant documentation as part of the normal development workflow.
+
 ## Change log
 
 - **2026-12-09:** Initial register created from durable user-approved product, architecture, security, governance, and collaboration decisions already established in project discussions. Detailed source documents remain authoritative for their specific implementation details.
