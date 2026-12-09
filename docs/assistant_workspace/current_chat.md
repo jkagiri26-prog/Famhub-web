@@ -899,6 +899,55 @@ BEGIN
   RETURN NEXT;
 END;
 $function$
+
+## A2.7T-P5 — Complete SQL Evidence and Client Access Verification
+
+**Date:** 9 December 2026
+**Project:** `erbxiqdfjmqnoeyjupru`
+**Mode:** Read-only
+
+The nine complete live function definitions, signatures, return types, owners, security modes, volatility, pinned search paths, and EXECUTE ACLs are recorded in the P3 section above and were reused for P5 rather than duplicated. P3 found no `core.current_auth_session_id()` function. The P5 catalog query did not re-fetch those function bodies.
+
+### Hosted API and workspace RPC access
+
+- The hosted PostgREST configuration was refreshed through the Supabase Management API. It exposes both `core` and `users`; the full `db_schema` list and other API settings are recorded above.
+- `authenticated` has `USAGE` on both schemas. It has effective EXECUTE on `users.get_available_workspace_contexts()`, `users.complete_workspace_selection(uuid,uuid,uuid,uuid)`, and `users.activate_workspace_context(uuid,uuid,uuid,uuid)`. `PUBLIC`, `anon`, and `service_role` do not.
+- An authenticated Flutter Supabase client can invoke those RPCs through the exposed `users` schema. No Flutter RPC call was executed.
+- The live RPC bodies validate workspace membership, active entity and role membership, and business-profile ownership/activity. Completion upserts the selected workspace/entity/business-profile mapping and calls activation; activation expires the old active context and inserts the selected context with workspace metadata. This records current behavior, not a comparison to a historical implementation.
+
+### `core.entity_context_sessions` current structure and access
+
+| Column | Type | Nullability | Default |
+|---|---|---|---|
+| `id` | `uuid` | NOT NULL | `gen_random_uuid()` |
+| `user_id` | `uuid` | NOT NULL | — |
+| `entity_id` | `uuid` | NOT NULL | — |
+| `session_status` | `text` | nullable | `'active'::text` |
+| `is_default` | `boolean` | nullable | `false` |
+| `last_switched_at` | `timestamp with time zone` | nullable | `now()` |
+| `created_at` | `timestamp with time zone` | nullable | `now()` |
+| `metadata` | `jsonb` | nullable | `'{}'::jsonb` |
+| `active_mode` | `text` | nullable | `'farmer'::text` |
+| `business_profile_id` | `uuid` | nullable | — |
+| `active_role_id` | `uuid` | nullable | — |
+
+Constraints: primary key `entity_context_sessions_pkey (id)`; foreign keys `entity_id → entities(id)`, `user_id → profiles(id)`, `active_role_id → user_roles(id) ON DELETE SET NULL`, and `business_profile_id → business_profiles(id) ON DELETE SET NULL`; checks restrict `session_status` to `active`, `expired`, or `revoked` and `active_mode` to `farmer`, `trader`, `buyer`, `business_rep`, `supplier`, `admin`, or `agrovet`.
+
+Indexes: unique primary-key index on `(id)`; `idx_entity_context_sessions_user_status` on `(user_id, session_status, is_default DESC, last_switched_at DESC)`; partial unique index `one_active_entity_context` on `(user_id)` where `session_status = 'active'`.
+
+RLS is enabled and not forced. The complete policy set contains one permissive SELECT policy, `entity_context_sessions_select_own`, for `authenticated`, with `USING ((SELECT core.current_profile_id()) = user_id)` and no `WITH CHECK`. `core.current_profile_id()` resolves the profile matching `auth.uid()`.
+
+Effective table privileges: PUBLIC has no direct grants. `anon`, `authenticated`, and `service_role` each have effective SELECT, INSERT, UPDATE, and DELETE privileges; none has REFERENCES, TRIGGER, or TRUNCATE. The only RLS policy is SELECT, so these table grants do not by themselves permit authenticated writes.
+
+At query time, the table had 512 rows: 1 active, 511 expired, and 0 with null status. The table currently has no `session_id` column and no non-internal triggers. P3 did not inventory table triggers, so the evidence establishes current absence, not whether one appeared and was later removed after P3.
+
+### Flutter direct-read verification
+
+`lib/core/context_engine/services/context_sync_service.dart` resolves the profile by `auth_user_id`, then directly reads `core.entity_context_sessions` with `user_id = profileId` and `session_status = 'active'`. It selects `entity_id`, `active_mode`, `active_role_id`, `business_profile_id`, and `metadata`, and orders by `last_switched_at` and `is_default`. Authenticated has SELECT on each of those columns, schema USAGE, and the own-profile lookup in `users.profiles` is allowed by its authenticated SELECT access and own-profile RLS.
+
+The context-table policy maps the caller's `auth.uid()` to a profile and allows that profile's row. The direct read is therefore currently permitted for an authenticated user's own profile. Neither the query nor the policy checks an Auth session ID; the current table has no `session_id` column.
+
+**Verification limit:** P5 used hosted catalog/configuration evidence and aggregate row counts only. No authenticated Flutter request or RPC was executed, and no implementation readiness is claimed.
 ```
 
 #### users.activate_workspace_context(uuid,uuid,uuid,uuid)
