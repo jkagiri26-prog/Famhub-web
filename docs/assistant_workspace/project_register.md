@@ -1,0 +1,99 @@
+# Project Module and Service Register
+
+**Purpose:** A living portfolio register showing what Vunio contains, what is being built, what is planned, and where each module stands.  
+**Last reviewed:** 2026-12-09  
+**Repository:** `jkagiri26-prog/Famhub-web`
+
+This is the project's progress index, not a claim that every listed capability is complete. The initial entries are seeded from established project context and visible documentation. They must be verified against the current repository and runtime before being treated as a complete inventory.
+
+## How to read the register
+
+### Status definitions
+
+| Status | Meaning |
+|---|---|
+| Proposed | An idea under consideration; not yet approved as project scope. |
+| Planned | Accepted as intended work, but implementation has not started. |
+| In progress | Active implementation or integration is underway. |
+| Implemented — unverified | Code or configuration appears to exist, but required verification is incomplete. |
+| Testing / validation | Implementation exists and is undergoing functional, security, integration, or user validation. |
+| Operational | Verified as working in the intended environment for the stated scope. |
+| Blocked | Progress depends on an unresolved issue, external dependency, or approval. |
+| Paused | Deliberately deferred; not currently active. |
+| Completed | The defined scope and acceptance criteria are met, evidence is recorded, and no required work remains for that scope. |
+| Deprecated | Retired or superseded; retained here for historical traceability. |
+
+**Important:** A module can be operational for one capability while other capabilities remain in progress. Record scope and sub-status rather than assigning a misleading blanket completion label.
+
+## Current module and service inventory
+
+The status notes below are an initial baseline, not a fresh full-repository audit. Update them as evidence is gathered.
+
+| Module / service | Purpose / scope | Initial status | Notes / next verification |
+|---|---|---|---|
+| Account, authentication and profile | User accounts, authentication, OTP and profile lifecycle | Implemented — unverified | Verify complete signup, login, recovery, session and account lifecycle paths. |
+| Identity, Entities and workspace context | Personal and organisation Entities, membership, permissions and active context | Architecture locked; implementation present | Architecture specification: `docs/architecture/identity-and-operations.md`. Verify end-to-end frontend/backend alignment. |
+| Finance | Authoritative financial records, payment accounting and financial workflows | Implemented — unverified | Verify ledger invariants, posting paths, reconciliation and integrations. |
+| Subscriptions and entitlements | Entity subscriptions, plans, entitlement enforcement and billing | Core phases reported complete; validation ongoing | Verify current migrations, billing flows, expiry behaviour and all enforcement boundaries. |
+| Marketplace | Seller Entity listings, discovery and Contact Unlock | In progress | Initial launch excludes Vunio-handled buyer-seller order payments. Audit public listing visibility and seller authorization. |
+| Refer & Earn | Referral links, attribution, qualification, eligible rewards and payout requests | Partially implemented; activation gate OFF | Flutter integration and server gateways exist; attribution hardening and end-to-end real-user validation remain important. Do not imply payouts are active. |
+| Agritech Lab / farm management | Farm activities, agricultural workflows and related services | In progress | Current next feature recorded as `farm_management.create_activity(jsonb)`. Continue architecture, RLS and authorization validation before client exposure. |
+| Devices and farmer device sharing | Device registration/control and scoped sharing between farmers/operators | Design requirements established; implementation status to verify | Preserve distinctions between ownership, operator authority, usage rights, physical access, data visibility and command permissions. |
+| Locations and mapping | Geographic hierarchy, ward data, coordinates and map-related services | Implemented in part; validation ongoing | Verify seed data, coordinate integrity, ward selection and map consumers. |
+| Weather | Weather information based on selected location / geographic data | Basic flow tested; operational scope to verify | Verify provider, coverage, freshness, failure handling and location prerequisites. |
+| SMS / OTP delivery | SMS provider integration for authentication and notifications | Partially operational / constrained | Previous Safaricom/Africa's Talking and Airtel testing had delivery issues. Reconfirm current provider and sender configuration before relying on it. |
+| Cloud hosting and edge services | Cloudflare Pages, Workers, domain and deployment configuration | Operational for existing deployed components; inventory incomplete | Maintain service inventory, environment separation, deployment and rollback instructions. |
+| Documentation and project reporting | Technical, operational, stakeholder and user-facing project knowledge | In progress | This documentation programme is newly established; build the documentation set and maintain it as the product changes. |
+
+## Planned and proposed work
+
+Only add work here when it has been explicitly agreed or clearly label it as a proposal. Do not silently turn ideas into committed roadmap items.
+
+| Work item | Related module | Status | Dependency / acceptance condition |
+|---|---|---|---|
+| Complete Agritech activity creation capability | Agritech Lab | Planned / next identified | Complete backend implementation, RLS and realistic authorization tests, then integrate client after review. |
+| Agritech existing-table RLS hardening | Agritech Lab | Planned | Table classification, least-privilege policies/grants, negative and positive tests, documented server-only paths. |
+| Referral attribution hardening and real-user validation | Refer & Earn | In progress / pending validation | Resolve known client attribution lifecycle issues; test signup attribution; keep activation gate OFF until separately approved. |
+| Marketplace public listing access hardening | Marketplace | Planned / audit required | Ensure anonymous and authenticated reads return only intended public listings. |
+| Broad project documentation set | Cross-project | In progress | Technical docs, progress reports, user explanations, stakeholder material, operational guides and FAQs. |
+| Pilot readiness and field validation | Cross-project | Planned | Validate farmer workflows, low-bandwidth/older-device experience, location setup, support and county stakeholder readiness. |
+
+## Module detail template
+
+Use this template when adding a module or expanding its entry:
+
+- **Name:**
+- **Purpose:**
+- **Audience / users:**
+- **Scope and key capabilities:**
+- **Status:** (use one of the defined statuses)
+- **Completed:**
+- **In progress:**
+- **Planned next:**
+- **Dependencies / integrations:**
+- **Security and data considerations:**
+- **Known gaps / risks / blockers:**
+- **Acceptance criteria for completion:**
+- **Evidence:** links to code, migrations, tests, deployment records, reports and documentation
+- **Last reviewed:** date and reviewer
+
+## Progress update rules
+
+1. Keep this register as the single high-level index of modules and services. Detailed technical designs and task reports remain in their dedicated documents.
+2. Update it when a module is approved, started, materially changed, paused, blocked, validated, completed, or deprecated.
+3. Record meaningful progress at module level; do not turn this into a daily activity log.
+4. For each status change, record the date, what changed, and evidence or a linked report where available.
+5. A coding assistant's claim or a successful compile alone does not establish that a module is operational or complete.
+6. Completion requires the module's agreed scope and acceptance criteria to be met, appropriate tests and security checks to pass, required integrations to be verified, documentation to be updated, and any required user validation to be recorded.
+7. Keep planned, proposed and implemented capabilities visibly separate.
+8. Review the inventory periodically and during project-wide audits so modules are not forgotten.
+
+## Status history
+
+| Date | Module / service | Change | Evidence / reference |
+|---|---|---|---|
+| 2026-12-09 | Cross-project | Initial register created from established project context; entries marked for verification where current evidence is incomplete. | Initial portfolio baseline |
+
+## Important distinction
+
+This register tracks **project scope and progress**. It does not itself approve a feature, authorize production work, change a standing decision, or replace a module's detailed specification. The standing decision register remains at `docs/assistant_workspace/standing_decisions.md`.
