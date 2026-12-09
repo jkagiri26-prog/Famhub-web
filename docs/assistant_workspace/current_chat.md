@@ -30,3 +30,1033 @@ Set up this shared assistant workspace without changing `main`.
 - Confirmed that local `Assistant_workspace` tracks `origin/Assistant_workspace`.
 - Verified `README.md`, this current handover file, and the `archive/` directory.
 - Preserved existing unrelated modified and untracked development files.
+
+## A2.7T-P3 Read-only Inspection — 9 December 2026
+
+**Scope:** Fresh, read-only snapshot of the hosted Supabase project linked to this checkout (`erbxiqdfjmqnoeyjupru`; app URL and CLI link agree). The earlier P3 transcript was not available in accessible session history, so only the requested targets were queried. No hosted data or configuration was changed.
+
+### Hosted API configuration and context-read path
+
+- Hosted PostgREST `db_schema` (API-exposed schemas): `public,graphql_public,system,agri_connect,agri_tech_lab,agribusiness,analytics,carbon_credit,commerce,core,extension_services,farm_management,ingestion,labour,land,financing,logistics,market_prices,marketplace,media,opportunities,profiles,services,settings,stakeholders,traceability,trade,ui,users,weather,spatial,knowledge,assistant,finance`. Hosted `db_extra_search_path`: `public,extensions`; `max_rows`: `1000`. This is the live Management API configuration, not an inference from local `supabase/config.toml`.
+- `core.entity_context_sessions`: `authenticated` has schema `USAGE` and table `SELECT`; RLS is enabled (not forced). The read policy is `entity_context_sessions_select_own`, command `SELECT`, role `authenticated`, with `USING ((SELECT core.current_profile_id()) = user_id)`. Therefore authenticated clients have a legitimate direct PostgREST read path, constrained by profile-level RLS.
+- `ContextSyncService.fetchUserContext()` resolves the profile from `auth_user_id`, then selects active context rows by that profile ID. It does not match an Auth session ID; the table policy is also profile-based, not session-ID-based. `core.current_auth_session_id()` was not present in the hosted function catalog.
+
+### Live function definitions and EXECUTE privileges
+
+#### core.current_auth_session_id() — not present
+
+No live function exists under this schema/name, so there is no return type, definition, owner, security mode, volatility, search path, or EXECUTE privilege to report.
+
+#### core.set_active_entity(uuid)
+
+- **Signature / return:** `core.set_active_entity(uuid) RETURNS void`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** VOLATILE; **pinned function settings:** `search_path=pg_catalog, core, users`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: granted; authenticated: granted; service_role: granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION core.set_active_entity(p_entity_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'core', 'users'
+AS $function$
+DECLARE
+  v_profile_id uuid;
+  v_role_id uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.id
+    INTO v_profile_id
+  FROM users.profiles AS p
+  WHERE p.auth_user_id = auth.uid()
+    AND p.is_active = true
+    AND p.account_status = 'active';
+
+  IF v_profile_id IS NULL THEN
+    RAISE EXCEPTION 'active profile not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT (array_agg(DISTINCT em.role_id))[1]
+    INTO v_role_id
+  FROM core.entity_members AS em
+  JOIN core.entities AS e
+    ON e.id = em.entity_id
+   AND e.is_active = true
+  JOIN core.entity_roles AS er
+    ON er.entity_id = em.entity_id
+   AND er.profile_id = em.profile_id
+   AND er.role_id = em.role_id
+   AND er.is_active = true
+  JOIN core.user_roles AS r
+    ON r.id = em.role_id
+   AND r.is_active = true
+  WHERE em.entity_id = p_entity_id
+    AND em.profile_id = v_profile_id
+    AND em.is_active = true
+    AND em.membership_status = 'active'
+  GROUP BY em.entity_id
+  HAVING count(DISTINCT em.role_id) = 1;
+
+  IF v_role_id IS NULL THEN
+    RAISE EXCEPTION 'entity is not an active membership with one valid active role' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE core.entity_context_sessions
+  SET session_status = 'expired'
+  WHERE user_id = v_profile_id
+    AND session_status = 'active';
+
+  INSERT INTO core.entity_context_sessions
+    (user_id, entity_id, session_status, is_default, last_switched_at,
+     active_mode, business_profile_id, active_role_id)
+  VALUES
+    (v_profile_id, p_entity_id, 'active', false, now(),
+     NULL, NULL, v_role_id);
+END;
+$function$
+```
+
+#### core.get_active_entity()
+
+- **Signature / return:** `core.get_active_entity() RETURNS uuid`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** STABLE; **pinned function settings:** `search_path=pg_catalog, core, users`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: granted; authenticated: granted; service_role: granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION core.get_active_entity()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'core', 'users'
+AS $function$
+  SELECT ecs.entity_id
+  FROM core.entity_context_sessions AS ecs
+  JOIN users.profiles AS p
+    ON p.id = ecs.user_id
+   AND p.auth_user_id = auth.uid()
+   AND p.is_active = true
+   AND p.account_status = 'active'
+  JOIN core.entities AS e
+    ON e.id = ecs.entity_id
+   AND e.is_active = true
+  JOIN core.entity_members AS em
+    ON em.entity_id = ecs.entity_id
+   AND em.profile_id = p.id
+   AND em.role_id = ecs.active_role_id
+   AND em.is_active = true
+   AND em.membership_status = 'active'
+  JOIN core.entity_roles AS er
+    ON er.entity_id = ecs.entity_id
+   AND er.profile_id = p.id
+   AND er.role_id = ecs.active_role_id
+   AND er.is_active = true
+  JOIN core.user_roles AS r
+    ON r.id = ecs.active_role_id
+   AND r.is_active = true
+  WHERE ecs.user_id = p.id
+    AND ecs.session_status = 'active'
+  ORDER BY ecs.is_default DESC,
+           ecs.last_switched_at DESC,
+           ecs.created_at DESC,
+           ecs.id DESC
+  LIMIT 1;
+$function$
+```
+
+#### core.get_effective_context()
+
+- **Signature / return:** `core.get_effective_context() RETURNS jsonb`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** STABLE; **pinned function settings:** `search_path=pg_catalog, core, users`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: granted; authenticated: granted; service_role: granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION core.get_effective_context()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'core', 'users'
+AS $function$
+  SELECT jsonb_build_object(
+    'profile', jsonb_build_object(
+      'id', p.id,
+      'is_active', p.is_active,
+      'account_status', p.account_status
+    ),
+    'active_entity', CASE WHEN ac.entity_id IS NULL THEN NULL ELSE jsonb_build_object(
+      'id', ac.entity_id,
+      'name', ac.entity_name,
+      'entity_type', ac.entity_type
+    ) END,
+    'membership', CASE WHEN ac.membership_id IS NULL THEN NULL ELSE jsonb_build_object(
+      'id', ac.membership_id,
+      'status', ac.membership_status,
+      'is_active', ac.membership_is_active
+    ) END,
+    'active_role', CASE WHEN ac.role_id IS NULL THEN NULL ELSE jsonb_build_object(
+      'id', ac.role_id,
+      'name', ac.role_name,
+      'type', ac.role_type
+    ) END,
+    'active_mode', ac.active_mode,
+    'business_profile_id', ac.business_profile_id
+  )
+  FROM users.profiles AS p
+  LEFT JOIN LATERAL (
+    SELECT
+      e.id AS entity_id,
+      e.name AS entity_name,
+      e.entity_type,
+      em.id AS membership_id,
+      em.membership_status,
+      em.is_active AS membership_is_active,
+      r.id AS role_id,
+      r.name AS role_name,
+      r.type AS role_type,
+      ecs.active_mode,
+      ecs.business_profile_id
+    FROM core.entity_context_sessions AS ecs
+    JOIN core.entities AS e
+      ON e.id = ecs.entity_id
+     AND e.is_active = true
+    JOIN core.entity_members AS em
+      ON em.entity_id = e.id
+     AND em.profile_id = p.id
+     AND em.role_id = ecs.active_role_id
+     AND em.is_active = true
+     AND em.membership_status = 'active'
+    JOIN core.entity_roles AS er
+      ON er.entity_id = e.id
+     AND er.profile_id = p.id
+     AND er.role_id = ecs.active_role_id
+     AND er.is_active = true
+    JOIN core.user_roles AS r
+      ON r.id = ecs.active_role_id
+     AND r.is_active = true
+    WHERE ecs.user_id = p.id
+      AND ecs.session_status = 'active'
+    ORDER BY ecs.is_default DESC,
+             ecs.last_switched_at DESC,
+             ecs.created_at DESC,
+             ecs.id DESC
+    LIMIT 1
+  ) AS ac ON true
+  WHERE p.auth_user_id = auth.uid()
+    AND p.is_active = true
+    AND p.account_status = 'active';
+$function$
+```
+
+#### core.has_permission(text)
+
+- **Signature / return:** `core.has_permission(text) RETURNS boolean`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** STABLE; **pinned function settings:** `search_path=pg_catalog, core, users`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: granted; authenticated: granted; service_role: granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION core.has_permission(p_permission text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'core', 'users'
+AS $function$
+  WITH caller AS (
+    SELECT p.id AS profile_id
+    FROM users.profiles AS p
+    WHERE p.auth_user_id = auth.uid()
+      AND p.is_active = true
+      AND p.account_status = 'active'
+  ),
+  active_context AS (
+    SELECT
+      c.profile_id,
+      ecs.entity_id,
+      ecs.active_role_id AS role_id
+    FROM caller AS c
+    JOIN core.entity_context_sessions AS ecs
+      ON ecs.user_id = c.profile_id
+     AND ecs.session_status = 'active'
+    JOIN core.entities AS e
+      ON e.id = ecs.entity_id
+     AND e.is_active = true
+    JOIN core.entity_members AS em
+      ON em.entity_id = ecs.entity_id
+     AND em.profile_id = c.profile_id
+     AND em.role_id = ecs.active_role_id
+     AND em.is_active = true
+     AND em.membership_status = 'active'
+    JOIN core.entity_roles AS er
+      ON er.entity_id = ecs.entity_id
+     AND er.profile_id = c.profile_id
+     AND er.role_id = ecs.active_role_id
+     AND er.is_active = true
+    JOIN core.user_roles AS r
+      ON r.id = ecs.active_role_id
+     AND r.is_active = true
+    ORDER BY ecs.is_default DESC,
+             ecs.last_switched_at DESC,
+             ecs.created_at DESC,
+             ecs.id DESC
+    LIMIT 1
+  ),
+  requested_permission AS (
+    SELECT p.id, p.scope_type, p.module
+    FROM core.permissions AS p
+    WHERE p.code = p_permission
+  ),
+  scoped_role AS (
+    SELECT EXISTS (
+      SELECT 1
+      FROM active_context AS ac
+      JOIN requested_permission AS p ON true
+      JOIN core.entity_role_scopes AS ers
+        ON ers.profile_id = ac.profile_id
+       AND ers.role_id = ac.role_id
+       AND (
+         (p.scope_type = 'global'
+          AND ers.scope_type = 'global'
+          AND ers.entity_id IS NULL
+          AND ers.module IS NULL)
+         OR
+         (p.scope_type = 'entity'
+          AND ers.scope_type = 'entity'
+          AND ers.entity_id = ac.entity_id
+          AND ers.module IS NULL)
+         OR
+         (p.scope_type = 'module'
+          AND ers.scope_type = 'module'
+          AND ers.entity_id = ac.entity_id
+          AND ers.module = p.module)
+       )
+      JOIN core.role_permissions AS rp
+        ON rp.role_id = ac.role_id
+       AND rp.permission_id = p.id
+       AND rp.is_active = true
+    ) AS allowed
+  ),
+  scoped_override AS (
+    SELECT COALESCE(bool_and(po.allow), false) AS allowed
+    FROM active_context AS ac
+    JOIN requested_permission AS p ON true
+    JOIN core.permission_overrides AS po
+      ON po.profile_id = ac.profile_id
+     AND po.permission_code = p_permission
+     AND (po.expires_at IS NULL OR po.expires_at > now())
+     AND (
+       (p.scope_type = 'global'
+        AND po.entity_id IS NULL
+        AND EXISTS (
+          SELECT 1
+          FROM core.entity_role_scopes AS ers
+          WHERE ers.profile_id = ac.profile_id
+            AND ers.role_id = ac.role_id
+            AND ers.scope_type = 'global'
+            AND ers.entity_id IS NULL
+            AND ers.module IS NULL
+        ))
+       OR
+       (p.scope_type = 'entity'
+        AND po.entity_id = ac.entity_id
+        AND EXISTS (
+          SELECT 1
+          FROM core.entity_role_scopes AS ers
+          WHERE ers.profile_id = ac.profile_id
+            AND ers.role_id = ac.role_id
+            AND ers.scope_type = 'entity'
+            AND ers.entity_id = ac.entity_id
+            AND ers.module IS NULL
+        ))
+       OR
+       (p.scope_type = 'module'
+        AND po.entity_id = ac.entity_id
+        AND EXISTS (
+          SELECT 1
+          FROM core.entity_role_scopes AS ers
+          WHERE ers.profile_id = ac.profile_id
+            AND ers.role_id = ac.role_id
+            AND ers.scope_type = 'module'
+            AND ers.entity_id = ac.entity_id
+            AND ers.module = p.module
+        ))
+     )
+  )
+  SELECT COALESCE((SELECT allowed FROM scoped_override), false)
+      OR COALESCE((SELECT allowed FROM scoped_role), false);
+$function$
+```
+
+#### core.current_entity_id()
+
+- **Signature / return:** `core.current_entity_id() RETURNS uuid`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** STABLE; **pinned function settings:** `search_path=pg_catalog`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: granted; authenticated: granted; service_role: granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION core.current_entity_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+  SELECT core.get_active_entity()
+$function$
+```
+
+#### agri_tech_lab.evaluate_authorization(agri_tech_lab.authorization_request)
+
+- **Signature / return:** `agri_tech_lab.evaluate_authorization(agri_tech_lab.authorization_request) RETURNS jsonb`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** VOLATILE; **pinned function settings:** `search_path=""`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: not granted; authenticated: not granted; service_role: not granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION agri_tech_lab.evaluate_authorization(p_request agri_tech_lab.authorization_request)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_now timestamptz := clock_timestamp(); v_auth_user_id uuid := auth.uid();
+  v_profile_id uuid; v_entity_id uuid; v_context_id uuid; v_context_count bigint;
+  v_membership_count bigint; v_assignment_ids uuid[] := ARRAY[]::uuid[];
+  v_permission_ids uuid[] := ARRAY[]::uuid[]; v_direct_id uuid; v_direct_count bigint := 0;
+  v_agreement_id uuid; v_version_id uuid; v_terms_hash text; v_agreement_count bigint := 0;
+  v_subject_owner_entity_id uuid; v_subject_status text; v_classification text;
+  v_rights_status text; v_rights_holder_entity_id uuid; v_dataset_lifecycle text;
+  v_dataset_grant_id uuid; v_dataset_grant_count bigint := 0; v_stewardship_id uuid;
+  v_retention_state jsonb := jsonb_build_object('result','not_applicable');
+  v_location_state jsonb := jsonb_build_object('result','not_applicable');
+  v_scope_state jsonb := jsonb_build_object('result','not_applicable');
+  v_agreement_state jsonb := jsonb_build_object('result','not_applicable');
+  v_dataset_state jsonb := jsonb_build_object('result','not_applicable');
+  v_authority_source text; v_subject_action text; v_reason text := 'ALLOW'; v_allowed boolean := false; v_decision jsonb;
+BEGIN
+  <<evaluation>>
+  BEGIN
+    IF p_request.request_id IS NULL OR p_request.requested_permission IS NULL
+       OR btrim(p_request.requested_permission)='' OR p_request.action IS NULL
+       OR btrim(p_request.action)='' OR p_request.subject_id IS NULL
+       OR p_request.subject_type IS NULL OR p_request.subject_type NOT IN ('device','resource')
+       OR p_request.purpose IS NULL OR btrim(p_request.purpose)='' THEN
+      v_reason := 'INVALID_REQUEST'; EXIT evaluation;
+    END IF;
+    IF v_auth_user_id IS NULL THEN v_reason := 'UNAUTHENTICATED'; EXIT evaluation; END IF;
+
+    SELECT p.id INTO v_profile_id FROM users.profiles p
+    WHERE p.auth_user_id=v_auth_user_id AND p.is_active IS TRUE
+      AND p.account_status='active' AND p.deleted_at IS NULL FOR SHARE;
+    IF v_profile_id IS NULL THEN v_reason := 'PROFILE_INACTIVE_OR_MISSING'; EXIT evaluation; END IF;
+
+    SELECT count(DISTINCT ecs.id),min(ecs.id),min(ecs.entity_id)
+      INTO v_context_count,v_context_id,v_entity_id
+    FROM core.entity_context_sessions ecs
+    JOIN core.entities e ON e.id=ecs.entity_id AND e.is_active IS TRUE
+    JOIN core.entity_members em ON em.entity_id=ecs.entity_id AND em.profile_id=v_profile_id
+      AND em.is_active IS TRUE AND em.membership_status='active'
+    WHERE ecs.user_id=v_profile_id AND ecs.session_status='active';
+    IF v_context_count<>1 OR v_entity_id IS NULL THEN
+      v_reason := CASE WHEN v_context_count=0 THEN 'ACTIVE_ENTITY_CONTEXT_MISSING' ELSE 'ACTIVE_ENTITY_CONTEXT_AMBIGUOUS' END;
+      EXIT evaluation;
+    END IF;
+    SELECT count(*) INTO v_membership_count FROM core.entity_members em
+    WHERE em.entity_id=v_entity_id AND em.profile_id=v_profile_id
+      AND em.is_active IS TRUE AND em.membership_status='active';
+    IF v_membership_count<>1 THEN v_reason := 'ACTIVE_MEMBERSHIP_MISSING_OR_AMBIGUOUS'; EXIT evaluation; END IF;
+    PERFORM 1 FROM core.entity_context_sessions ecs JOIN core.entities e ON e.id=ecs.entity_id
+      WHERE ecs.id=v_context_id AND ecs.session_status='active' AND e.is_active IS TRUE FOR SHARE OF ecs,e;
+    PERFORM 1 FROM core.entity_members em WHERE em.entity_id=v_entity_id AND em.profile_id=v_profile_id
+      AND em.is_active IS TRUE AND em.membership_status='active' FOR SHARE;
+
+    SELECT coalesce(array_agg(DISTINCT ra.id),ARRAY[]::uuid[]),coalesce(array_agg(DISTINCT p.id),ARRAY[]::uuid[])
+      INTO v_assignment_ids,v_permission_ids
+    FROM agri_tech_lab.role_assignments ra
+    JOIN core.user_roles ur ON ur.id=ra.role_id AND ur.is_active IS TRUE AND ur.type='agritech'
+    JOIN core.role_permissions rp ON rp.role_id=ra.role_id AND rp.is_active IS TRUE
+    JOIN core.permissions p ON p.id=rp.permission_id AND p.code=p_request.requested_permission
+      AND p.module='agri_tech_lab' AND p.scope_type='module'
+    WHERE ra.entity_id=v_entity_id AND ra.recipient_profile_id=v_profile_id AND ra.status='active'
+      AND ra.accepted_at IS NOT NULL AND ra.accepted_terms_hash=ra.offered_terms_hash
+      AND ra.effective_from<=v_now AND (ra.expires_at IS NULL OR ra.expires_at>v_now)
+      AND ra.revoked_at IS NULL AND ra.suspended_at IS NULL;
+    IF cardinality(v_assignment_ids)=0 OR cardinality(v_permission_ids)=0 THEN
+      v_reason := 'AGRITECH_PERMISSION_OR_ASSIGNMENT_MISSING'; EXIT evaluation;
+    END IF;
+    PERFORM 1 FROM agri_tech_lab.role_assignments ra WHERE ra.id=ANY(v_assignment_ids) FOR SHARE;
+    PERFORM 1 FROM core.role_permissions rp JOIN core.permissions p ON p.id=rp.permission_id
+      WHERE rp.permission_id=ANY(v_permission_ids) AND rp.is_active IS TRUE
+        AND p.code=p_request.requested_permission AND p.module='agri_tech_lab'
+        AND p.scope_type='module' FOR SHARE OF rp,p;
+    PERFORM 1 FROM core.user_roles ur WHERE ur.id IN
+      (SELECT ra.role_id FROM agri_tech_lab.role_assignments ra WHERE ra.id=ANY(v_assignment_ids))
+      AND ur.is_active IS TRUE AND ur.type='agritech' FOR SHARE;
+
+    IF p_request.action IN ('export','command') THEN
+      v_reason := CASE WHEN p_request.action='export' THEN 'EXPORT_DISABLED_BY_POLICY' ELSE 'COMMAND_ACTION_NOT_ENABLED' END;
+      EXIT evaluation;
+    END IF;
+
+    IF p_request.subject_type='device' THEN
+      SELECT d.owner_entity_id,d.lifecycle_status||':'||d.security_status INTO v_subject_owner_entity_id,v_subject_status
+      FROM agri_tech_lab.device_registry d WHERE d.id=p_request.subject_id FOR SHARE;
+      IF NOT FOUND OR v_subject_status<>'active:provisioned' THEN v_reason:='DEVICE_MISSING_OR_NOT_OPERATIONAL'; EXIT evaluation; END IF;
+    ELSE
+      SELECT r.owner_entity_id,r.lifecycle_status INTO v_subject_owner_entity_id,v_subject_status
+      FROM agri_tech_lab.resource_registry r WHERE r.id=p_request.subject_id FOR SHARE;
+      IF NOT FOUND OR v_subject_status<>'active' OR v_subject_owner_entity_id IS NULL THEN
+        v_reason:='RESOURCE_MISSING_OR_NOT_ACTIVE'; EXIT evaluation;
+      END IF;
+    END IF;
+
+    IF p_request.installation_episode_id IS NOT NULL OR p_request.operational_location_id IS NOT NULL THEN
+      IF p_request.installation_episode_id IS NULL OR p_request.operational_location_id IS NULL OR p_request.subject_type<>'device' THEN
+        v_reason:='INSTALLATION_LOCATION_CONTEXT_INCOMPLETE';
+        v_location_state:=jsonb_build_object('result','invalid','installation_episode_id',p_request.installation_episode_id,'operational_location_id',p_request.operational_location_id);
+        EXIT evaluation;
+      END IF;
+      PERFORM 1 FROM agri_tech_lab.installation_episodes ie
+      JOIN agri_tech_lab.operational_locations ol ON ol.id=ie.operational_location_id
+      WHERE ie.id=p_request.installation_episode_id AND ie.device_id=p_request.subject_id
+        AND ie.operational_location_id=p_request.operational_location_id AND ie.lifecycle_status='operational'
+        AND ie.started_at IS NOT NULL AND ie.started_at<=v_now AND ie.ended_at IS NULL AND ol.lifecycle_status='active'
+        FOR SHARE OF ie,ol;
+      IF NOT FOUND THEN
+        v_reason:='INSTALLATION_OR_LOCATION_INVALID';
+        v_location_state:=jsonb_build_object('result','invalid','installation_episode_id',p_request.installation_episode_id,'operational_location_id',p_request.operational_location_id);
+        EXIT evaluation;
+      END IF;
+      v_location_state:=jsonb_build_object('result','valid','installation_episode_id',p_request.installation_episode_id,'operational_location_id',p_request.operational_location_id);
+    END IF;
+
+    v_subject_action:=CASE WHEN p_request.dataset_id IS NOT NULL THEN 'view' ELSE p_request.action END;
+    SELECT count(*),min(aa.id) INTO v_direct_count,v_direct_id
+    FROM agri_tech_lab.authority_assignments aa
+    JOIN agri_tech_lab.authority_assignment_scopes aas ON aas.authority_assignment_id=aa.id
+    WHERE aa.authority_entity_id=v_entity_id AND aa.recipient_profile_id=v_profile_id
+      AND aa.authority_role='direct_authority' AND aa.lifecycle_status='active'
+      AND aa.accepted_at IS NOT NULL AND aa.accepted_terms_hash=aa.offered_terms_hash
+      AND aa.valid_from<=v_now AND (aa.valid_until IS NULL OR aa.valid_until>v_now)
+      AND aa.revoked_at IS NULL AND aa.suspended_at IS NULL AND aas.action=v_subject_action
+      AND ((p_request.subject_type='device' AND aa.device_id=p_request.subject_id AND aa.resource_id IS NULL)
+        OR (p_request.subject_type='resource' AND aa.resource_id=p_request.subject_id AND aa.device_id IS NULL));
+    IF v_direct_count=1 THEN
+      PERFORM 1 FROM agri_tech_lab.authority_assignments aa
+      WHERE aa.id=v_direct_id AND agri_tech_lab.direct_authority_prerequisites_valid(aa.id) FOR SHARE;
+      IF FOUND THEN
+        v_authority_source:='direct_authority';
+        v_scope_state:=jsonb_build_object('result','exact_subject_action_match','authority_assignment_id',v_direct_id,'subject_type',p_request.subject_type,'subject_id',p_request.subject_id,'action',p_request.action,'subject_authority_action',v_subject_action);
+      ELSE v_direct_count:=0; END IF;
+    ELSIF v_direct_count>1 THEN v_reason:='DIRECT_AUTHORITY_AMBIGUOUS'; EXIT evaluation;
+    END IF;
+
+    IF v_direct_count=0 THEN
+      SELECT count(DISTINCT v.id),min(v.id),min(v.agreement_id),min(v.terms_hash)
+        INTO v_agreement_count,v_version_id,v_agreement_id,v_terms_hash
+      FROM agri_tech_lab.sharing_agreement_versions v
+      JOIN agri_tech_lab.sharing_agreements a ON a.id=v.agreement_id
+      JOIN agri_tech_lab.sharing_agreement_version_scopes s ON s.version_id=v.id
+      WHERE a.granting_entity_id=v_subject_owner_entity_id AND a.receiving_entity_id=v_entity_id
+        AND a.agreement_status='active' AND a.revoked_at IS NULL AND a.valid_from<=v_now
+        AND (a.valid_until IS NULL OR a.valid_until>v_now)
+        AND v.status='active' AND v.revoked_at IS NULL AND v.superseded_at IS NULL
+        AND v.valid_from<=v_now AND (v.valid_until IS NULL OR v.valid_until>v_now)
+        AND s.action=v_subject_action
+        AND ((p_request.subject_type='device' AND s.device_id=p_request.subject_id AND s.resource_id IS NULL)
+          OR (p_request.subject_type='resource' AND s.resource_id=p_request.subject_id AND s.device_id IS NULL))
+        AND (SELECT count(DISTINCT x.represented_entity_id)
+          FROM agri_tech_lab.sharing_agreement_acceptances x
+          JOIN core.entities e ON e.id=x.represented_entity_id
+          JOIN users.profiles sp ON sp.id=x.signatory_profile_id
+          JOIN core.entity_members sm ON sm.entity_id=x.represented_entity_id AND sm.profile_id=x.signatory_profile_id
+          WHERE x.version_id=v.id AND x.agreement_id=v.agreement_id AND x.terms_hash=v.terms_hash
+            AND x.represented_entity_id IN(a.granting_entity_id,a.receiving_entity_id)
+            AND e.owner_id=x.signatory_profile_id AND e.is_active IS TRUE
+            AND sp.is_active IS TRUE AND sp.account_status='active' AND sp.deleted_at IS NULL AND sp.auth_user_id IS NOT NULL
+            AND sm.is_active IS TRUE AND sm.membership_status='active')=2;
+      IF v_agreement_count=1 THEN
+        PERFORM 1 FROM agri_tech_lab.sharing_agreement_versions v
+        JOIN agri_tech_lab.sharing_agreements a ON a.id=v.agreement_id
+        WHERE v.id=v_version_id AND a.id=v_agreement_id FOR SHARE OF v,a;
+        PERFORM 1 FROM agri_tech_lab.sharing_agreement_acceptances x
+          WHERE x.version_id=v_version_id AND x.terms_hash=v_terms_hash FOR SHARE;
+        v_authority_source:='sharing_agreement';
+        v_scope_state:=jsonb_build_object('result','exact_subject_action_match','subject_type',p_request.subject_type,'subject_id',p_request.subject_id,'action',p_request.action,'subject_authority_action',v_subject_action);
+        v_agreement_state:=jsonb_build_object('result','active_exact_version_both_parties_accepted','agreement_id',v_agreement_id,'version_id',v_version_id,'terms_hash',v_terms_hash);
+      ELSIF v_agreement_count>1 THEN v_reason:='AGREEMENT_EVIDENCE_AMBIGUOUS'; EXIT evaluation;
+      END IF;
+    END IF;
+    IF v_authority_source IS NULL THEN v_reason:='EXACT_SUBJECT_AUTHORITY_MISSING'; EXIT evaluation; END IF;
+
+    IF p_request.dataset_id IS NOT NULL THEN
+      IF p_request.requested_range IS NOT NULL THEN v_reason:='DATA_RANGE_SCOPE_UNSUPPORTED'; EXIT evaluation; END IF;
+      IF p_request.action NOT IN ('view_metadata','view_data','analyze') THEN v_reason:='DATA_ACTION_UNSUPPORTED'; EXIT evaluation; END IF;
+      SELECT d.classification_key,d.rights_status,d.rights_holder_entity_id,d.lifecycle_status
+        INTO v_classification,v_rights_status,v_rights_holder_entity_id,v_dataset_lifecycle
+      FROM agri_tech_lab.dataset_registry d WHERE d.id=p_request.dataset_id
+        AND ((p_request.subject_type='device' AND d.originating_device_id=p_request.subject_id)
+          OR (p_request.subject_type='resource' AND d.originating_resource_id=p_request.subject_id)) FOR SHARE;
+      IF NOT FOUND OR v_classification IS NULL OR v_dataset_lifecycle NOT IN ('registered','active') THEN
+        v_reason:='DATASET_MISSING_UNCLASSIFIED_OR_MISMATCHED'; EXIT evaluation;
+      END IF;
+      IF v_rights_status<>'verified' OR v_rights_holder_entity_id IS NULL THEN v_reason:='DATASET_RIGHTS_UNVERIFIED'; EXIT evaluation; END IF;
+      IF NOT EXISTS(SELECT 1 FROM agri_tech_lab.dataset_classification_catalog c
+        WHERE c.classification_key=v_classification AND p_request.action=ANY(c.default_access_actions)) THEN
+        v_reason:='DATASET_CLASSIFICATION_ACTION_NOT_ALLOWED'; EXIT evaluation;
+      END IF;
+      SELECT sl.id INTO v_stewardship_id FROM agri_tech_lab.data_stewardship_links sl
+      WHERE sl.dataset_id=p_request.dataset_id AND (sl.participant_entity_id=v_entity_id OR sl.participant_profile_id=v_profile_id)
+        AND sl.relationship_role IN('controller_or_steward','data_viewer','authorized_recipient')
+        AND sl.lifecycle_status='active' AND sl.revoked_at IS NULL AND sl.valid_from<=v_now
+        AND (sl.valid_until IS NULL OR sl.valid_until>v_now) FOR SHARE;
+      IF v_stewardship_id IS NULL THEN v_reason:='DATASET_STEWARDSHIP_MISSING_OR_EXPIRED'; EXIT evaluation; END IF;
+      PERFORM 1 FROM agri_tech_lab.dataset_retention_controls rc WHERE rc.dataset_id=p_request.dataset_id
+        AND (rc.deletion_eligibility IN('hold','eligible')
+          OR (rc.legal_or_operational_hold_reference IS NOT NULL AND btrim(rc.legal_or_operational_hold_reference)<>'')
+          OR (rc.retention_review_at IS NOT NULL AND rc.retention_review_at<=v_now)
+          OR (rc.retention_duration IS NOT NULL AND rc.retention_started_at IS NOT NULL AND rc.retention_started_at+rc.retention_duration<=v_now));
+      IF FOUND THEN
+        v_reason:='DATASET_RETENTION_OR_HOLD_RESTRICTION';
+        v_retention_state:=jsonb_build_object('result','restricted','dataset_id',p_request.dataset_id); EXIT evaluation;
+      END IF;
+      v_retention_state:=jsonb_build_object('result','current_or_no_restriction','dataset_id',p_request.dataset_id);
+
+      SELECT count(*),min(g.id) INTO v_dataset_grant_count,v_dataset_grant_id
+      FROM agri_tech_lab.dataset_access_grants g
+      WHERE g.dataset_id=p_request.dataset_id AND g.action=p_request.action AND g.purpose=p_request.purpose
+        AND g.enabled IS TRUE AND g.lifecycle_status='active' AND g.revoked_at IS NULL
+        AND g.valid_from<=v_now AND (g.valid_until IS NULL OR g.valid_until>v_now)
+        AND g.granting_entity_id=v_rights_holder_entity_id
+        AND (g.recipient_entity_id IS NULL OR g.recipient_entity_id=v_entity_id) AND (g.recipient_profile_id IS NULL OR g.recipient_profile_id=v_profile_id) AND num_nonnulls(g.recipient_entity_id,g.recipient_profile_id)>0 AND g.grant_basis IN ('direct_authority','sharing_agreement')
+        AND EXISTS(SELECT 1 FROM agri_tech_lab.role_assignments gra
+          JOIN core.user_roles gur ON gur.id=gra.role_id AND gur.is_active IS TRUE AND gur.type='agritech'
+          JOIN core.role_permissions grp ON grp.role_id=gra.role_id AND grp.is_active IS TRUE
+          JOIN core.permissions gp ON gp.id=grp.permission_id AND gp.code='agritech.data.stewardship.manage'
+            AND gp.module='agri_tech_lab' AND gp.scope_type='module'
+          WHERE gra.id=g.grantor_role_assignment_id AND gra.entity_id=g.granting_entity_id
+            AND gra.recipient_profile_id=g.grantor_profile_id AND gra.status='active'
+            AND gra.accepted_at IS NOT NULL AND gra.accepted_terms_hash=gra.offered_terms_hash
+            AND gra.effective_from<=v_now AND (gra.expires_at IS NULL OR gra.expires_at>v_now)
+            AND gra.revoked_at IS NULL AND gra.suspended_at IS NULL)
+        AND (g.grant_basis<>'sharing_agreement' OR EXISTS(
+          SELECT 1 FROM agri_tech_lab.sharing_agreement_versions gv
+          JOIN agri_tech_lab.sharing_agreements ga ON ga.id=gv.agreement_id
+          JOIN agri_tech_lab.dataset_agreement_version_scopes gs ON gs.version_id=gv.id
+          WHERE gv.id=g.agreement_version_id AND gv.status='active' AND gv.revoked_at IS NULL AND gv.superseded_at IS NULL
+            AND gv.valid_from<=v_now AND (gv.valid_until IS NULL OR gv.valid_until>v_now)
+            AND ga.agreement_status='active' AND ga.revoked_at IS NULL
+            AND ga.granting_entity_id=g.granting_entity_id AND ga.receiving_entity_id=v_entity_id
+            AND ga.valid_from<=v_now AND (ga.valid_until IS NULL OR ga.valid_until>v_now)
+            AND gs.dataset_id=p_request.dataset_id AND gs.action=p_request.action
+            AND (SELECT count(DISTINCT ax.represented_entity_id)
+              FROM agri_tech_lab.sharing_agreement_acceptances ax
+              JOIN core.entities ae ON ae.id=ax.represented_entity_id
+              JOIN users.profiles ap ON ap.id=ax.signatory_profile_id
+              JOIN core.entity_members am ON am.entity_id=ax.represented_entity_id AND am.profile_id=ax.signatory_profile_id
+              WHERE ax.version_id=gv.id AND ax.terms_hash=gv.terms_hash
+                AND ax.represented_entity_id IN(ga.granting_entity_id,ga.receiving_entity_id)
+                AND ae.owner_id=ax.signatory_profile_id AND ae.is_active IS TRUE
+                AND ap.is_active IS TRUE AND ap.account_status='active' AND ap.deleted_at IS NULL AND ap.auth_user_id IS NOT NULL
+                AND am.is_active IS TRUE AND am.membership_status='active')=2));
+      IF v_dataset_grant_count<>1 THEN
+        v_reason:=CASE WHEN v_dataset_grant_count=0 THEN 'DATASET_GRANT_MISSING_OR_INVALID' ELSE 'DATASET_GRANT_AMBIGUOUS' END;
+        EXIT evaluation;
+      END IF;
+      PERFORM 1 FROM agri_tech_lab.dataset_access_grants g WHERE g.id=v_dataset_grant_id FOR SHARE;
+      v_dataset_state:=jsonb_build_object('result','classification_rights_stewardship_exact_grant_valid','dataset_id',p_request.dataset_id,
+        'classification',v_classification,'rights_status',v_rights_status,'rights_holder_entity_id',v_rights_holder_entity_id,
+        'stewardship_link_id',v_stewardship_id,'dataset_access_grant_id',v_dataset_grant_id,'action',p_request.action);
+    END IF;
+    v_allowed:=true; v_reason:='ALLOW';
+  END evaluation;
+
+  v_decision:=jsonb_build_object('decision',CASE WHEN v_allowed THEN 'allow' ELSE 'deny' END,'allow',v_allowed,'reason_code',v_reason,
+    'actor_auth_user_id',v_auth_user_id,'actor_profile_id',v_profile_id,'entity_id',v_entity_id,'context_id',v_context_id,
+    'subject',jsonb_build_object('type',p_request.subject_type,'id',p_request.subject_id),
+    'action',p_request.action,'requested_permission',p_request.requested_permission,
+    'assignment_references',to_jsonb(v_assignment_ids),'permission_mapping_references',to_jsonb(v_permission_ids),
+    'authority_source',v_authority_source,'direct_authority_assignment_id',v_direct_id,'agreement',v_agreement_state,
+    'scope_result',v_scope_state,'dataset',v_dataset_state,'retention_result',v_retention_state,'location_result',v_location_state,
+    'requested_range',CASE WHEN p_request.requested_range IS NULL THEN NULL ELSE to_jsonb(p_request.requested_range::text) END,
+    'purpose',p_request.purpose,'request_id',p_request.request_id,'policy_version','A2.7-v1','evaluated_at',v_now);
+  RETURN v_decision;
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('decision','deny','allow',false,'reason_code','EVALUATION_ERROR',
+    'actor_auth_user_id',v_auth_user_id,'actor_profile_id',v_profile_id,'entity_id',v_entity_id,
+    'subject',jsonb_build_object('type',p_request.subject_type,'id',p_request.subject_id),
+    'action',p_request.action,'requested_permission',p_request.requested_permission,
+    'request_id',p_request.request_id,'policy_version','A2.7-v1','evaluated_at',clock_timestamp());
+END;
+$function$
+```
+
+#### users.get_available_workspace_contexts()
+
+- **Signature / return:** `users.get_available_workspace_contexts() RETURNS TABLE(workspace_id uuid, workspace_key text, workspace_name text, workspace_description text, user_workspace_id uuid, entity_id uuid, entity_name text, entity_type text, role_id uuid, role_name text, role_type text, active_mode text, business_profile_id uuid, business_entity_type text, business_verification_status text)`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** STABLE; **pinned function settings:** `search_path=pg_catalog, users, core, commerce, system`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: not granted; authenticated: granted; service_role: not granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION users.get_available_workspace_contexts()
+ RETURNS TABLE(workspace_id uuid, workspace_key text, workspace_name text, workspace_description text, user_workspace_id uuid, entity_id uuid, entity_name text, entity_type text, role_id uuid, role_name text, role_type text, active_mode text, business_profile_id uuid, business_entity_type text, business_verification_status text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'users', 'core', 'commerce', 'system'
+AS $function$
+  SELECT
+    w.id,
+    w.key,
+    w.name,
+    w.description,
+    uw.id,
+    c.entity_id,
+    e.name,
+    e.entity_type,
+    em.role_id,
+    r.name,
+    r.type,
+    c.mode,
+    c.business_profile_id,
+    bp.entity_type,
+    bp.verification_status
+  FROM users.user_workspace_entity_contexts c
+  JOIN users.user_workspaces uw
+    ON uw.id = c.user_workspace_id
+   AND uw.auth_user_id = auth.uid()
+  JOIN system.workspaces w
+    ON w.id = uw.workspace_id
+   AND w.is_active = true
+  JOIN core.entities e
+    ON e.id = c.entity_id
+   AND e.is_active = true
+  JOIN core.entity_members em
+    ON em.entity_id = c.entity_id
+   AND em.profile_id = (
+     SELECT p.id FROM users.profiles p
+     WHERE p.auth_user_id = auth.uid()
+       AND p.is_active = true
+       AND p.account_status = 'active'
+  )
+   AND em.is_active = true
+   AND em.membership_status = 'active'
+  JOIN core.entity_roles er
+    ON er.entity_id = em.entity_id
+   AND er.profile_id = em.profile_id
+   AND er.role_id = em.role_id
+   AND er.is_active = true
+  JOIN core.user_roles r
+    ON r.id = em.role_id
+   AND r.is_active = true
+  LEFT JOIN commerce.business_profiles bp
+    ON bp.id = c.business_profile_id
+   AND bp.entity_id = c.entity_id
+   AND bp.deleted_at IS NULL
+   AND bp.is_active = true
+  WHERE c.is_active = true
+    AND (c.business_profile_id IS NULL OR bp.id IS NOT NULL)
+  ORDER BY w.sort_order, w.id, e.name, r.name, r.id;
+$function$
+```
+
+#### users.complete_workspace_selection(uuid,uuid,uuid,uuid)
+
+- **Signature / return:** `users.complete_workspace_selection(uuid,uuid,uuid,uuid) RETURNS TABLE(workspace_id uuid, profile_id uuid, entity_id uuid, role_id uuid, active_mode text, business_profile_id uuid)`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** VOLATILE; **pinned function settings:** `search_path=pg_catalog, auth, users, core, commerce, system`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: not granted; authenticated: granted; service_role: not granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION users.complete_workspace_selection(p_workspace_id uuid, p_entity_id uuid DEFAULT NULL::uuid, p_role_id uuid DEFAULT NULL::uuid, p_business_profile_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(workspace_id uuid, profile_id uuid, entity_id uuid, role_id uuid, active_mode text, business_profile_id uuid)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'auth', 'users', 'core', 'commerce', 'system'
+AS $function$
+DECLARE
+  v_auth_user_id uuid := auth.uid();
+  v_profile_id uuid;
+  v_user_workspace_id uuid;
+  v_entity_id uuid;
+  v_role_id uuid;
+  v_mode text;
+  v_role_count integer;
+BEGIN
+  IF v_auth_user_id IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.id INTO v_profile_id
+  FROM users.profiles p
+  WHERE p.auth_user_id = v_auth_user_id
+    AND p.is_active = true
+    AND p.account_status = 'active';
+  IF v_profile_id IS NULL THEN
+    RAISE EXCEPTION 'active profile not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT uw.id, lower(w.key)
+    INTO v_user_workspace_id, v_mode
+  FROM users.user_workspaces uw
+  JOIN system.workspaces w ON w.id = uw.workspace_id AND w.is_active = true
+  WHERE uw.auth_user_id = v_auth_user_id
+    AND uw.workspace_id = p_workspace_id;
+  IF v_user_workspace_id IS NULL THEN
+    RAISE EXCEPTION 'workspace membership is invalid or workspace is inactive' USING ERRCODE = '42501';
+  END IF;
+  IF v_mode NOT IN ('farmer','trader','buyer','business_rep','supplier','admin','agrovet') THEN
+    v_mode := NULL;
+  END IF;
+
+  IF p_entity_id IS NULL THEN
+    PERFORM core.ensure_entity_for_auth_user(v_auth_user_id);
+    SELECT e.id INTO v_entity_id
+    FROM core.entities e
+    WHERE e.owner_id = v_profile_id
+      AND e.entity_type = 'individual_pro'
+      AND e.is_active = true
+    ORDER BY e.created_at, e.id
+    LIMIT 1;
+  ELSE
+    v_entity_id := p_entity_id;
+  END IF;
+
+  IF v_entity_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM core.entities e
+    WHERE e.id = v_entity_id AND e.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'entity is invalid or inactive' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_business_profile_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM commerce.business_profiles bp
+    WHERE bp.id = p_business_profile_id
+      AND bp.entity_id = v_entity_id
+      AND bp.deleted_at IS NULL
+      AND bp.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'business profile is invalid, inactive, deleted, or belongs to another entity' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(DISTINCT em.role_id)::integer, min(em.role_id)
+    INTO v_role_count, v_role_id
+  FROM core.entity_members em
+  JOIN core.entity_roles er ON er.entity_id = em.entity_id
+    AND er.profile_id = em.profile_id AND er.role_id = em.role_id AND er.is_active = true
+  JOIN core.user_roles r ON r.id = em.role_id AND r.is_active = true
+  WHERE em.entity_id = v_entity_id
+    AND em.profile_id = v_profile_id
+    AND em.is_active = true
+    AND em.membership_status = 'active'
+    AND (p_role_id IS NULL OR em.role_id = p_role_id);
+
+  IF p_role_id IS NOT NULL THEN
+    IF v_role_count <> 1 THEN
+      RAISE EXCEPTION 'supplied role is not valid for this profile and entity' USING ERRCODE = '42501';
+    END IF;
+    v_role_id := p_role_id;
+  ELSIF v_role_count <> 1 THEN
+    RAISE EXCEPTION 'profile has no single valid active role for this entity' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO users.user_workspace_entity_contexts (
+    user_workspace_id, entity_id, business_profile_id, mode, is_active
+  ) VALUES (
+    v_user_workspace_id, v_entity_id, p_business_profile_id, v_mode, true
+  ) ON CONFLICT DO NOTHING;
+
+  UPDATE users.user_workspace_entity_contexts c
+  SET is_active = true, mode = v_mode, updated_at = now()
+  WHERE c.user_workspace_id = v_user_workspace_id
+    AND c.entity_id = v_entity_id
+    AND c.business_profile_id IS NOT DISTINCT FROM p_business_profile_id
+    AND c.mode IS NOT DISTINCT FROM v_mode;
+
+  PERFORM users.activate_workspace_context(
+    p_workspace_id, v_entity_id, v_role_id, p_business_profile_id
+  );
+
+  workspace_id := p_workspace_id;
+  profile_id := v_profile_id;
+  entity_id := v_entity_id;
+  role_id := v_role_id;
+  active_mode := v_mode;
+  business_profile_id := p_business_profile_id;
+  RETURN NEXT;
+END;
+$function$
+```
+
+#### users.activate_workspace_context(uuid,uuid,uuid,uuid)
+
+- **Signature / return:** `users.activate_workspace_context(uuid,uuid,uuid,uuid) RETURNS TABLE(workspace_id uuid, profile_id uuid, entity_id uuid, role_id uuid, active_mode text, business_profile_id uuid)`
+- **Owner:** `postgres`; **security:** SECURITY DEFINER; **volatility:** VOLATILE; **pinned function settings:** `search_path=pg_catalog, users, core, commerce, system`.
+- **Effective EXECUTE:** PUBLIC: not granted; anon: not granted; authenticated: granted; service_role: not granted.
+
+**Complete `pg_get_functiondef` output:**
+
+```sql
+CREATE OR REPLACE FUNCTION users.activate_workspace_context(p_workspace_id uuid, p_entity_id uuid, p_role_id uuid DEFAULT NULL::uuid, p_business_profile_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(workspace_id uuid, profile_id uuid, entity_id uuid, role_id uuid, active_mode text, business_profile_id uuid)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'users', 'core', 'commerce', 'system'
+AS $function$
+DECLARE
+  v_auth_user_id uuid;
+  v_profile_id uuid;
+  v_user_workspace_id uuid;
+  v_mode text;
+  v_resolved_role_id uuid;
+  v_role_count integer;
+  v_mapping_count integer;
+BEGIN
+  v_auth_user_id := auth.uid();
+  IF v_auth_user_id IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.id
+    INTO v_profile_id
+  FROM users.profiles p
+  WHERE p.auth_user_id = v_auth_user_id
+    AND p.is_active = true
+    AND p.account_status = 'active';
+  IF v_profile_id IS NULL THEN
+    RAISE EXCEPTION 'active profile not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*)::integer
+    INTO v_mapping_count
+  FROM users.user_workspaces uw
+  JOIN system.workspaces w
+    ON w.id = uw.workspace_id
+   AND w.is_active = true
+  WHERE uw.workspace_id = p_workspace_id
+    AND uw.auth_user_id = v_auth_user_id;
+  IF v_mapping_count = 0 THEN
+    RAISE EXCEPTION 'workspace membership is invalid or workspace is inactive' USING ERRCODE = '42501';
+  ELSIF v_mapping_count > 1 THEN
+    RAISE EXCEPTION 'multiple user workspace memberships exist for this workspace' USING ERRCODE = '21000';
+  END IF;
+
+  SELECT uw.id
+    INTO v_user_workspace_id
+  FROM users.user_workspaces uw
+  WHERE uw.workspace_id = p_workspace_id
+    AND uw.auth_user_id = v_auth_user_id;
+
+  SELECT count(*)::integer, max(c.mode)
+    INTO v_mapping_count, v_mode
+  FROM users.user_workspace_entity_contexts c
+  WHERE c.user_workspace_id = v_user_workspace_id
+    AND c.entity_id = p_entity_id
+    AND c.is_active = true
+    AND c.business_profile_id IS NOT DISTINCT FROM p_business_profile_id;
+  IF v_mapping_count = 0 THEN
+    RAISE EXCEPTION 'workspace/entity mapping is invalid or inactive' USING ERRCODE = '42501';
+  ELSIF v_mapping_count > 1 THEN
+    RAISE EXCEPTION 'multiple active mappings exist; context selection is ambiguous' USING ERRCODE = '21000';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM core.entities e
+    WHERE e.id = p_entity_id
+      AND e.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'entity is invalid or inactive' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(DISTINCT em.role_id)::integer
+    INTO v_role_count
+  FROM core.entity_members em
+  JOIN core.entity_roles er
+    ON er.entity_id = em.entity_id
+   AND er.profile_id = em.profile_id
+   AND er.role_id = em.role_id
+   AND er.is_active = true
+  JOIN core.user_roles r
+    ON r.id = em.role_id
+   AND r.is_active = true
+  WHERE em.entity_id = p_entity_id
+    AND em.profile_id = v_profile_id
+    AND em.is_active = true
+    AND em.membership_status = 'active'
+    AND (p_role_id IS NULL OR em.role_id = p_role_id);
+
+  IF p_role_id IS NOT NULL THEN
+    IF v_role_count <> 1 THEN
+      RAISE EXCEPTION 'supplied role is not valid for this profile and entity' USING ERRCODE = '42501';
+    END IF;
+    v_resolved_role_id := p_role_id;
+  ELSIF v_role_count = 1 THEN
+    SELECT DISTINCT em.role_id
+      INTO v_resolved_role_id
+    FROM core.entity_members em
+    JOIN core.entity_roles er
+      ON er.entity_id = em.entity_id
+     AND er.profile_id = em.profile_id
+     AND er.role_id = em.role_id
+     AND er.is_active = true
+    JOIN core.user_roles r
+      ON r.id = em.role_id
+     AND r.is_active = true
+    WHERE em.entity_id = p_entity_id
+      AND em.profile_id = v_profile_id
+      AND em.is_active = true
+      AND em.membership_status = 'active';
+  ELSIF v_role_count > 1 THEN
+    RAISE EXCEPTION 'multiple valid roles exist; role_id is required' USING ERRCODE = '22023';
+  ELSE
+    RAISE EXCEPTION 'no valid active role exists for this profile and entity' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_business_profile_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM commerce.business_profiles bp
+    WHERE bp.id = p_business_profile_id
+      AND bp.entity_id = p_entity_id
+      AND bp.deleted_at IS NULL
+      AND bp.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'business profile is invalid, inactive, deleted, or belongs to another entity' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE core.entity_context_sessions
+  SET session_status = 'expired'
+  WHERE user_id = v_profile_id
+    AND session_status = 'active';
+
+  INSERT INTO core.entity_context_sessions
+    (user_id, entity_id, session_status, is_default, last_switched_at,
+     active_mode, business_profile_id, active_role_id, metadata)
+  VALUES
+    (v_profile_id, p_entity_id, 'active', false, now(),
+     v_mode, p_business_profile_id, v_resolved_role_id,
+     jsonb_build_object('workspace_id', p_workspace_id));
+
+  workspace_id := p_workspace_id;
+  profile_id := v_profile_id;
+  entity_id := p_entity_id;
+  role_id := v_resolved_role_id;
+  active_mode := v_mode;
+  business_profile_id := p_business_profile_id;
+  RETURN NEXT;
+END;
+$function$
+```
