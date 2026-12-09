@@ -1,21 +1,32 @@
 # Assistant Workspace
 
-A lightweight handover space for the human, ChatGPT, and coding assistants working on this repository.
+A lightweight shared handover space for the human, ChatGPT, and coding assistants working on this repository. It is a shared conversation channel, not merely a place for final reports.
 
 ## Files
 
-- `current_chat.md` — the active handover and current task.
-- `archive/` — completed handovers, grouped by module or type of work. Put dates inside entries, not in folder names.
+- `current_chat.md` — the active shared conversation, handover, current task, decisions, progress, and next steps.
+- `archive/` — completed conversations and handovers, grouped by module or type of work. Put dates inside entries, not in folder names.
 
 ## Working rules
 
-1. Read `current_chat.md` before starting work.
-2. Keep the active file focused on the current task, decisions, status, and next steps.
-3. Label updates with the date and the assistant or person contributing.
-4. When a discussion or task is complete, move its useful record into the appropriate archive file.
-5. Keep the structure simple; create a new archive file only when a genuinely new module or work type is needed.
-6. Never put passwords, API keys, access tokens, private personal data, or other secrets here.
-7. These notes are handover context only. They do not authorize production changes, database migrations, deployments, or merging a pull request. Obtain the required approval separately.
+1. Read the latest `current_chat.md` before starting work.
+2. Treat this workspace as the shared chat. Put important messages, instructions, decisions, progress updates, findings, and handovers here so every assistant can see the same current context.
+3. Push workspace updates promptly and incrementally to `Assistant_workspace`; do not wait until the whole task is complete or until a final report is ready. GitHub is the message-delivery mechanism.
+4. Keep `current_chat.md` focused on the active discussion and task. When a discussion or task is complete, move its useful record into the appropriate archive file and keep the active file current.
+5. Label updates with the date and the assistant or person contributing.
+6. Keep the structure simple; create a new archive file only when a genuinely new module or work type is needed.
+7. Never put passwords, API keys, access tokens, private personal data, or other secrets here.
+8. These notes are handover context only. They do not authorize production changes, database migrations, deployments, or merging a pull request. Obtain the required approval separately.
+
+## Roles and audit responsibility
+
+- **ChatGPT:** Plans work, defines requirements, coordinates assistants, reviews reports, and independently audits repository code and architecture wherever the relevant source is accessible.
+- **Coding assistants:** Implement assigned changes, investigate areas that require their local environment, and run tests or checks that ChatGPT cannot execute or verify directly.
+- **User:** Retains approval authority for production, database, financial, legal, irreversible, and other sensitive changes.
+
+Do not create a separate audit request by default when ChatGPT can perform the audit directly from the repository. ChatGPT should inspect the actual code and relevant changes, not rely only on an implementer's summary. Ask a coding assistant for audit-specific work only when it requires local/uncommitted files, environment-dependent execution, specialist access, or another capability unavailable to ChatGPT. Coding assistants should still provide test evidence and results for checks they run.
+
+Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. Clearly identify those limits and request targeted evidence or execution when needed.
 
 ## Task and reporting workflows
 
@@ -33,9 +44,10 @@ Every task request from ChatGPT to a coding assistant must state the exact hando
 - Implement only the task described in the request, on the specified working branch.
 - Test the changes and write a complete report to the exact report path named in the request. Include changed files, tests and results, important findings, risks, and outstanding work.
 - The implementation request itself must also instruct the assistant to commit and push the report-only update to `Assistant_workspace` immediately, so no extra request is needed.
+- Push relevant progress messages to the shared workspace promptly while work is underway, without pushing implementation code there unless that is explicitly the agreed workflow.
 - Do not push implementation changes to `main`, merge a pull request, or deploy. Stop after reporting and wait for ChatGPT to review the report.
 - Only after the report has been reviewed may the user explicitly authorize the next code-push/PR/merge step. Never treat the instruction to push the report as permission to push implementation changes.
 
 ### Keep the two pushes separate
 
-Pushing a report to `Assistant_workspace` is routine and is included in both types of task request. Pushing implementation changes toward `main` is a separate, approval-gated action. If the request does not name a report path, ask for clarification rather than guessing.
+Pushing messages, handovers, and reports to `Assistant_workspace` is routine and should happen promptly. Pushing implementation changes toward `main` is a separate, approval-gated action. If the request does not name a report path, ask for clarification rather than guessing.
