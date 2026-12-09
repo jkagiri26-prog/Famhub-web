@@ -5,6 +5,7 @@ A lightweight shared handover space for the human, ChatGPT, and coding assistant
 ## Files
 
 - `standing_decisions.md` — canonical binding decisions and non-negotiable constraints. Read before planning, auditing, or implementation.
+- `project_register.md` — living inventory of modules and services, including planned work, status, dependencies, and completion evidence.
 - `current_chat.md` — the active shared conversation, handover, current task, progress, and next steps.
 - `archive/` — completed conversations and handovers, grouped by module or type of work. Put dates inside entries, not in folder names.
 
