@@ -112,6 +112,18 @@ This file records durable decisions and constraints that must be followed across
 - Keep documentation organized by audience and purpose, cross-link related material, avoid unnecessary duplication, and update affected documents as the project changes.
 - ChatGPT should identify documentation gaps during planning, implementation review, and audits, and maintain the relevant documentation as part of the normal development workflow.
 
+## 10. Project module and service tracking
+
+**Status: APPROVED ONGOING WORKFLOW**
+
+- Maintain a living register of all project modules and services, including active, completed, planned, paused, blocked, proposed, and deprecated work.
+- The register must distinguish implemented, verified operational, and fully completed scope; code presence or a successful build alone is not proof of completion.
+- Update the register when scope or status materially changes, with dates and evidence links where available.
+- Keep the register as the high-level progress index; detailed specifications, task reports, and technical documentation remain in dedicated documents.
+- Review the register during project-wide audits and planning so intended work and unfinished modules remain visible.
+
+**Register:** `docs/assistant_workspace/project_register.md`
+
 ## Change log
 
 - **2026-12-09:** Initial register created from durable user-approved product, architecture, security, governance, and collaboration decisions already established in project discussions. Detailed source documents remain authoritative for their specific implementation details.
