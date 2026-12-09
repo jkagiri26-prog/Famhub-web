@@ -29,6 +29,12 @@ Do not create a separate audit request by default when ChatGPT can perform the a
 
 Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. Clearly identify those limits and request targeted evidence or execution when needed.
 
+## Project documentation and reporting
+
+ChatGPT owns the ongoing coordination and maintenance of broad project documentation. This includes technical documentation for developers and assistants, but also progress reports, project status summaries, stakeholder and partner briefings, ordinary-user explanations, user guides, FAQs, release notes, and operational material as appropriate.
+
+All documentation must be evidence-based and clearly distinguish what is implemented, partially implemented, planned, proposed, or deprecated. Progress reports should identify achievements, current work, blockers, risks, decisions required, and next steps. Non-technical material should explain Vunio in accessible language without overstating available capabilities. Keep documents organized by audience and purpose, cross-link related references, and update them as the project evolves.
+
 ## Task and reporting workflows
 
 Every task request from ChatGPT to a coding assistant must state the exact handover/report file path and the target branch. The assistant must read the specified handover before starting and write its findings or implementation report to the specified path.
