@@ -30,6 +30,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   Timer? _rotationTimer;
   int _activeIndex = 0;
   bool _reducedMotion = false;
+  bool _hasConfiguredMotion = false;
   bool _isInteracting = false;
 
   @override
@@ -42,7 +43,8 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final shouldReduceMotion = MediaQuery.of(context).disableAnimations;
-    if (_reducedMotion != shouldReduceMotion) {
+    if (!_hasConfiguredMotion || _reducedMotion != shouldReduceMotion) {
+      _hasConfiguredMotion = true;
       _reducedMotion = shouldReduceMotion;
       if (_reducedMotion) {
         _cancelRotation();
