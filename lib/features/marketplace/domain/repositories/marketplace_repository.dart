@@ -37,6 +37,10 @@ abstract class MarketplaceRepository {
 
   Future<void> archiveListing(String id);
 
+  /// Permanently remove a listing from Marketplace via the canonical delete RPC.
+  /// Historical orders, unlocks, stock and reputation records are retained.
+  Future<void> deleteListing(String id);
+
   Future<Listing> publishListing(String id);
 
   Future<void> updateInventory({
