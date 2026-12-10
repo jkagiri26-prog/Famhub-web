@@ -17,6 +17,7 @@ class ListingStatusBadge extends StatelessWidget {
     ListingStatus.soldOut => Colors.red,
     ListingStatus.archived => Colors.grey,
     ListingStatus.inactive => Colors.grey,
+    ListingStatus.deleted => Colors.red,
   };
 
   @override
