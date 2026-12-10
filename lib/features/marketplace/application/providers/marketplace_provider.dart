@@ -120,6 +120,15 @@ class MarketplaceController extends AsyncNotifier<List<Listing>> {
     ref.invalidate(listingDetailsProvider(id));
   }
 
+  /// Permanently remove a listing from Marketplace while retaining history.
+  Future<void> deleteListing(String id) async {
+    await _repo.deleteListing(id);
+
+    ref.invalidateSelf();
+    ref.invalidate(listingDetailsProvider(id));
+    ref.invalidate(sellerListingsProvider);
+  }
+
   Future<void> publishListing(String id) async {
     await _repo.publishListing(id);
 
