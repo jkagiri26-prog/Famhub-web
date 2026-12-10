@@ -485,6 +485,8 @@ class _StatusPill extends StatelessWidget {
         return ('Archived', Colors.grey);
       case ListingStatus.inactive:
         return ('Inactive', Colors.grey.shade600);
+      case ListingStatus.deleted:
+        return ('Deleted', Colors.red.shade700);
     }
   }
 }
