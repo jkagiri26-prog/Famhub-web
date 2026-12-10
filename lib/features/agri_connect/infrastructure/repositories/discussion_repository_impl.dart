@@ -60,6 +60,11 @@ class DiscussionRepositoryImpl implements DiscussionRepository {
   }
 
   @override
+  Future<void> deleteDiscussion(String discussionId) async {
+    await _dataSource.deleteDiscussion(discussionId);
+  }
+
+  @override
   Future<void> setPinned({
     required String discussionId,
     required bool pinned,
