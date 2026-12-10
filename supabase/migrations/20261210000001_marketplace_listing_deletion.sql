@@ -27,7 +27,7 @@ DROP POLICY IF EXISTS listings_not_deleted_read ON marketplace.listings;
 CREATE POLICY listings_not_deleted_read ON marketplace.listings
     AS RESTRICTIVE
     FOR SELECT TO anon, authenticated
-    USING (status <> 'deleted' AND deleted_at IS NULL);
+    USING (COALESCE(status, '') <> 'deleted' AND deleted_at IS NULL);
 
 -- A tombstoned listing is immutable and cannot be restored by calling the
 -- ordinary edit/status RPCs. The deletion RPC itself performs the one-way
