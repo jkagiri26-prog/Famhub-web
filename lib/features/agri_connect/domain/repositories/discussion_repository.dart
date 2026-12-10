@@ -19,6 +19,9 @@ abstract class DiscussionRepository {
 
   Future<Discussion?> fetchDiscussionById(String discussionId);
 
+  /// Soft-delete a discussion thread. Replies and moderation history remain.
+  Future<void> deleteDiscussion(String discussionId);
+
   Future<Discussion> createDiscussion({
     String? communityId,
     required String title,
