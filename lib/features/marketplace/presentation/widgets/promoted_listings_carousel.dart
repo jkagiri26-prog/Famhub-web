@@ -158,7 +158,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                         _pageController.position.haveDimensions) {
                       final page = _pageController.page ??
                           _pageController.initialPage.toDouble();
-                      distance = (page - index).abs().clamp(0.0, 1.0);
+                      distance = (page - index).abs().clamp(0.0, 1.0).toDouble();
                     }
                     final scale = 1.0 - (distance * 0.10);
                     return Transform.scale(
