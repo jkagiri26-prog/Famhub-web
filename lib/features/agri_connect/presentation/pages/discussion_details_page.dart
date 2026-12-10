@@ -328,7 +328,7 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
             IconButton(
               icon: const Icon(Icons.delete_outline_rounded),
               tooltip: 'Delete discussion',
-              onPressed: () => _deleteDiscussion(currentDiscussion),
+              onPressed: () => _deleteDiscussion(currentDiscussion!),
             ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
