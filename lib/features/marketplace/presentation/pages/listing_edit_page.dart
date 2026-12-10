@@ -745,7 +745,9 @@ class _ListingEditFormState extends ConsumerState<_ListingEditForm> {
 
   Widget _buildStatusSection(Listing listing) {
     final status = listing.status;
-    if (status == ListingStatus.archived || status == ListingStatus.soldOut) {
+    if (status == ListingStatus.archived ||
+        status == ListingStatus.soldOut ||
+        status == ListingStatus.deleted) {
       return const SizedBox.shrink();
     }
 
