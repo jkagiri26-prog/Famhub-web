@@ -1,0 +1,197 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../domain/entities/listing.dart';
+import 'listing_tile.dart';
+
+/// Center-focused promoted listings carousel.
+///
+/// The active listing is slightly enlarged, adjacent listings remain visible,
+/// and autoplay pauses while the user is touching or swiping the carousel.
+class PromotedListingsCarousel extends StatefulWidget {
+  final List<Listing> listings;
+
+  const PromotedListingsCarousel({
+    super.key,
+    required this.listings,
+  });
+
+  @override
+  State<PromotedListingsCarousel> createState() =>
+      _PromotedListingsCarouselState();
+}
+
+class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
+  static const _rotationInterval = Duration(seconds: 5);
+  static const _resumeDelay = Duration(seconds: 6);
+
+  late final PageController _pageController;
+  Timer? _rotationTimer;
+  int _activeIndex = 0;
+  bool _reducedMotion = false;
+  bool _isInteracting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(viewportFraction: 0.72);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shouldReduceMotion = MediaQuery.of(context).disableAnimations;
+    if (_reducedMotion != shouldReduceMotion) {
+      _reducedMotion = shouldReduceMotion;
+      if (_reducedMotion) {
+        _cancelRotation();
+      } else {
+        _scheduleRotation();
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PromotedListingsCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.listings.isEmpty) {
+      _activeIndex = 0;
+      _cancelRotation();
+      return;
+    }
+    if (_activeIndex >= widget.listings.length) {
+      _activeIndex = 0;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    }
+    _scheduleRotation();
+  }
+
+  @override
+  void dispose() {
+    _cancelRotation();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _cancelRotation() {
+    _rotationTimer?.cancel();
+    _rotationTimer = null;
+  }
+
+  void _scheduleRotation({Duration delay = _rotationInterval}) {
+    _cancelRotation();
+    if (!mounted ||
+        _reducedMotion ||
+        _isInteracting ||
+        widget.listings.length < 2) {
+      return;
+    }
+    _rotationTimer = Timer(delay, _advance);
+  }
+
+  void _advance() {
+    if (!mounted || !_pageController.hasClients || widget.listings.length < 2) {
+      return;
+    }
+    final nextIndex = (_activeIndex + 1) % widget.listings.length;
+    _pageController.animateToPage(
+      nextIndex,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOutCubic,
+    );
+    _scheduleRotation();
+  }
+
+  void _onPageChanged(int index) {
+    if (_activeIndex == index) return;
+    setState(() => _activeIndex = index);
+    if (!_isInteracting) _scheduleRotation();
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    _isInteracting = true;
+    _cancelRotation();
+  }
+
+  void _onPointerUp(PointerEvent event) {
+    _isInteracting = false;
+    _scheduleRotation(delay: _resumeDelay);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.listings.isEmpty) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 270,
+          child: Listener(
+            onPointerDown: _onPointerDown,
+            onPointerUp: _onPointerUp,
+            onPointerCancel: _onPointerUp,
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: widget.listings.length,
+              onPageChanged: _onPageChanged,
+              physics: const BouncingScrollPhysics(),
+              itemBuilder: (context, index) {
+                return AnimatedBuilder(
+                  animation: _pageController,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 8,
+                    ),
+                    child: ListingTile(listing: widget.listings[index]),
+                  ),
+                  builder: (context, child) {
+                    var distance = 1.0;
+                    if (_pageController.hasClients &&
+                        _pageController.position.haveDimensions) {
+                      final page = _pageController.page ??
+                          _pageController.initialPage.toDouble();
+                      distance = (page - index).abs().clamp(0.0, 1.0);
+                    }
+                    final scale = 1.0 - (distance * 0.10);
+                    return Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.bottomCenter,
+                      child: child,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+        if (widget.listings.length > 1) ...[
+          const SizedBox(height: 3),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(widget.listings.length, (index) {
+              final selected = index == _activeIndex;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: selected ? 17 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+}
