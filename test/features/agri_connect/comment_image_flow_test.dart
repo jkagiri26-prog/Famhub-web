@@ -95,6 +95,9 @@ class _FakeDiscussionRepository implements DiscussionRepository {
   }
 
   @override
+  @override
+  Future<void> deleteDiscussion(String discussionId) async {}
+
   Future<Discussion?> fetchDiscussionById(String discussionId) async {
     return discussion;
   }
