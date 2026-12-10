@@ -64,6 +64,7 @@ class DiscussionRemoteDataSource {
           .from('discussions')
           .select(_discussionSelect)
           .eq('id', discussionId)
+          .eq('is_active', true)
           .maybeSingle();
     } on PostgrestException catch (e) {
       throw Exception('Failed to load discussion: ${e.message}');
@@ -86,6 +87,24 @@ class DiscussionRemoteDataSource {
       throw Exception('Failed to create discussion: ${e.message}');
     } catch (e) {
       throw Exception('Failed to create discussion: $e');
+    }
+  }
+
+  /// Delete a discussion through the authorization-checked database RPC.
+  /// The server marks it inactive; the thread and replies are retained.
+  Future<void> deleteDiscussion(String discussionId) async {
+    try {
+      final result = await _client.schema(_schema).rpc(
+        'delete_discussion',
+        params: {'p_discussion_id': discussionId},
+      );
+      if (result is Map && result['success'] == false) {
+        throw Exception(result['error']?.toString() ?? 'The server rejected deletion.');
+      }
+    } on PostgrestException catch (e) {
+      throw Exception('Failed to delete discussion: ${e.message}');
+    } catch (e) {
+      throw Exception('Failed to delete discussion: $e');
     }
   }
 
