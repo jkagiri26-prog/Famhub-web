@@ -116,6 +116,7 @@ class _ListingEditFormState extends ConsumerState<_ListingEditForm> {
   late Listing _original;
   bool _isSaving = false;
   bool _isChangingStatus = false;
+  bool _isDeleting = false;
 
   /// Unit picker (standalone listings only) — same `core.units` taxonomy the
   /// create form uses. Stock-backed listings keep their stock-derived unit.
@@ -475,10 +476,59 @@ class _ListingEditFormState extends ConsumerState<_ListingEditForm> {
     }
   }
 
+  Future<void> _confirmAndDelete() async {
+    if (_isDeleting || _isSaving || _isChangingStatus) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.delete_forever_outlined, color: Colors.red),
+        title: const Text('Delete listing permanently?'),
+        content: const Text(
+          'This listing will be removed from Marketplace and your listings. '
+          'It cannot be restored. Existing orders, contact-unlock records, '
+          'payments, stock and reviews will be retained for history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete permanently'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isDeleting = true);
+
+    try {
+      await ref.read(marketplaceProvider.notifier).deleteListing(_original.id);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not delete listing: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final listing = widget.listing;
-    final saving = _isSaving || _isChangingStatus;
+    final saving = _isSaving || _isChangingStatus || _isDeleting;
 
     return Form(
       key: _formKey,
@@ -634,6 +684,33 @@ class _ListingEditFormState extends ConsumerState<_ListingEditForm> {
           ),
           const SizedBox(height: 24),
 
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              key: const Key('listing_delete_button'),
+              onPressed: saving ? null : _confirmAndDelete,
+              icon: _isDeleting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.delete_outline, size: 18),
+              label: Text(
+                _isDeleting ? 'Deleting listing...' : 'Delete listing',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.red.shade700,
+                side: BorderSide(color: Colors.red.shade300),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             height: 48,
