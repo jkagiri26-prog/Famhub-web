@@ -81,7 +81,6 @@ class _ProductDetailContent extends ConsumerWidget {
     final canEdit =
         ref.watch(isAuthenticatedProvider) &&
         activeEntityId == listing.entityId &&
-        listing.status != ListingStatus.archived &&
         listing.status != ListingStatus.deleted;
 
     return ResponsiveWrapper(
