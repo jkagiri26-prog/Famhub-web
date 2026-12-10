@@ -113,150 +113,176 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     return ModuleAccentScope(
       accent: ModuleAccents.marketplace,
       child: ResponsiveWrapper(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 12),
-
-            ModuleHeaderWidget(
-              title: 'Marketplace',
-              subtitle: 'Buy & Sell — Inputs, Livestock, Produce',
-              trailingIcon: Icons.add_circle_outline,
-              onTrailingTap: () => openMarketplaceListingCreation(
-                context,
-                sellerEntityId: ref.read(contextProvider).entityId,
-              ),
-            ),
-
-            if (ref.watch(isAuthenticatedProvider)) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => context.push(AppRoutes.marketplaceOrders),
-                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                  label: const Text('My Orders'),
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 12),
-
-            // ── Market Prices entry (gated by marketplace.market_prices) ──
-            _MarketPricesEntry(),
-
-            const SizedBox(height: 12),
-
-            // Search bar
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search listings...',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: Theme.of(context).colorScheme.surfaceVariant,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              onChanged: (value) {
-                setState(() => _searchQuery = value);
-              },
-            ),
-
-            const SizedBox(height: 12),
-
-            MarketplaceFilterTabsWidget(
-              activeTab: _activeTab,
-              onChanged: (value) {
-                setState(() => _activeTab = value);
-              },
-            ),
-            const SizedBox(height: 12),
-
-            Expanded(
-              child: listingsAsync.when(
-                loading: () =>
-                    const LoadingStateWidget(message: 'Loading listings...'),
-                error: (e, _) => ErrorStateWidget(
-                  title: 'Failed to Load',
-                  message: 'Could not load marketplace listings.',
-                  retryLabel: 'Retry',
-                  onRetry: () => ref.invalidate(marketplaceProvider),
-                  detailedError: e.toString(),
-                ),
-                data: (listings) {
-                  final filtered = _filterListings(
-                    listings,
-                    _activeTab,
-                    _searchQuery,
-                  );
-
-                  if (filtered.isEmpty) {
-                    return EmptyStateWidget(
-                      icon: _searchQuery.isNotEmpty
-                          ? Icons.search_off
-                          : Icons.store_outlined,
-                      title: _searchQuery.isNotEmpty
-                          ? 'No Results'
-                          : 'No Listings Yet',
-                      subtitle: _searchQuery.isNotEmpty
-                          ? 'Try a different search term or clear filters.'
-                          : 'Create your first listing to start selling.',
-                      actionLabel: _searchQuery.isNotEmpty
-                          ? 'Clear Search'
-                          : null,
-                      onAction: _searchQuery.isNotEmpty
-                          ? () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            }
-                          : null,
-                    );
-                  }
-
-                  return ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 24),
-                    children: [
-                      _buildShelf(
-                        context,
-                        'Promoted',
-                        filtered.where((l) => l.isPromoted).toList(),
-                        promoted: true,
-                      ),
-                      for (final category in const [
-                        'Livestock',
-                        'Equipment',
-                        'Crops',
-                        'Inputs',
-                        'Other',
-                      ])
-                        _buildShelf(
-                          context,
-                          category,
-                          filtered
-                              .where(
-                                (listing) =>
-                                    _listingCategory(listing) == category,
-                              )
-                              .toList(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // The Marketplace controls scroll away together, giving listings
+            // the screen space as soon as the farmer starts scrolling.
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ModuleHeaderWidget(
+                    title: 'Marketplace',
+                    subtitle: 'Buy & Sell — Inputs, Livestock, Produce',
+                    trailingIcon: Icons.add_circle_outline,
+                    onTrailingTap: () => openMarketplaceListingCreation(
+                      context,
+                      sellerEntityId: ref.read(contextProvider).entityId,
+                    ),
+                  ),
+                  if (ref.watch(isAuthenticatedProvider))
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        _MarketPricesEntry(),
+                        const SizedBox(width: 4),
+                        TextButton.icon(
+                          onPressed: () =>
+                              context.push(AppRoutes.marketplaceOrders),
+                          icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                          label: const Text('My Orders'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
                         ),
-                    ],
-                  );
-                },
+                      ],
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _MarketPricesEntry(),
+                    ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search listings...',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Theme.of(context).colorScheme.surfaceVariant,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 10),
+                      isDense: true,
+                    ),
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  MarketplaceFilterTabsWidget(
+                    activeTab: _activeTab,
+                    onChanged: (value) {
+                      setState(() => _activeTab = value);
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                ],
               ),
+            ),
+            ...listingsAsync.when(
+              loading: () => [
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: LoadingStateWidget(
+                    message: 'Loading listings...',
+                  ),
+                ),
+              ],
+              error: (e, _) => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: ErrorStateWidget(
+                    title: 'Failed to Load',
+                    message: 'Could not load marketplace listings.',
+                    retryLabel: 'Retry',
+                    onRetry: () => ref.invalidate(marketplaceProvider),
+                    detailedError: e.toString(),
+                  ),
+                ),
+              ],
+              data: (listings) {
+                final filtered = _filterListings(
+                  listings,
+                  _activeTab,
+                  _searchQuery,
+                );
+
+                if (filtered.isEmpty) {
+                  return [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyStateWidget(
+                        icon: _searchQuery.isNotEmpty
+                            ? Icons.search_off
+                            : Icons.store_outlined,
+                        title: _searchQuery.isNotEmpty
+                            ? 'No Results'
+                            : 'No Listings Yet',
+                        subtitle: _searchQuery.isNotEmpty
+                            ? 'Try a different search term or clear filters.'
+                            : 'Create your first listing to start selling.',
+                        actionLabel:
+                            _searchQuery.isNotEmpty ? 'Clear Search' : null,
+                        onAction: _searchQuery.isNotEmpty
+                            ? () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              }
+                            : null,
+                      ),
+                    ),
+                  ];
+                }
+
+                return [
+                  SliverToBoxAdapter(
+                    child: _buildShelf(
+                      context,
+                      'Promoted',
+                      filtered.where((l) => l.isPromoted).toList(),
+                      promoted: true,
+                    ),
+                  ),
+                  for (final category in const [
+                    'Livestock',
+                    'Equipment',
+                    'Crops',
+                    'Inputs',
+                    'Other',
+                  ])
+                    SliverToBoxAdapter(
+                      child: _buildShelf(
+                        context,
+                        category,
+                        filtered
+                            .where(
+                              (listing) =>
+                                  _listingCategory(listing) == category,
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 20),
+                  ),
+                ];
+              },
             ),
           ],
         ),
@@ -697,8 +723,8 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
 /// MARKET PRICES ENTRY (gate + navigation)
 /// ============================================================
 ///
-/// A compact entry point into Market Prices, rendered only when the
-/// `marketplace.market_prices` feature flag is enabled.
+/// A compact text-link entry point into Market Prices, rendered only
+/// when the `marketplace.market_prices` feature flag is enabled.
 /// ============================================================
 class _MarketPricesEntry extends ConsumerWidget {
   @override
@@ -708,58 +734,17 @@ class _MarketPricesEntry extends ConsumerWidget {
     return featureAsync.maybeWhen(
       data: (enabled) {
         if (!enabled) return const SizedBox.shrink();
-        final theme = Theme.of(context);
-        return Material(
-          color: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MarketPricesPage()),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.insights_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Market Prices',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Verified market intelligence by county, ward and market',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
+        return TextButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MarketPricesPage()),
+            );
+          },
+          icon: const Icon(Icons.insights_outlined, size: 17),
+          label: const Text('Market prices'),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
           ),
         );
       },
