@@ -415,6 +415,11 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
   }
 
   @override
+  Future<void> deleteListing(String id) async {
+    await dataSource.deleteListing(id);
+  }
+
+  @override
   Future<Listing> publishListing(String id) async {
     final data = await dataSource.publishListing(id);
     return ListingMapper.fromJson(data);
