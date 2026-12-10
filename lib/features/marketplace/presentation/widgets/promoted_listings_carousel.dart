@@ -132,7 +132,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 270,
+          height: 254,
           child: Listener(
             onPointerDown: _onPointerDown,
             onPointerUp: _onPointerUp,
@@ -148,7 +148,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
-                      vertical: 8,
+                      vertical: 4,
                     ),
                     child: ListingTile(listing: widget.listings[index]),
                   ),
