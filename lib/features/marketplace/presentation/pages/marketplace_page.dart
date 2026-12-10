@@ -113,7 +113,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     return ModuleAccentScope(
       accent: ModuleAccents.marketplace,
       child: ResponsiveWrapper(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
@@ -123,13 +123,54 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ModuleHeaderWidget(
-                    title: 'Marketplace',
-                    subtitle: 'Buy & Sell — Inputs, Livestock, Produce',
-                    trailingIcon: Icons.add_circle_outline,
-                    onTrailingTap: () => openMarketplaceListingCreation(
-                      context,
-                      sellerEntityId: ref.read(contextProvider).entityId,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Marketplace',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Buy & Sell — Inputs, Livestock, Produce',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.1,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 38,
+                            height: 38,
+                          ),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => openMarketplaceListingCreation(
+                            context,
+                            sellerEntityId: ref.read(contextProvider).entityId,
+                          ),
+                          icon: Icon(
+                            Icons.add_circle_outline,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 25,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (ref.watch(isAuthenticatedProvider))
@@ -137,7 +178,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         _MarketPricesEntry(),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 2),
                         TextButton.icon(
                           onPressed: () =>
                               context.push(AppRoutes.marketplaceOrders),
@@ -145,7 +186,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                           label: const Text('My Orders'),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
                           ),
                         ),
                       ],
@@ -155,7 +196,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       alignment: Alignment.centerRight,
                       child: _MarketPricesEntry(),
                     ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
@@ -184,14 +225,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       setState(() => _searchQuery = value);
                     },
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   MarketplaceFilterTabsWidget(
                     activeTab: _activeTab,
                     onChanged: (value) {
                       setState(() => _activeTab = value);
                     },
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 1),
                 ],
               ),
             ),
@@ -630,7 +671,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
 
     if (promoted) {
       return Padding(
-        padding: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.only(top: 7),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
