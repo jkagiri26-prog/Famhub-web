@@ -82,9 +82,9 @@ class _FakeDiscussionRepository implements DiscussionRepository {
   }
 
   @override
-  @override
   Future<void> deleteDiscussion(String discussionId) async {}
 
+  @override
   Future<Discussion?> fetchDiscussionById(String discussionId) async {
     fetchDetailsCalls += 1;
     return discussion;
