@@ -63,5 +63,6 @@ BEGIN
 END;
 $function$;
 
+GRANT USAGE ON SCHEMA agri_connect TO authenticated;
 REVOKE ALL ON FUNCTION agri_connect.delete_discussion(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION agri_connect.delete_discussion(uuid) TO authenticated;
