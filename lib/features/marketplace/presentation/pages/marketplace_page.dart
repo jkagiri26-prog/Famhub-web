@@ -15,6 +15,7 @@ import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 
 import '../widgets/marketplace_filter_tabs_widget.dart';
 import '../widgets/listing_tile.dart';
+import '../widgets/promoted_listings_carousel.dart';
 import '../../application/providers/marketplace_provider.dart';
 import '../../application/providers/market_prices_provider.dart';
 import '../../domain/entities/listing.dart';
@@ -600,6 +601,35 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     bool promoted = false,
   }) {
     if (listings.isEmpty) return const SizedBox.shrink();
+
+    if (promoted) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() => _activeTab = 'ALL'),
+                  child: const Text('See all ›'),
+                ),
+              ],
+            ),
+            PromotedListingsCarousel(listings: listings),
+          ],
+        ),
+      );
+    }
+
     final rows = <Widget>[];
     // Card width mirrors the responsive shelf sizing below. The shelf height
     // is derived from the card's image area + compact details block so the
