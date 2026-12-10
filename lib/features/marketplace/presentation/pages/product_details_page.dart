@@ -81,7 +81,8 @@ class _ProductDetailContent extends ConsumerWidget {
     final canEdit =
         ref.watch(isAuthenticatedProvider) &&
         activeEntityId == listing.entityId &&
-        listing.status != ListingStatus.archived;
+        listing.status != ListingStatus.archived &&
+        listing.status != ListingStatus.deleted;
 
     return ResponsiveWrapper(
       child: SingleChildScrollView(
@@ -100,11 +101,17 @@ class _ProductDetailContent extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ListingEditPage(listingId: listing.id),
-                      ),
-                    );
+                    Navigator.of(context)
+                        .push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => ListingEditPage(listingId: listing.id),
+                          ),
+                        )
+                        .then((deleted) {
+                          if (deleted == true) {
+                            ref.invalidate(listingDetailsProvider(listing.id));
+                          }
+                        });
                   },
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: const Text('Edit Listing'),
@@ -218,6 +225,7 @@ String _statusLabel(ListingStatus status) {
     ListingStatus.soldOut => 'Sold out',
     ListingStatus.archived => 'Archived',
     ListingStatus.inactive => 'Inactive',
+    ListingStatus.deleted => 'Deleted',
   };
 }
 
