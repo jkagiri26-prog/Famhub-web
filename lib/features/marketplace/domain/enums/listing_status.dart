@@ -13,7 +13,8 @@ enum ListingStatus {
   paused,
   soldOut,
   archived,
-  inactive;
+  inactive,
+  deleted;
 
   String get value {
     switch (this) {
@@ -29,6 +30,8 @@ enum ListingStatus {
         return 'archived';
       case ListingStatus.inactive:
         return 'inactive';
+      case ListingStatus.deleted:
+        return 'deleted';
     }
   }
 
@@ -46,6 +49,8 @@ enum ListingStatus {
         return ListingStatus.archived;
       case 'inactive':
         return ListingStatus.inactive;
+      case 'deleted':
+        return ListingStatus.deleted;
       default:
         return ListingStatus.draft;
     }
