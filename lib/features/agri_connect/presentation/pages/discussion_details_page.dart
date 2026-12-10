@@ -256,11 +256,58 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
     }
   }
 
+  Future<void> _deleteDiscussion(Discussion discussion) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete discussion?'),
+        content: const Text(
+          'This removes the discussion from Agri Connect feeds. Its replies '
+          'and history are retained and the action cannot be undone here.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(discussionControllerProvider.notifier)
+          .deleteDiscussion(discussion.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Discussion deleted.')),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete discussion: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final discussionAsync = ref.watch(
       discussionDetailsProvider(widget.discussionId),
     );
+    final currentProfileId = ref.watch(agriConnectProfileIdProvider);
+    final currentDiscussion = discussionAsync.value;
+    final isDiscussionAuthor = currentDiscussion != null &&
+        currentProfileId != null &&
+        currentDiscussion.createdBy == currentProfileId;
 
     return Scaffold(
       appBar: AppBar(
@@ -277,6 +324,12 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
               targetId: widget.discussionId,
             ),
           ),
+          if (isDiscussionAuthor)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: 'Delete discussion',
+              onPressed: () => _deleteDiscussion(currentDiscussion),
+            ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit',
