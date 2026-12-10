@@ -1,6 +1,10 @@
 -- Agri Connect: author-controlled discussion soft deletion.
 -- Preserve posts, reactions, views, media references and moderation history.
 -- A deleted thread is hidden from active feeds by the existing is_active filter.
+--
+-- current_profile_id() resolves identity only. This RPC independently enforces
+-- the project's established active-account criteria used by Marketplace and
+-- Finance: is_active, account_status, and deleted_at.
 
 CREATE OR REPLACE FUNCTION agri_connect.delete_discussion(
   p_discussion_id uuid
@@ -22,7 +26,15 @@ BEGIN
 
   v_profile_id := agri_connect.current_profile_id();
 
-  IF v_profile_id IS NULL THEN
+  IF v_profile_id IS NULL OR NOT EXISTS (
+    SELECT 1
+      FROM users.profiles AS p
+     WHERE p.id = v_profile_id
+       AND p.auth_user_id = auth.uid()
+       AND p.is_active IS TRUE
+       AND p.account_status = 'active'
+       AND p.deleted_at IS NULL
+  ) THEN
     RAISE EXCEPTION 'An active profile is required'
       USING ERRCODE = '42501';
   END IF;
