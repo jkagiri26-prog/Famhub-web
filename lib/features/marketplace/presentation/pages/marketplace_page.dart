@@ -687,6 +687,12 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                 const Spacer(),
                 TextButton(
                   onPressed: () => setState(() => _activeTab = 'ALL'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 28),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
                   child: const Text('See all ›'),
                 ),
               ],
@@ -731,7 +737,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       );
     }
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -749,6 +755,12 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                 onPressed: () => setState(() {
                   _activeTab = promoted ? 'ALL' : title.toUpperCase();
                 }),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 28),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
                 child: const Text('See all ›'),
               ),
             ],
