@@ -323,6 +323,11 @@ class _FakeMarketplaceRepository implements MarketplaceRepository {
   }
 
   @override
+  Future<void> deleteListing(String id) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<Listing> publishListing(String id) {
     throw UnimplementedError();
   }
