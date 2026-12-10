@@ -246,6 +246,11 @@ class DemoMarketplaceRepository implements MarketplaceRepository {
   }
 
   @override
+  Future<void> deleteListing(String id) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+  }
+
+  @override
   Future<Listing> publishListing(String id) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final existing = await fetchListingById(id);
