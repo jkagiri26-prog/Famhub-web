@@ -966,6 +966,8 @@ class MarketplaceRemoteDataSource {
           .from('listings')
           .select(_listingSelectQuery);
 
+      // Deleted listings are never returned, including explicit seller status filters.
+      query = query.neq('status', 'deleted');
       if (statusFilter != null && statusFilter.isNotEmpty) {
         final statusValues = statusFilter;
         query = query.or('status.in.($statusValues)');
@@ -998,6 +1000,7 @@ class MarketplaceRemoteDataSource {
           .from('listings')
           .select(_listingSelectQuery)
           .eq('id', id)
+          .neq('status', 'deleted')
           .maybeSingle();
       return response;
     } on PostgrestException catch (e) {
@@ -1140,6 +1143,20 @@ class MarketplaceRemoteDataSource {
       throw Exception('Failed to update listing: ${e.message}');
     } catch (e) {
       throw Exception('Failed to update listing: $e');
+    }
+  }
+
+  /// Permanently remove a listing from Marketplace via the canonical RPC.
+  /// Historical orders, unlocks, stock and reputation records are preserved.
+  Future<void> deleteListing(String id) async {
+    try {
+      await _client
+          .schema('marketplace')
+          .rpc('delete_listing', params: {'p_listing_id': id});
+    } on PostgrestException catch (e) {
+      throw Exception('Failed to delete listing: ${e.message}');
+    } catch (e) {
+      throw Exception('Failed to delete listing: $e');
     }
   }
 
