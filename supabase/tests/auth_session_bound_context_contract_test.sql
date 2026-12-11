@@ -63,6 +63,14 @@ BEGIN
     END IF;
   END LOOP;
 
+  v_definition := pg_get_functiondef(
+    'agri_tech_lab.evaluate_authorization(agri_tech_lab.authorization_request)'::regprocedure
+  );
+  IF position('ecs.session_id=core.current_auth_session_id()' IN lower(v_definition)) = 0
+     OR position('if not found then v_reason := ''auth_session_invalid''' IN lower(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'Agritech evaluator must bind context to the current Auth session and fail closed if its session lock is absent';
+  END IF;
+
   SELECT qual INTO v_policy
   FROM pg_policies
   WHERE schemaname = 'core'
