@@ -25,6 +25,17 @@ BEGIN
     RAISE EXCEPTION 'private current_auth_session_id helper must not have client EXECUTE grants';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    JOIN pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'users'
+      AND p.proname = 'get_current_workspace_context'
+      AND p.proconfig @> ARRAY['search_path=pg_catalog']
+  ) THEN
+    RAISE EXCEPTION 'current workspace context RPC must use the restricted pg_catalog-only search_path';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', 'users.get_current_workspace_context()', 'EXECUTE')
      OR has_function_privilege('anon', 'users.get_current_workspace_context()', 'EXECUTE')
      OR has_function_privilege('service_role', 'users.get_current_workspace_context()', 'EXECUTE') THEN
