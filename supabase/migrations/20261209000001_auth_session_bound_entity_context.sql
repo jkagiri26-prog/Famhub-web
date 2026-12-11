@@ -264,7 +264,7 @@ RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, users, core
+SET search_path = pg_catalog
 AS $function$
   SELECT jsonb_build_object(
     'userId', auth.uid(),
