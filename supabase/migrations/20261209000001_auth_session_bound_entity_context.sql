@@ -237,7 +237,8 @@ BEGIN
   v_definition := pg_get_functiondef(v_signature);
 
   v_old := E'IF v_auth_user_id IS NULL THEN v_reason := ''UNAUTHENTICATED''; EXIT evaluation; END IF;';
-  v_new := v_old || E'\n    IF core.current_auth_session_id() IS NULL THEN v_reason := ''AUTH_SESSION_INVALID''; EXIT evaluation; END IF;\n    PERFORM 1 FROM auth.sessions AS s WHERE s.id = core.current_auth_session_id() AND s.user_id = v_auth_user_id FOR SHARE;';
+  v_new := v_old || E'\n    IF core.current_auth_session_id() IS NULL THEN v_reason := ''AUTH_SESSION_INVALID''; EXIT evaluation; END IF;\n    PERFORM 1 FROM auth.sessions AS s WHERE s.id = core.current_auth_session_id() AND s.user_id = v_auth_user_id FOR SHARE;
+    IF NOT FOUND THEN v_reason := 'AUTH_SESSION_INVALID'; EXIT evaluation; END IF;';
   v_count := (length(v_definition) - length(replace(v_definition, v_old, ''))) / length(v_old);
   IF v_count <> 1 THEN RAISE EXCEPTION 'Unexpected Agritech evaluator authentication guard; migration aborted'; END IF;
   v_definition := replace(v_definition, v_old, v_new);
