@@ -190,3 +190,39 @@ The following remain unverified:
 - Revocation and retention behavior under concurrent/race conditions.
 - Flutter/client compatibility after A2.7S/A2.7T.
 - Whether all live object ACLs and RLS states are source-reproducible.
+
+## A2.7T isolated validation follow-up — 12 December 2026
+
+### Static compatibility verification
+
+- Read-only production catalog queries confirmed the live definitions of all seven A2.7T guarded functions.
+- Every guarded source replacement anchor occurred exactly once:
+  - `core.set_active_entity(uuid)` — 4 anchors
+  - `users.activate_workspace_context(uuid,uuid,uuid,uuid)` — 4 anchors
+  - `users.complete_workspace_selection(uuid,uuid,uuid,uuid)` — 2 anchors
+  - `core.get_active_entity()` — 1 anchor
+  - `core.get_effective_context()` — 1 anchor
+  - `core.has_permission(text)` — 1 anchor
+  - `agri_tech_lab.evaluate_authorization(agri_tech_lab.authorization_request)` — 3 anchors
+- The live `entity_context_sessions` catalog showed no `session_id` column and no A2.7T resolver/RPC, consistent with migration pending state.
+- The live one-active-context-per-profile index and `auth.sessions.not_after` prerequisite were already documented and matched the migration preflight assumptions.
+
+### Isolated runtime blockers
+
+- Docker and Podman are unavailable.
+- A standalone PostgreSQL cluster could not be started because the available PostgreSQL binaries could not resolve the temporary system UID in this environment.
+- The staging Supabase project could not be queried safely through the current network/login configuration.
+- No production migration or staging migration was executed.
+
+### Repository-side test correction
+
+The A2.7T SQL contract test was tightened to verify:
+
+- No PUBLIC, anon, authenticated or service-role EXECUTE access for the private session resolver.
+- `core.current_auth_session_id()` is owned by `postgres` and uses `search_path=pg_catalog`.
+- `users.get_current_workspace_context()` is bound to `ecs.session_id = core.current_auth_session_id()` and active status.
+- No PUBLIC EXECUTE access for the RLS session validator.
+
+### Runtime status
+
+Not runtime-verified. Auth-session validation, stale-session behavior, lock-order concurrency, context switching, and fail-closed evaluator behavior remain to be tested in an actually started isolated PostgreSQL/Supabase database with realistic fixture data.

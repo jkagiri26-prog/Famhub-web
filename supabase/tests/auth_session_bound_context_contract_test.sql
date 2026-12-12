@@ -38,6 +38,34 @@ BEGIN
     RAISE EXCEPTION 'Auth session history must not be coupled to auth.sessions by a foreign key';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    JOIN pg_namespace AS n ON n.oid = p.pronamespace
+    CROSS JOIN LATERAL aclexplode(
+      COALESCE(p.proacl, acldefault('f', p.proowner))
+    ) AS acl
+    WHERE n.nspname = 'core'
+      AND p.proname = 'current_auth_session_id'
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'private current_auth_session_id helper must not have PUBLIC EXECUTE';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    JOIN pg_namespace AS n ON n.oid = p.pronamespace
+    JOIN pg_roles AS r ON r.oid = p.proowner
+    WHERE n.nspname = 'core'
+      AND p.proname = 'current_auth_session_id'
+      AND r.rolname = 'postgres'
+      AND p.proconfig @> ARRAY['search_path=pg_catalog']
+  ) THEN
+    RAISE EXCEPTION 'private current_auth_session_id helper must be owned by postgres and use pg_catalog';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', 'core.current_auth_session_id()', 'EXECUTE')
      AND NOT has_function_privilege('anon', 'core.current_auth_session_id()', 'EXECUTE')
      AND NOT has_function_privilege('service_role', 'core.current_auth_session_id()', 'EXECUTE') THEN
@@ -62,6 +90,27 @@ BEGIN
      OR has_function_privilege('service_role', 'users.get_current_workspace_context()', 'EXECUTE') THEN
     RAISE EXCEPTION 'current workspace context RPC must be executable only by authenticated';
   END IF;
+
+     v_definition := pg_get_functiondef('users.get_current_workspace_context()'::regprocedure);
+     IF position('ecs.session_id = core.current_auth_session_id()' IN lower(v_definition)) = 0
+        OR position('ecs.session_status = ''active''' IN lower(v_definition)) = 0 THEN
+       RAISE EXCEPTION 'current workspace context RPC must be bound to the active Auth session';
+     END IF;
+
+     IF EXISTS (
+       SELECT 1
+       FROM pg_proc AS p
+       JOIN pg_namespace AS n ON n.oid = p.pronamespace
+       CROSS JOIN LATERAL aclexplode(
+         COALESCE(p.proacl, acldefault('f', p.proowner))
+       ) AS acl
+       WHERE n.nspname = 'core'
+         AND p.proname = 'is_current_auth_session'
+         AND acl.grantee = 0
+         AND acl.privilege_type = 'EXECUTE'
+     ) THEN
+       RAISE EXCEPTION 'RLS session validator must not have PUBLIC EXECUTE';
+     END IF;
 
   IF NOT has_function_privilege('authenticated', 'core.is_current_auth_session(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'core.is_current_auth_session(uuid)', 'EXECUTE')
