@@ -106,6 +106,7 @@ class TabletShellLayout extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
       floatingActionButton: config.floatingActions.enabled
           ? ShellFloatingActions(config: config.floatingActions)
