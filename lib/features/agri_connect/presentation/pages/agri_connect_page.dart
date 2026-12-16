@@ -111,36 +111,69 @@ class _AgriConnectPageState extends ConsumerState<AgriConnectPage>
     return ModuleAccentScope(
       accent: ModuleAccents.connect,
       child: ResponsiveWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 12),
-          ModuleHeaderWidget(
-            title: 'AgriConnect',
-            subtitle: _subtitle,
-            trailingIcon: _activeTab == 3
-                ? Icons.add_comment_outlined
-                : Icons.add_circle_outline,
-            onTrailingTap: _onTrailingTap,
-          ),
-          const SizedBox(height: 14),
-          AgriConnectTabSelectorWidget(
-            tabs: _tabLabels,
-            activeTab: _activeTab,
-            onTabSelected: _selectTab,
-          ),
-          const SizedBox(height: 14),
-          Expanded(
-            child: IndexedStack(
-              index: _activeTab,
-              children: [
-                for (var i = 0; i < _tabLabels.length; i++) _tabContent(i),
-              ],
+        child: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 14),
+                child: ModuleHeaderWidget(
+                  title: 'AgriConnect',
+                  subtitle: _subtitle,
+                  trailingIcon: _activeTab == 3
+                      ? Icons.add_comment_outlined
+                      : Icons.add_circle_outline,
+                  onTrailingTap: _onTrailingTap,
+                ),
+              ),
             ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _ConnectTabHeaderDelegate(
+                child: Material(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AgriConnectTabSelectorWidget(
+                      tabs: _tabLabels,
+                      activeTab: _activeTab,
+                      onTabSelected: _selectTab,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          body: IndexedStack(
+            index: _activeTab,
+            children: [
+              for (var i = 0; i < _tabLabels.length; i++) _tabContent(i),
+            ],
           ),
-        ],
-      ),
+        ),
       ),
     );
   }
+}
+
+class _ConnectTabHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _ConnectTabHeaderDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 50;
+
+  @override
+  double get maxExtent => 50;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(covariant _ConnectTabHeaderDelegate oldDelegate) =>
+      oldDelegate.child != child;
 }
