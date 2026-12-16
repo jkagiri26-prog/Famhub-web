@@ -52,4 +52,6 @@ The repository's `.github/workflows/analyze.yml` runs on pushes to `main` or man
 
 ## Production status
 
-Nothing has been merged into `main`. No production deployment or database operation was performed.
+The Farm Management sticky-tabs change was merged through PR #3 on 2026-12-16. The AgriConnect, Trader and Administration sticky-tab implementations were also verified on `main` on 2026-12-16. PR #4 itself was closed without merging; the three page implementations are present in the current `main` branch.
+
+The separate maintenance-banner and Farm Management spacing changes were merged through PR #6 (merge commit `1ea58a7ecc3cca82bc5caa9c5513cd746e6954fc`). Flutter analysis, automated tests and real-device scroll checks remain outstanding. No database changes were made.
