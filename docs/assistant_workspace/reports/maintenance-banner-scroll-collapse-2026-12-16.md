@@ -53,4 +53,8 @@ The banner listener relies on vertical scroll notifications from descendant scro
 
 ## Production status
 
-The changes in this report have not been merged into `main`. No database or backend changes were made.
+Merged into `main` through PR #6 on 2026-12-16.
+- Merge commit: `1ea58a7ecc3cca82bc5caa9c5513cd746e6954fc`
+- GitHub confirmed the PR as merged and the updated maintenance-banner and Farm Management files were verified on `main`.
+- No database or backend changes were made.
+- Flutter analysis, automated tests and device/browser scroll checks remain outstanding.
