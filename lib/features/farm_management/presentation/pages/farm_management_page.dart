@@ -110,11 +110,14 @@ class _FarmTabBarHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   final Widget child;
 
+  // Icon + label Tab widgets need the full Material TabBar height.
+  // Keeping this at 49px lets the tab contents paint outside the sliver,
+  // exposing the scrolling page beneath the pinned header.
   @override
-  double get minExtent => 49;
+  double get minExtent => 73;
 
   @override
-  double get maxExtent => 49;
+  double get maxExtent => 73;
 
   @override
   Widget build(

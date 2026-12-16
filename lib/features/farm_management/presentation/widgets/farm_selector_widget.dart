@@ -119,11 +119,26 @@ class FarmSelectorWidget extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // Farm list (if more than one farm)
+                // Farm list (if more than one farm). Keep the selector
+                // compact: show up to three options at once and let the
+                // remaining farms scroll inside this bounded area.
                 if (selectorState.farms.length > 1) ...[
                   const SizedBox(height: 8),
-                  ...selectorState.farms
-                      .map((farm) => _farmOption(farm, ref, selectedEntityId)),
+                  SizedBox(
+                    height: selectorState.farms.length > 3 ? 126 : null,
+                    child: ListView.builder(
+                      shrinkWrap: selectorState.farms.length <= 3,
+                      physics: selectorState.farms.length > 3
+                          ? const BouncingScrollPhysics()
+                          : const NeverScrollableScrollPhysics(),
+                      itemCount: selectorState.farms.length,
+                      itemBuilder: (context, index) => _farmOption(
+                        selectorState.farms[index],
+                        ref,
+                        selectedEntityId,
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
