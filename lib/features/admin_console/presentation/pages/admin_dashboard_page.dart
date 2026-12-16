@@ -446,10 +446,10 @@ class _AdminTabHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
 
   @override
-  double get minExtent => 50;
+  double get minExtent => 36;
 
   @override
-  double get maxExtent => 50;
+  double get maxExtent => 36;
 
   @override
   Widget build(
