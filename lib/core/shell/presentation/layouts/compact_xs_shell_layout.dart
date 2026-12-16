@@ -69,6 +69,7 @@ class CompactXsShellLayout extends StatelessWidget {
             Expanded(child: child),
           ],
         ),
+        ),
       ),
       bottomNavigationBar: config.navigation.visible
           ? const _CompactBottomNav()
