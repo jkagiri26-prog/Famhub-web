@@ -1551,6 +1551,13 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
   /// Also shows the one-time success dialog after farm creation.
   /// ============================================================
   Widget _buildDashboard(BuildContext context) {
+    // Guest visitors use the local demo repository and must not wait for
+    // authenticated runtime descriptor loading. Render the registered
+    // widgets directly so the public demo dashboard is immediately usable.
+    if (!ref.watch(isAuthenticatedProvider)) {
+      return _buildDashboardFromRegistry(context);
+    }
+
     // Show success dialog if farm was just created (one-time)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showSuccessDialogIfNeeded(context);
