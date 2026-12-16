@@ -117,8 +117,8 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // The Marketplace controls scroll away together, giving listings
-            // the screen space as soon as the farmer starts scrolling.
+            // The page title and account actions scroll away; search and
+            // category tabs remain pinned for quick filtering while browsing.
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,44 +196,57 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       alignment: Alignment.centerRight,
                       child: _MarketPricesEntry(),
                     ),
-                  const SizedBox(height: 4),
-                  TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search listings...',
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, size: 18),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surfaceVariant,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 10),
-                      isDense: true,
-                    ),
-                    onChanged: (value) {
-                      setState(() => _searchQuery = value);
-                    },
-                  ),
-                  const SizedBox(height: 5),
-                  MarketplaceFilterTabsWidget(
-                    activeTab: _activeTab,
-                    onChanged: (value) {
-                      setState(() => _activeTab = value);
-                    },
-                  ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 3),
                 ],
+              ),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _MarketplaceStickyControlsDelegate(
+                child: Container(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  padding: const EdgeInsets.only(top: 4, bottom: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search listings...',
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: Theme.of(context).colorScheme.surfaceVariant,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                          isDense: true,
+                        ),
+                        onChanged: (value) {
+                          setState(() => _searchQuery = value);
+                        },
+                      ),
+                      const SizedBox(height: 5),
+                      MarketplaceFilterTabsWidget(
+                        activeTab: _activeTab,
+                        onChanged: (value) {
+                          setState(() => _activeTab = value);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             ...listingsAsync.when(
@@ -770,6 +783,30 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       ),
     );
   }
+}
+
+class _MarketplaceStickyControlsDelegate
+    extends SliverPersistentHeaderDelegate {
+  const _MarketplaceStickyControlsDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 95;
+
+  @override
+  double get maxExtent => 95;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(_MarketplaceStickyControlsDelegate oldDelegate) =>
+      oldDelegate.child != child;
 }
 
 /// ============================================================
