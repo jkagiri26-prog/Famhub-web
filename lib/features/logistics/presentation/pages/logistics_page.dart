@@ -9,7 +9,6 @@ import 'package:famhub_app/shared/widgets/cards/kpi_card.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 import 'package:famhub_app/shared/widgets/states/loading_state_widget.dart';
-import 'package:famhub_app/shared/widgets/states/permission_denied_widget.dart';
 
 import '../../application/providers/logistics_dashboard_provider.dart';
 import '../widgets/logistics_actions_section_widget.dart';
@@ -30,7 +29,7 @@ import 'logistics_tracking_page.dart';
 /// - ResponsiveWrapper enforced
 /// - Entity context comes from the existing Vunio context mechanism
 /// - Backend RLS stays authoritative — no client-side ownership id
-/// - Loading / empty / error / permission states are always rendered
+/// - Guest visitors receive a read-only sample preview; authenticated users see live, permission-gated data
 ///
 /// GPS is NOT collected here. The Tracking section only surfaces
 /// backend tracking-session metadata and links into the tracking
