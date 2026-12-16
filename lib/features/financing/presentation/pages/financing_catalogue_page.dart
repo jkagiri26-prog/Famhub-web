@@ -8,8 +8,8 @@
 /// - No Scaffold / AppBar / Drawer / BottomNavigationBar (shell owns them)
 /// - ResponsiveWrapper enforced
 /// - Loading / empty / error / permission states are always rendered
-/// - Reads only `financing.public_financial_*` views — no permission needed
-///   beyond an authenticated session, and no private column is reachable
+/// - Authenticated users read only `financing.public_financial_*` views;
+///   guests receive a static preview and never query the catalogue
 /// - Provider drill-down uses GoRouter (`context.push`) so the URL and the
 ///   browser back/forward buttons stay in sync; the list state above it is
 ///   preserved for the round trip
