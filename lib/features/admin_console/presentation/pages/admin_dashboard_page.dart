@@ -95,16 +95,18 @@ class AdminDashboardPage extends ConsumerWidget {
                 ],
               );
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ModuleHeaderWidget(
-                    title: 'Administration',
-                    subtitle: 'Platform and organisation administration',
-                    trailingIcon: Icons.admin_panel_settings_outlined,
-                  ),
-                  const SizedBox(height: 8),
-                  if (isDesktop)
+              final pageHeader = const ModuleHeaderWidget(
+                title: 'Administration',
+                subtitle: 'Platform and organisation administration',
+                trailingIcon: Icons.admin_panel_settings_outlined,
+              );
+
+              if (isDesktop) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    pageHeader,
+                    const SizedBox(height: 8),
                     Expanded(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,13 +129,36 @@ class AdminDashboardPage extends ConsumerWidget {
                           Expanded(child: tabView),
                         ],
                       ),
-                    )
-                  else ...[
-                    const AdminSubTabBar(tabs: _topTabs),
-                    const Divider(height: 1),
-                    Expanded(child: tabView),
+                    ),
                   ],
+                );
+              }
+
+              return NestedScrollView(
+                headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: pageHeader,
+                    ),
+                  ),
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _AdminTabHeaderDelegate(
+                      child: Material(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AdminSubTabBar(tabs: _topTabs),
+                            Divider(height: 1),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
+                body: tabView,
               );
             },
           ),
@@ -412,4 +437,28 @@ class _CapabilitySection extends StatelessWidget {
       ],
     );
   }
+}
+
+
+class _AdminTabHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _AdminTabHeaderDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 36;
+
+  @override
+  double get maxExtent => 36;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(covariant _AdminTabHeaderDelegate oldDelegate) =>
+      oldDelegate.child != child;
 }
