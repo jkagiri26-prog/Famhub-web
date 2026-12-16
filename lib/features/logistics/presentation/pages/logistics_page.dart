@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/shared/layouts/adaptive_content_grid.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
+import 'package:famhub_app/shared/demo/guest_module_preview.dart';
 import 'package:famhub_app/shared/widgets/cards/kpi_card.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
@@ -72,11 +73,41 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
 
     if (entityContext.isGuest) {
       return const ResponsiveWrapper(
-        child: PermissionDeniedWidget(
-          title: 'Logistics locked',
-          message:
-              'Sign in to view shipments, transport and tracking for your '
-              'active entity.',
+        child: GuestModulePreview(
+          title: 'Logistics',
+          subtitle: 'Shipments · Transport · Tracking',
+          icon: Icons.local_shipping_outlined,
+          sections: [
+            GuestPreviewSection(
+              title: 'Shipment management',
+              icon: Icons.inventory_2_outlined,
+              items: [
+                'Organise produce collection and deliveries',
+                'Follow shipment progress and status updates',
+                'Keep dispatch information in one workspace',
+              ],
+            ),
+            GuestPreviewSection(
+              title: 'Transport coordination',
+              icon: Icons.local_shipping_outlined,
+              items: [
+                'Coordinate available transport providers',
+                'Connect assignments to shipments',
+                'Keep delivery teams informed',
+              ],
+            ),
+            GuestPreviewSection(
+              title: 'Location tracking',
+              icon: Icons.location_on_outlined,
+              items: [
+                'View tracking when an authorised driver shares it',
+                'Review recorded progress for assigned shipments',
+                'Location capture starts only through an explicit driver action',
+              ],
+            ),
+          ],
+          notice:
+              'This is a sample feature preview. Guest visitors cannot view real shipments, driver locations or tracking history.',
         ),
       );
     }
