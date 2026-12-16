@@ -366,7 +366,7 @@ class _BusinessHubPageState extends ConsumerState<BusinessHubPage>
                           primaryLabel: businessName,
                           businessProfileId: activeProfile?.id,
                         ),
-                        if (businessesAsync.value?.isNotEmpty ?? false) ...[
+                        if (businessesAsync.hasValue && (businessesAsync.value?.isNotEmpty ?? false)) ...[
                           const SizedBox(height: 8),
                           const _BusinessIdentityLine(),
                         ],
@@ -374,7 +374,7 @@ class _BusinessHubPageState extends ConsumerState<BusinessHubPage>
                     ),
                   ),
                 ),
-                if (businessesAsync.value?.isNotEmpty ?? false)
+                if (businessesAsync.hasValue && (businessesAsync.value?.isNotEmpty ?? false))
                   SliverPersistentHeader(
                     pinned: true,
                     delegate: _BusinessTabHeaderDelegate(
