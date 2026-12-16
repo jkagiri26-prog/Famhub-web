@@ -105,6 +105,29 @@ class _FarmTabDefinition {
   final IconData icon;
 }
 
+class _FarmTabBarHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _FarmTabBarHeaderDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 49;
+
+  @override
+  double get maxExtent => 49;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(_FarmTabBarHeaderDelegate oldDelegate) =>
+      oldDelegate.child != child;
+}
+
 /// ============================================================
 /// FARM MANAGEMENT PAGE (PRIMARY MODULE ENTRY POINT)
 /// ============================================================
@@ -1029,20 +1052,38 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
       ],
     );
 
-    final page = ShellPageContent(
-      title: 'Farm Management',
-      subtitle: hierarchy.hasEntity
-          ? null
-          : 'Manage your farms, fields, crops, and livestock',
-      scrollable: false,
-      headerExtra: EntitySelector(
-        primaryLabel:
-            hierarchy.hasEntity ? hierarchy.entity!.farmName : null,
-        farmId: hierarchy.entity?.id,
+    final farmTabBar = TabBar(
+      controller: _tabController,
+      isScrollable: true,
+      onTap: _onTabTapped,
+      tabs: List<Widget>.generate(
+        _tabDefs.length,
+        _buildFarmTab,
+        growable: false,
       ),
-      child: Expanded(
-        child: isDesktop
-            ? Row(
+      indicatorColor: Theme.of(context).colorScheme.primary,
+      labelColor: Theme.of(context).colorScheme.primary,
+      unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      labelStyle: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+
+    final page = isDesktop
+        ? ShellPageContent(
+            title: 'Farm Management',
+            subtitle: hierarchy.hasEntity
+                ? null
+                : 'Manage your farms, fields, crops, and livestock',
+            scrollable: false,
+            headerExtra: EntitySelector(
+              primaryLabel:
+                  hierarchy.hasEntity ? hierarchy.entity!.farmName : null,
+              farmId: hierarchy.entity?.id,
+            ),
+            child: Expanded(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   sectionNav,
@@ -1053,39 +1094,65 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
                   ),
                   Expanded(child: tabContent),
                 ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Tab Bar ──
-                  SizedBox(
-                    width: double.infinity,
-                    child: TabBar(
-                      controller: _tabController,
-                      isScrollable: true,
-                      onTap: _onTabTapped,
-                      tabs: List<Widget>.generate(
-                        _tabDefs.length,
-                        _buildFarmTab,
-                        growable: false,
-                      ),
-                      indicatorColor: Theme.of(context).colorScheme.primary,
-                      labelColor: Theme.of(context).colorScheme.primary,
-                      unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                      labelStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+              ),
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: NestedScrollView(
+              headerSliverBuilder: (_, __) => [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Farm Management',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (!hierarchy.hasEntity) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Manage your farms, fields, crops, and livestock',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                        EntitySelector(
+                          primaryLabel: hierarchy.hasEntity
+                              ? hierarchy.entity!.farmName
+                              : null,
+                          farmId: hierarchy.entity?.id,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _FarmTabBarHeaderDelegate(
+                    child: Material(
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: farmTabBar,
+                          ),
+                          const Divider(height: 1),
+                        ],
                       ),
                     ),
                   ),
-                  const Divider(height: 1),
-
-                  // ── Tab Content ──
-                  Expanded(child: tabContent),
-                ],
-              ),
-      ),
-    );
+                ),
+              ],
+              body: tabContent,
+            ),
+          );
     final themedPage = ModuleAccentScope(
       accent: ModuleAccents.farm,
       secondary: ModuleAccents.farmLivestock,
