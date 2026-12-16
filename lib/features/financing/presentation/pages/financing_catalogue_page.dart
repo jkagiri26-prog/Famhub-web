@@ -30,6 +30,7 @@ import 'package:famhub_app/features/financing/presentation/widgets/financing_pro
 import 'package:famhub_app/features/financing/presentation/widgets/financing_provider_card_widget.dart';
 import 'package:famhub_app/features/financing/presentation/widgets/financing_status_chip_widget.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
+import 'package:famhub_app/shared/demo/guest_module_preview.dart';
 import 'package:famhub_app/features/financing/presentation/widgets/financing_hub_widgets.dart';
 import 'package:famhub_app/shared/widgets/states/states.dart';
 
@@ -179,9 +180,33 @@ class _FinancingCataloguePageState extends ConsumerState<FinancingCataloguePage>
     }
     if (entityContext.isGuest) {
       return const ResponsiveWrapper(
-        child: PermissionDeniedWidget(
-          title: 'Catalogue locked',
-          message: 'Sign in to browse financing providers and products.',
+        child: GuestModulePreview(
+          title: 'Financing catalogue',
+          subtitle: 'Illustrative providers and product types',
+          icon: Icons.storefront_outlined,
+          sections: [
+            GuestPreviewSection(
+              title: 'Provider categories',
+              icon: Icons.business_outlined,
+              items: [
+                'Agricultural banks and microfinance institutions',
+                'Farm input and produce financing partners',
+                'Insurance and risk-protection providers',
+              ],
+            ),
+            GuestPreviewSection(
+              title: 'Product categories',
+              icon: Icons.inventory_2_outlined,
+              items: [
+                'Seasonal crop loans',
+                'Irrigation and equipment financing',
+                'Crop and livestock insurance',
+                'Savings products',
+              ],
+            ),
+          ],
+          notice:
+              'Sample categories only. No provider is being represented as verified and no live product terms are displayed to guests.',
         ),
       );
     }
