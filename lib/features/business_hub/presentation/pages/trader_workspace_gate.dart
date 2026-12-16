@@ -50,12 +50,9 @@ class TraderWorkspaceGate extends ConsumerWidget {
     if (entityId == null || entityId.isEmpty) {
       // No valid active Trader Entity — never fabricate or create one.
       if (contextState.isGuest) {
-        return const ResponsiveWrapper(
-          child: ErrorStateWidget(
-            title: 'Sign in required',
-            message: 'Sign in to set up and manage your business.',
-          ),
-        );
+        // The session-aware Business Hub repository supplies read-only sample
+        // businesses for visitors. Business Hub actions remain protected.
+        return const BusinessHubPage();
       }
       return ResponsiveWrapper(
         child: ErrorStateWidget(
