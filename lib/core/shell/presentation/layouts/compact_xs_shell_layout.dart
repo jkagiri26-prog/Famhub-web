@@ -57,15 +57,18 @@ class CompactXsShellLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            ShellRegion(
-              name: 'maintenanceBanner',
-              visible: config.showMaintenanceBanner,
-              child: const MaintenanceBanner(),
-            ),
+        child: MaintenanceBannerScrollWrapper(
+          visible: config.showMaintenanceBanner,
+          banner: ShellRegion(
+            name: 'maintenanceBanner',
+            visible: config.showMaintenanceBanner,
+            child: const MaintenanceBanner(),
+          ),
+          child: Column(
+            children: [
             Expanded(child: child),
           ],
+        ),
         ),
       ),
       bottomNavigationBar: config.navigation.visible
