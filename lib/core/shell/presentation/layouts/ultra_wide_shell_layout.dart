@@ -147,6 +147,7 @@ class UltraWideShellLayout extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
       floatingActionButton: config.floatingActions.enabled
           ? ShellFloatingActions(config: config.floatingActions)
