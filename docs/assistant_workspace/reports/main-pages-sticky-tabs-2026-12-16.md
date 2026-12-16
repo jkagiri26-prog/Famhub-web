@@ -34,12 +34,12 @@ The changes are isolated to the three additional page entry points below. On tab
 ## Branch and pull request
 
 - Branch: `sticky-tabs-main-pages`
-- Head commit: `1a84a5920a988118eb2daab46055edf746f29047`
+- Head commit: `a366481617a17574dc026919cd85302ae2a01507`
 - Parent branch: `farm-management-sticky-tabs`
 - PR #4: https://github.com/jkagiri26-prog/Famhub-web/pull/4
 - PR #4 changes exactly the three page files listed above (285 additions, 141 deletions).
 - PR #4 is stacked on PR #3, which contains the Farm Management page change. Merge PR #3 before PR #4.
-- At PR creation, GitHub reported PR #4 as not yet mergeable; re-check its mergeability and changed-file diff before merging.
+- GitHub's latest PR snapshot still reports PR #4 as not yet mergeable. The base/head comparison shows the branch is five commits ahead and zero behind, with only the three intended files changed; inspect the PR conflict status before merging.
 
 ## Validation status
 
