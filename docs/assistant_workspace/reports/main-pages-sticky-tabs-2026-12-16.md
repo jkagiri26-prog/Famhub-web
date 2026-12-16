@@ -1,0 +1,55 @@
+# Main Workspace Sticky Tabs Report — 2026-12-16
+
+## Request
+
+Apply the Farm Management mobile scroll pattern to the other main pages, including AgriConnect: let the page title / introductory header scroll away while keeping the existing section tabs visible at the top.
+
+## Implementation
+
+The changes are isolated to the three additional page entry points below. On tablet/mobile, each page now uses a `NestedScrollView` with its page heading in the scrolling sliver area and its existing navigation in a pinned `SliverPersistentHeader`.
+
+1. `lib/features/agri_connect/presentation/pages/agri_connect_page.dart`
+   - AgriConnect title, active-tab subtitle and trailing action scroll with the page header.
+   - Existing Home / Communities / Forum / Messages selector remains pinned.
+   - Existing local selected-tab state, lazy first-visit construction, IndexedStack and create-navigation actions are retained.
+
+2. `lib/features/business_hub/presentation/pages/business_hub_page.dart`
+   - Trader title, Entity selector and business identity line scroll away.
+   - Existing capability-aware TabBar remains pinned when a business exists.
+   - Existing TabController, browser-history handling, tab labels/content and desktop WorkspaceSectionNav are retained.
+   - Desktop continues using the prior layout.
+
+3. `lib/features/admin_console/presentation/pages/admin_dashboard_page.dart`
+   - Administration heading scrolls away.
+   - Existing Overview / Users / Entities / Modules / Access / System AdminSubTabBar remains pinned.
+   - Existing DefaultTabController, drill-back gate, browser-history handling, permissions and desktop WorkspaceSectionNav are retained.
+
+## Scope and safety
+
+- No backend, database, routing, permission, or data-model changes.
+- No new navigation system; existing page navigation controls are reused.
+- Desktop layouts remain on their previous Column / vertical section-navigation paths.
+- The Farm Management change remains in the parent branch `farm-management-sticky-tabs`; this branch is stacked on top of it.
+
+## Branch and pull request
+
+- Branch: `sticky-tabs-main-pages`
+- Head commit: `1a84a5920a988118eb2daab46055edf746f29047`
+- Parent branch: `farm-management-sticky-tabs`
+- PR #4: https://github.com/jkagiri26-prog/Famhub-web/pull/4
+- PR #4 changes exactly the three page files listed above (285 additions, 141 deletions).
+- PR #4 is stacked on PR #3, which contains the Farm Management page change. Merge PR #3 before PR #4.
+- At PR creation, GitHub reported PR #4 as not yet mergeable; re-check its mergeability and changed-file diff before merging.
+
+## Validation status
+
+Not yet run:
+- `dart format` / `flutter analyze`
+- Flutter automated tests
+- Android/mobile and browser scroll smoke tests
+
+The repository's `.github/workflows/analyze.yml` runs on pushes to `main` or manual dispatch, not pull requests. Therefore this PR has no automatic analysis/test run from the existing workflow. The sticky scroll behaviour and nested inner-scroll coordination still need device/browser validation.
+
+## Production status
+
+Nothing has been merged into `main`. No production deployment or database operation was performed.
