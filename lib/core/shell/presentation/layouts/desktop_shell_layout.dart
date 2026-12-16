@@ -51,14 +51,15 @@ class DesktopShellLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: palette.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            // ── Maintenance Banner ──
-            ShellRegion(
-              name: 'maintenanceBanner',
-              visible: config.showMaintenanceBanner,
-              child: const MaintenanceBanner(),
-            ),
+        child: MaintenanceBannerScrollWrapper(
+          visible: config.showMaintenanceBanner,
+          banner: ShellRegion(
+            name: 'maintenanceBanner',
+            visible: config.showMaintenanceBanner,
+            child: const MaintenanceBanner(),
+          ),
+          child: Column(
+            children: [
 
             // ── Top Bar ──
             ShellRegion(
