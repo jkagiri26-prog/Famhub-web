@@ -792,10 +792,10 @@ class _MarketplaceStickyControlsDelegate
   final Widget child;
 
   @override
-  double get minExtent => 91;
+  double get minExtent => 95;
 
   @override
-  double get maxExtent => 91;
+  double get maxExtent => 95;
 
   @override
   Widget build(
