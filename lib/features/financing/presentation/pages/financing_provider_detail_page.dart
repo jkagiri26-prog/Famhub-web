@@ -28,6 +28,7 @@ import 'package:famhub_app/features/financing/domain/repositories/financing_cata
 import 'package:famhub_app/features/financing/presentation/widgets/financing_product_card_widget.dart';
 import 'package:famhub_app/features/financing/presentation/widgets/financing_status_chip_widget.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
+import 'package:famhub_app/shared/demo/guest_module_preview.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 import 'package:famhub_app/shared/widgets/headers/section_header_widget.dart';
 import 'package:famhub_app/shared/widgets/states/states.dart';
@@ -51,9 +52,22 @@ class FinancingProviderDetailPage extends ConsumerWidget {
     }
     if (entityContext.isGuest) {
       return const _DetailScaffold(
-        child: PermissionDeniedWidget(
-          title: 'Provider locked',
-          message: 'Sign in to view financing providers and products.',
+        child: GuestModulePreview(
+          title: 'Provider information',
+          subtitle: 'Guest preview',
+          icon: Icons.business_outlined,
+          sections: [
+            GuestPreviewSection(
+              title: 'Information available in a provider profile',
+              items: [
+                'Provider background and contact channels',
+                'Published financing product categories',
+                'Eligibility and application guidance',
+              ],
+            ),
+          ],
+          notice:
+              'Provider-specific details are not loaded in guest mode. Sign in to view the current published profile.',
         ),
       );
     }
