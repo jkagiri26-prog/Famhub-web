@@ -49,6 +49,7 @@ import 'package:famhub_app/core/navigation/resize_optimizer.dart';
 import 'package:famhub_app/core/workspace/application/active_workspace_provider.dart';
 import 'package:famhub_app/core/observability/dashboard_diagnostic_panel.dart';
 
+import 'package:famhub_app/shared/layouts/shell_page_content.dart';
 import 'package:famhub_app/shared/layouts/workspace_section_nav.dart';
 import 'package:famhub_app/features/workspace_context/presentation/widgets/entity_selector.dart';
 import 'package:famhub_app/shared/layouts/dashboard_section_widget.dart';
@@ -1099,7 +1100,7 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
         : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              headerSliverBuilder: (_, __) => [
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
