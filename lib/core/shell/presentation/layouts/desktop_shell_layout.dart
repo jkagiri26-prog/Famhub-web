@@ -129,6 +129,7 @@ class DesktopShellLayout extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
       // ── Floating Actions ──
       floatingActionButton: config.floatingActions.enabled
