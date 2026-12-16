@@ -39,7 +39,7 @@ The changes are isolated to the three additional page entry points below. On tab
 - PR #4: https://github.com/jkagiri26-prog/Famhub-web/pull/4
 - PR #4 changes exactly the three page files listed above (285 additions, 141 deletions).
 - PR #4 is stacked on PR #3, which contains the Farm Management page change. Merge PR #3 before PR #4.
-- GitHub's latest PR snapshot still reports PR #4 as not yet mergeable. The base/head comparison shows the branch is five commits ahead and zero behind, with only the three intended files changed; inspect the PR conflict status before merging.
+- GitHub currently reports PR #4 as mergeable. The base/head comparison shows the branch is five commits ahead and zero behind, with only the three intended files changed. The Vercel commit status and Cloudflare preview deployment were still pending at the latest check.
 
 ## Validation status
 
