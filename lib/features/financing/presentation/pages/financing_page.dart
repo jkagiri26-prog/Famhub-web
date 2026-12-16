@@ -12,7 +12,7 @@
 /// Architecture Compliance:
 /// - No Scaffold / AppBar / Drawer / BottomNavigationBar (shell owns them)
 /// - ResponsiveWrapper enforced
-/// - Loading / empty / error / guest states are always rendered
+/// - Guests see illustrative sample categories; authenticated users see published catalogue data
 /// - Reads only the public browse providers; no permission required beyond
 ///   an authenticated session
 /// - All navigation goes through GoRouter (`context.go` for the catalogue
