@@ -50,14 +50,15 @@ class TabletShellLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: palette.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            // ── Maintenance Banner ──
-            ShellRegion(
-              name: 'maintenanceBanner',
-              visible: config.showMaintenanceBanner,
-              child: const MaintenanceBanner(),
-            ),
+        child: MaintenanceBannerScrollWrapper(
+          visible: config.showMaintenanceBanner,
+          banner: ShellRegion(
+            name: 'maintenanceBanner',
+            visible: config.showMaintenanceBanner,
+            child: const MaintenanceBanner(),
+          ),
+          child: Column(
+            children: [
 
             // ── Top Bar (compact) ──
             ShellRegion(
@@ -104,6 +105,7 @@ class TabletShellLayout extends StatelessWidget {
               child: ShellStatusBar(config: config.statusBar),
             ),
           ],
+        ),
         ),
       ),
       floatingActionButton: config.floatingActions.enabled

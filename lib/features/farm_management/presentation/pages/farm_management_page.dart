@@ -1098,12 +1098,12 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
             ),
           )
         : Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: NestedScrollView(
               headerSliverBuilder: (_, __) => [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 2),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
