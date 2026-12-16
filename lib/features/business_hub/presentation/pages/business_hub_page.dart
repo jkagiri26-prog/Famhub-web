@@ -305,6 +305,8 @@ class _BusinessHubPageState extends ConsumerState<BusinessHubPage>
   Widget build(BuildContext context) {
     final businessesAsync = ref.watch(myBusinessesProvider);
     final activeBusiness = ref.watch(activeBusinessProvider);
+    final deviceType = ref.watch(breakpointProvider).deviceType;
+    final isDesktop = deviceType == 'desktop' || deviceType == 'ultraWide';
 
     // Prefer the created Business Profile name (supplier_name) over the
     // generic core.entities name. The profile is the user-facing identity.
@@ -314,42 +316,83 @@ class _BusinessHubPageState extends ConsumerState<BusinessHubPage>
     final businessName =
         activeProfile?.displayName ?? activeBusiness?.name;
 
-    return ResponsiveWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 12),
-          const ModuleHeaderWidget(title: 'Trader'),
-          const SizedBox(height: 12),
-          EntitySelector(
-            primaryLabel: businessName,
-            businessProfileId: activeProfile?.id,
-          ),
-          Expanded(
-            child: businessesAsync.when(
-              loading: () =>
-                  const LoadingStateWidget(message: 'Loading businesses...'),
-              error: (e, _) => ErrorStateWidget(
-                title: 'Failed to Load',
-                message: 'Could not load your businesses.',
-                retryLabel: 'Retry',
-                onRetry: () => ref.invalidate(myBusinessesProvider),
-                detailedError: e.toString(),
-              ),
-              data: (businesses) {
-                if (businesses.isEmpty) {
-                  return const EmptyStateWidget(
-                    icon: Icons.business_center_outlined,
-                    title: 'No businesses yet',
-                    subtitle: 'Create or link a business to get started.',
-                  );
-                }
-                return _buildWorkspace();
-              },
-            ),
-          ),
-        ],
+    final workspaceState = businessesAsync.when(
+      loading: () =>
+          const LoadingStateWidget(message: 'Loading businesses...'),
+      error: (e, _) => ErrorStateWidget(
+        title: 'Failed to Load',
+        message: 'Could not load your businesses.',
+        retryLabel: 'Retry',
+        onRetry: () => ref.invalidate(myBusinessesProvider),
+        detailedError: e.toString(),
       ),
+      data: (businesses) => businesses.isEmpty
+          ? const EmptyStateWidget(
+              icon: Icons.business_center_outlined,
+              title: 'No businesses yet',
+              subtitle: 'Create or link a business to get started.',
+            )
+          : isDesktop
+              ? _buildWorkspace()
+              : _buildTabView(),
+    );
+
+    return ResponsiveWrapper(
+      child: isDesktop
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                const ModuleHeaderWidget(title: 'Trader'),
+                const SizedBox(height: 12),
+                EntitySelector(
+                  primaryLabel: businessName,
+                  businessProfileId: activeProfile?.id,
+                ),
+                Expanded(child: workspaceState),
+              ],
+            )
+          : NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const ModuleHeaderWidget(title: 'Trader'),
+                        const SizedBox(height: 12),
+                        EntitySelector(
+                          primaryLabel: businessName,
+                          businessProfileId: activeProfile?.id,
+                        ),
+                        if (businessesAsync.value?.isNotEmpty ?? false) ...[
+                          const SizedBox(height: 8),
+                          const _BusinessIdentityLine(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (businessesAsync.value?.isNotEmpty ?? false)
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _BusinessTabHeaderDelegate(
+                      child: Material(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildMobileTabBar(),
+                            const Divider(height: 1),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+              body: workspaceState,
+            ),
     );
   }
 
@@ -364,82 +407,77 @@ class _BusinessHubPageState extends ConsumerState<BusinessHubPage>
       return profile?.hasCapability(capability.id) ?? false;
     }
 
-    // Desktop/ultraWide: secondary vertical section navigation. Tablet/
-    // mobile: the existing horizontal TabBar. Both drive the SAME
-    // TabController, so history behaviour is unchanged.
-    final deviceType = ref.watch(breakpointProvider).deviceType;
-    final isDesktop = deviceType == 'desktop' || deviceType == 'ultraWide';
+    final tabView = _buildTabView();
 
-    final tabView = TabBarView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _BusinessIdentityLine(),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkspaceSectionNav(
+                controller: _tabController,
+                sections: [
+                  for (final spec in _tabSpecs)
+                    WorkspaceSectionNavItem(
+                      label: spec.label,
+                      icon: spec.icon,
+                      enabled: capabilityEnabled(spec.capability),
+                    ),
+                ],
+              ),
+              VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: Theme.of(context).dividerColor,
+              ),
+              Expanded(child: tabView),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabView() {
+    return TabBarView(
       controller: _tabController,
       children: [
         for (var i = 0; i < _tabSpecs.length; i++)
           _buildTabContent(_tabSpecs[i], i),
       ],
     );
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Business identity (single, non-interactive) ──
-        // The app-bar Entity selector is the ONLY Entity switcher; this
-        // line merely identifies the Business Profile operating within the
-        // active Entity. It is not a switcher and owns no selection state.
-        const _BusinessIdentityLine(),
-        const SizedBox(height: 12),
+  Widget _buildMobileTabBar() {
+    final profile = ref.watch(capabilityProfileProvider);
 
-        if (isDesktop)
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                WorkspaceSectionNav(
-                  controller: _tabController,
-                  sections: [
-                    for (final spec in _tabSpecs)
-                      WorkspaceSectionNavItem(
-                        label: spec.label,
-                        icon: spec.icon,
-                        enabled: capabilityEnabled(spec.capability),
-                      ),
-                  ],
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: Theme.of(context).dividerColor,
-                ),
-                Expanded(child: tabView),
-              ],
-            ),
-          )
-        else ...[
-          // ── Top tab navigation (stable) ──
-          SizedBox(
-            width: double.infinity,
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              indicatorColor: Theme.of(context).colorScheme.primary,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor: Colors.grey.shade600,
-              labelStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              tabs: [
-                for (var i = 0; i < _tabSpecs.length; i++)
-                  Tab(child: _buildTabLabel(i, capabilityEnabled)),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
+    bool capabilityEnabled(Capability? capability) {
+      if (capability == null) return true;
+      return profile?.hasCapability(capability.id) ?? false;
+    }
 
-          // ── Tab content ──
-          Expanded(child: tabView),
+    return SizedBox(
+      width: double.infinity,
+      child: TabBar(
+        controller: _tabController,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        indicatorColor: Theme.of(context).colorScheme.primary,
+        labelColor: Theme.of(context).colorScheme.primary,
+        unselectedLabelColor: Colors.grey.shade600,
+        labelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        tabs: [
+          for (var i = 0; i < _tabSpecs.length; i++)
+            Tab(child: _buildTabLabel(i, capabilityEnabled)),
         ],
-      ],
+      ),
     );
   }
 
@@ -592,4 +630,28 @@ class _BusinessIdentityLine extends ConsumerWidget {
         return 'Pending';
     }
   }
+}
+
+
+class _BusinessTabHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _BusinessTabHeaderDelegate({required this.child});
+
+  final Widget child;
+
+  @override
+  double get minExtent => 50;
+
+  @override
+  double get maxExtent => 50;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(covariant _BusinessTabHeaderDelegate oldDelegate) =>
+      oldDelegate.child != child;
 }
