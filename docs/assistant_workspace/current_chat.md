@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1, A3.3, A3.4 and A3.5 migrations plus their four contract tests passed in a dedicated local Termux PostgreSQL 18.6 fixture on 17 Dec 2026. This is structural disposable validation only, not Supabase production/Auth/PostgREST runtime validation. A3.3–A3.5 remain repository-only; A3.1 was separately applied to production earlier. A2.7S RLS hardening remains unapplied. A2.7T SQL/client implementation is drafted on Assistant_workspace, but production remains without session_id/resolver/validator/context RPC and no real Auth lifecycle validation has passed. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
+**Status:** A3.1, A3.3, A3.4 and A3.5 migrations plus their four contract tests passed in a dedicated local Termux PostgreSQL 18.6 fixture on 17 Dec 2026; this remains structural disposable validation only. A2.7S RLS hardening remains unapplied. A2.7T session-bound context and Entity-entitlement corrections are implemented and committed on `Assistant_workspace`; the migration is not applied to production, and Dart/Flutter plus dedicated A2.7T SQL/Auth lifecycle validation remain outstanding. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -21,12 +21,12 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Active priorities
 
-1. Correct A2.7T's hardcoded `tier = 'free'` context-RPC field; reconcile module access with authoritative Entity-owned entitlements.
+1. Run Dart format, targeted tests and Flutter analysis for the A2.7T implementation on `Assistant_workspace`.
 2. Add controller-level Flutter tests for same-user/same-profile Auth-session replacement across startup, workspace switching, onboarding completion and history restoration.
-3. Build a dedicated disposable A2.7T database fixture from exact current production function definitions; apply the migration and exercise stale/revoked sessions, lock ordering and fail-closed behavior.
+3. Build a dedicated disposable A2.7T database fixture from exact current production function definitions; apply the migration only there and exercise stale/revoked sessions, lock ordering and fail-closed behavior.
 4. Complete A2.7S Agritech table classification and least-privilege access tests; resolve advisor-versus-effective-privilege/API-reachability evidence.
-4. Keep project reports, `project_register.md`, and this handover synchronized with actual evidence.
-5. Preserve `main` and existing release approvals; do not bulk-merge the divergent workspace.
+5. Keep project reports, `project_register.md`, and this handover synchronized with actual evidence.
+6. Preserve `main` and existing release approvals; do not bulk-merge the divergent workspace.
 
 ## Current repository and environment facts
 
@@ -1963,3 +1963,17 @@ $function$
 **Report:** `docs/assistant_workspace/reports/auth-session-bound-context-a27t-preflight-2026-12-17.md`.
 
 **Next:** correct the tier contract; add controller race tests; build a dedicated disposable A2.7T fixture using exact current production function definitions and dependencies; run SQL structural and synthetic Auth-session runtime tests; run Dart format/tests/analyzer on the exact commit. Do not reuse the minimal A3.1–A3.5 fixture. Production migration, permission changes, API exposure, deployment and main merge remain separately approval-gated.
+
+
+## A2.7T — Entity entitlement correction implementation (17 December 2026)
+
+**Status:** Repository implementation committed to `Assistant_workspace`; validation not run in this session. No production migration, permission mapping, schema exposure, deployment or `main` merge occurred.
+
+Removed the hardcoded `tier='free'` field from the A2.7T workspace-context RPC and removed tier extraction/defaulting from the Flutter context sync/controller path. The Auth JWT parser now rejects non-UUID-shaped `session_id` values as a client stale-work guard; backend validation remains authoritative.
+
+Added exact active-Entity matching to the shared entitlement model/provider and wired the paid-access gates across feature access, navigation, governance, route safety, composition, dashboard validation and runtime decisions. Loading, unverified, inactive, expired or mismatched Entity entitlements fail closed. Role and permission checks remain independent.
+
+Tests were added/updated for malformed session IDs, Entity-matched capabilities and absence of the hardcoded context tier. **No Dart/Flutter or PostgreSQL tests were executed here.** Controller race tests and the dedicated disposable A2.7T Auth-session SQL fixture are still required.
+
+**Report:** `docs/assistant_workspace/reports/auth-session-bound-context-a27t-entity-entitlement-implementation-2026-12-17.md`.
+**Latest implementation commit:** `63df8cdaf2db48b4fc6a6c4ce2233a75f163ce37` (report and handover commits follow it).
