@@ -198,8 +198,28 @@ BEGIN
        OR NEW.verifier_hash IS DISTINCT FROM OLD.verifier_hash
        OR NEW.verifier_algorithm IS DISTINCT FROM OLD.verifier_algorithm
        OR NEW.issued_at IS DISTINCT FROM OLD.issued_at
+       OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
        OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
-        RAISE EXCEPTION 'Device credential identity is immutable; issue a replacement credential'
+        RAISE EXCEPTION 'Device credential identity and expiry are immutable; issue a replacement credential'
+            USING ERRCODE = '55000';
+    END IF;
+
+    -- Lifecycle is one-way: active may become revoked or expired, but a
+    -- terminal credential can never be reactivated or otherwise rewritten.
+    IF OLD.lifecycle_status <> 'active'
+       AND (
+           NEW.lifecycle_status IS DISTINCT FROM OLD.lifecycle_status
+           OR NEW.revoked_at IS DISTINCT FROM OLD.revoked_at
+           OR NEW.last_used_at IS DISTINCT FROM OLD.last_used_at
+       ) THEN
+        RAISE EXCEPTION 'A revoked or expired device credential is terminal'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF NEW.last_used_at IS DISTINCT FROM OLD.last_used_at
+       AND OLD.last_used_at IS NOT NULL
+       AND (NEW.last_used_at IS NULL OR NEW.last_used_at < OLD.last_used_at) THEN
+        RAISE EXCEPTION 'Device credential last-used time cannot move backwards'
             USING ERRCODE = '55000';
     END IF;
 
