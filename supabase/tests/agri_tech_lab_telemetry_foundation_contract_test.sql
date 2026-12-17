@@ -1,0 +1,101 @@
+-- ============================================================================
+-- A3.1 telemetry foundation contract checks.
+-- Run after 20261217000001_agri_tech_lab_telemetry_foundation.sql in a
+-- disposable local/non-production database. This file performs assertions
+-- only and does not insert or mutate application data.
+-- ============================================================================
+BEGIN;
+
+DO $a31_contract$
+DECLARE
+    v_table text;
+    v_rls boolean;
+    v_policy_count integer;
+    v_privilege boolean;
+    v_trigger_count integer;
+BEGIN
+    FOREACH v_table IN ARRAY ARRAY[
+        'device_credentials',
+        'telemetry_observations',
+        'device_ingestion_receipts'
+    ]
+    LOOP
+        SELECT c.relrowsecurity
+          INTO v_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'agri_tech_lab'
+           AND c.relname = v_table
+           AND c.relkind = 'r';
+
+        IF v_rls IS DISTINCT FROM TRUE THEN
+            RAISE EXCEPTION 'A3.1 table % must have RLS enabled', v_table;
+        END IF;
+
+        SELECT count(*)
+          INTO v_policy_count
+          FROM pg_policies
+         WHERE schemaname = 'agri_tech_lab'
+           AND tablename = v_table;
+
+        IF v_policy_count <> 0 THEN
+            RAISE EXCEPTION 'A3.1 table % must remain without client policies', v_table;
+        END IF;
+
+        SELECT has_table_privilege('anon', format('agri_tech_lab.%I', v_table), 'SELECT')
+            OR has_table_privilege('authenticated', format('agri_tech_lab.%I', v_table), 'SELECT')
+            OR has_table_privilege('service_role', format('agri_tech_lab.%I', v_table), 'SELECT')
+          INTO v_privilege;
+
+        IF v_privilege THEN
+            RAISE EXCEPTION 'A3.1 table % unexpectedly grants direct SELECT', v_table;
+        END IF;
+    END LOOP;
+
+    SELECT count(*)
+      INTO v_trigger_count
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'agri_tech_lab'
+       AND NOT t.tgisinternal
+       AND (
+         (c.relname = 'device_credentials' AND t.tgname = 'device_credentials_identity_immutable')
+         OR (c.relname = 'telemetry_observations' AND t.tgname = 'telemetry_observations_immutable')
+         OR (c.relname = 'device_ingestion_receipts' AND t.tgname = 'device_ingestion_receipts_immutable')
+       );
+
+    IF v_trigger_count <> 3 THEN
+        RAISE EXCEPTION 'Expected all three A3.1 immutability/identity triggers; found %', v_trigger_count;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.telemetry_observations'::regclass
+           AND conname = 'telemetry_observations_device_message_uq'
+           AND contype = 'u'
+    ) THEN
+        RAISE EXCEPTION 'Telemetry device/message idempotency constraint is missing';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.device_ingestion_receipts'::regclass
+           AND conname = 'device_ingestion_receipts_device_message_uq'
+           AND contype = 'u'
+    ) THEN
+        RAISE EXCEPTION 'Ingestion receipt idempotency constraint is missing';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.device_credentials'::regclass
+           AND conname = 'device_credentials_verifier_hash_uq'
+           AND contype = 'u'
+    ) THEN
+        RAISE EXCEPTION 'Device credential verifier uniqueness is missing';
+    END IF;
+END;
+$a31_contract$;
+
+ROLLBACK;
