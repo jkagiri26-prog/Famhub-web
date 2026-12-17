@@ -17,7 +17,7 @@ The workflow requires an active and verified manufacturer; revision review addit
 ## Fail-closed controls
 
 - Permission `agritech.device_catalog.review` is created but not mapped to any role. The migration stops if an active mapping already exists.
-- Reviewer gate requires `auth.uid()`, an active profile, an active workspace context whose stored session ID matches the Auth JWT `session_id`, and `core.has_permission('agritech.device_catalog.review')`.
+- Reviewer gate requires `auth.uid()`, an active profile, the exact active context selected by the same ordering as `core.has_permission` to match the Auth JWT `session_id`, and `core.has_permission('agritech.device_catalog.review')`.
 - The A2.7T session ID column is currently a known prerequisite that is not deployed/populated. Therefore review RPC calls are intentionally denied until that work is completed.
 - All new event table access is revoked from PUBLIC/anon/authenticated/service_role; RLS enabled with no policies.
 - RPCs are SECURITY DEFINER with empty search_path, direct EXECUTE revoked from PUBLIC/anon/service_role and granted only to authenticated. The Agritech schema remains unexposed and has no Data API role USAGE grants.
