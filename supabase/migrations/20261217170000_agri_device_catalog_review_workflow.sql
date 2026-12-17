@@ -461,6 +461,17 @@ BEGIN
             USING ERRCODE = '42501';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1
+          FROM agri_tech_lab.capability_versions AS cv
+         WHERE cv.id = v_capability.capability_version_id
+           AND cv.governance_status = 'published'
+           AND cv.interaction_kind = 'monitoring'
+    ) THEN
+        RAISE EXCEPTION 'Only published monitoring capabilities can be verified in the initial passive pilot'
+            USING ERRCODE = '42501';
+    END IF;
+
     IF v_capability.support_status <> 'proposed' THEN
         RAISE EXCEPTION 'Only proposed capability mappings can be reviewed'
             USING ERRCODE = '55000';
