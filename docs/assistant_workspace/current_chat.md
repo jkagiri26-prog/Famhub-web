@@ -1728,3 +1728,17 @@ $function$
 - New detailed specification: `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
 - Standing decision updated in section 12 of `docs/assistant_workspace/standing_decisions.md`; project register updated.
 - Design/documentation only. No Studio UI, code execution, sandbox, API, database change, hardware purchase, production change, main merge or deployment.
+
+
+## 17 December 2026 — Agritech Studio product direction expanded
+
+- Expanded A50 from the initial three-path programming requirement into an outcome-driven farmer experience with six connected areas: Device Manager, Automation Studio, Simulation Lab, AI Farm Technology Assistant, Innovation Hub, and Governance and Safety Centre.
+- Added device profile expectations; AI-assisted drafting, clarification and diagnostics; virtual devices, synthetic data and failure scenarios; farm-wide integration; offline/low-bandwidth resilience; English/Kiswahili and optional voice; and owned/shared/rented/sponsored/provider-managed device models.
+- Added governed ecosystem economics for templates, integrations, training and technical services, reusing existing Marketplace and Finance authorities. Listing, sharing or payment never constitutes safety approval.
+- Expanded phased roadmap and acceptance criteria. First delivery should be secure device visibility and passive monitoring, then bounded visual-rule drafts and simulation. Advanced code waits for proven isolation, artifact integrity, compatibility, review and runtime controls. Physical actuation remains a separate R4 programme; first pilot remains monitoring-only.
+- Immediate engineering priority remains A3.1 secure ingestion and validation/reconciliation, not a broad Studio UI or arbitrary-code runtime.
+- Updated A50, standing decisions and project register. Design/documentation only: no application implementation, database/API/worker changes, sandbox/runtime, hardware purchase, production change, main merge or deployment.
+- A4.13 status in the project register was also corrected to reflect its actual production application and remaining API/schema verification.
+
+**Current A50 specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
+**Next engineering priority:** Complete A3.1 foundation/runtime validation and secure ingestion design, subject to existing security and approval gates.
