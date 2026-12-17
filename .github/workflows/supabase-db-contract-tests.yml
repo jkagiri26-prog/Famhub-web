@@ -1,0 +1,34 @@
+name: Supabase DB Contract Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-contract-tests:
+    name: Disposable PostgreSQL migration and contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply repository migrations to disposable database
+        run: supabase db reset
+
+      - name: Run SQL contract tests
+        run: supabase test db
+
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
