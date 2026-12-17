@@ -51,7 +51,7 @@ The custody event records that the intended owner received the unit; it does not
 - New request/event tables have RLS enabled, no policies and explicit direct table privilege revocations.
 - No Agritech schema USAGE grant, Data API exposure, UI or Edge Function added.
 - RPCs are SECURITY DEFINER with empty search_path; direct EXECUTE revoked from PUBLIC/anon/service_role and granted only to authenticated. Schema remains unexposed.
-- Every RPC requires the Auth JWT session ID to match the active Entity context.
+- Every RPC mirrors the active-context selection order used by `core.has_permission`, joins the active Entity membership/role rows, and requires that exact selected context to match the Auth JWT session ID and expected Entity.
 - Manufacturer submission additionally requires `agritech.device_units.register`, created module-scoped but deliberately left unmapped to roles. The migration fails if an active mapping already exists.
 - Ownership offer viewing/acceptance/decline requires the canonical owner of the intended Entity, verified through the existing sharing signatory helper.
 - The initial owner is immutable through ordinary updates. A later ownership transfer requires its own recipient-accepted workflow.
