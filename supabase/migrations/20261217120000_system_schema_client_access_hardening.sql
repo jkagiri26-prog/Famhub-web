@@ -164,7 +164,8 @@ begin
     select 1 from pg_policies
     where schemaname='system' and tablename='modules'
       and policyname='modules_read_catalog' and cmd='SELECT'
-      and roles @> array['anon','authenticated']::name[] and qual='true'
+      and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2
+      and permissive='PERMISSIVE' and qual='true' and with_check is null
   ) or not exists (
     select 1 from pg_policies
     where schemaname='system' and tablename='feature_flags'
@@ -179,7 +180,8 @@ begin
     select 1 from pg_policies
     where schemaname='system' and tablename='workspaces'
       and policyname='Authenticated can read workspace catalog'
-      and cmd='SELECT' and roles @> array['authenticated']::name[] and qual='true'
+      and cmd='SELECT' and roles @> array['authenticated']::name[] and cardinality(roles)=1
+      and permissive='PERMISSIVE' and qual='true' and with_check is null
   ) then
     raise exception 'A4.13 preflight: an approved catalog SELECT policy is missing or changed';
   end if;
@@ -199,6 +201,10 @@ begin
      or (select count(*) from pg_policies where schemaname='system' and tablename='subscription_plans') <> 1
      or (select count(*) from pg_policies where schemaname='system' and tablename='workspaces') <> 1 then
     raise exception 'A4.13 postflight: catalog policy inventory changed';
+  end if;
+
+  if has_table_privilege('anon','system.workspaces','SELECT') then
+    raise exception 'A4.13 postflight: anonymous workspace catalog SELECT was not revoked';
   end if;
 
   if not has_table_privilege('anon','system.modules','SELECT')
