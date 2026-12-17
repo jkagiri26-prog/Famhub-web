@@ -75,3 +75,19 @@ Key verified findings:
 ## 7. Approval boundary
 
 This was a repository documentation task only. No production database change, role mapping, migration, grant, policy, test data, API exposure, deployment, hardware purchase, supplier agreement or main-branch change was made. The design does not authorize implementation or release.
+
+
+## 8. Transaction contract refinement
+
+Added a concrete A3.6 transaction contract to the architecture specification:
+- idempotent work-order creation with server-resolved owner/host and immutable terms digest;
+- independent append-only owner and host consent decisions;
+- named technician appointment and personal acceptance;
+- final locked authorization transaction that creates the planned installation episode only after all approvals are revalidated;
+- separate start, checklist, installer submission and independent commissioning verification;
+- cancellation, consent withdrawal, suspension, removal and relocation behavior;
+- normalized proposed tables and positive/negative/concurrency test matrix.
+
+A further live constraint inspection confirmed the existing installation episode lifecycle is fixed to eight states, has timestamp consistency checks and RESTRICT foreign keys, but has no unique active-episode constraint per device. The implementation must add a concurrency-safe active-episode invariant before enabling episode creation; it must not add invented lifecycle values to the existing table.
+
+The detailed transaction design is in `docs/architecture/agritech-a36-technician-installation-and-commissioning.md`. This remains design only: no migration, SQL function, permission, role mapping, production write or API exposure was created.
