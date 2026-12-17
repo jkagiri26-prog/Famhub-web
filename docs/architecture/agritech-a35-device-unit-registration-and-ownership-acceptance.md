@@ -42,7 +42,7 @@ An accepted unit is created only with:
 - `lifecycle_status = registered`
 - `security_status = unprovisioned`
 
-Acceptance does not install or commission the device, issue credentials, activate telemetry, assign an operator, grant data access, create operational authority, or enable physical commands. Existing direct-authority checks require an active and provisioned device, so a newly registered unit is not eligible for those grants.
+Only independently verified, published monitoring capabilities are copied from the reviewed model revision to the physical device, with runtime status set to unknown. Control/combined capabilities are not attached in the initial passive pilot. Acceptance does not install or commission the device, issue credentials, activate telemetry, assign an operator, grant data access, create operational authority, or enable physical commands. Existing direct-authority checks require an active and provisioned device, so a newly registered unit is not eligible for those grants.
 
 The custody event records that the intended owner received the unit; it does not assert a seller/transferor where the evidence does not establish one. The manufacturer's partner Entity is not automatically recorded as prior legal owner.
 
