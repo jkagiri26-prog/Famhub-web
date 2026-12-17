@@ -153,7 +153,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                     child: ListingTile(
                       listing: widget.listings[index],
                       compact: true,
-                      showPromotedBadge: false,
+                      showPromotedBadge: true,
                     ),
                   ),
                   builder: (context, child) {
