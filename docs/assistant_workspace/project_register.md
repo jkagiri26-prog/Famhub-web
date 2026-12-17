@@ -37,7 +37,7 @@ The status notes below are an initial baseline, not a fresh full-repository audi
 | Subscriptions and entitlements | Entity subscriptions, plans, entitlement enforcement and billing | Core phases reported complete; validation ongoing | Verify current migrations, billing flows, expiry behaviour and all enforcement boundaries. |
 | Marketplace | Seller Entity listings, discovery and Contact Unlock | In progress | Initial launch excludes Vunio-handled buyer-seller order payments. Discovery UI sorting/search/empty-state upgrade and promoted-only mixed-category featured carousel implemented on `feature/marketplace-discovery-sort`; awaiting Flutter validation. Public listing visibility and seller authorization audit remains separate. |
 | Refer & Earn | Referral links, attribution, qualification, eligible rewards and payout requests | Partially implemented; activation gate OFF | Flutter integration and server gateways exist; attribution hardening and end-to-end real-user validation remain important. Do not imply payouts are active. |
-| Agritech Lab / farm management | Farm activities, agricultural workflows and related services | In progress | Current next feature recorded as `farm_management.create_activity(jsonb)`. Continue architecture, RLS and authorization validation before client exposure. |
+| Agritech Lab / farm management | Farm activities, agricultural workflows, device telemetry and related services | In progress — A3.1 discovery/design | The earlier next-feature entry `farm_management.create_activity(jsonb)` is stale: migration, SQL test and Flutter repository integration exist. A3.1 is the next planned slice: monitoring-only telemetry foundation. Live Supabase inventory is required because backend-only work may exist outside Git; A2.7S/A2.7T security gates remain before client exposure. See `docs/assistant_workspace/reports/agritech-a31-telemetry-observation-foundation-2026-12-17.md`. |
 | Devices and farmer device sharing | Device registration/control and scoped sharing between farmers/operators | Design requirements established; implementation status to verify | Preserve distinctions between ownership, operator authority, usage rights, physical access, data visibility and command permissions. |
 | Locations and mapping | Geographic hierarchy, ward data, coordinates and map-related services | Implemented in part; validation ongoing | Verify seed data, coordinate integrity, ward selection and map consumers. |
 | Weather | Weather information based on selected location / geographic data | Basic flow tested; operational scope to verify | Verify provider, coverage, freshness, failure handling and location prerequisites. |
@@ -51,7 +51,7 @@ Only add work here when it has been explicitly agreed or clearly label it as a p
 
 | Work item | Related module | Status | Dependency / acceptance condition |
 |---|---|---|---|
-| Complete Agritech activity creation capability | Agritech Lab | Planned / next identified | Complete backend implementation, RLS and realistic authorization tests, then integrate client after review. |
+| Agritech A3.1 telemetry and observation foundation | Agritech Lab | Discovery/design in progress | Reconcile live Supabase objects with Git first; then finalize schema and ingestion/read gateways. Monitoring-only soil-moisture prototype; no device control in this slice. A2.7S/A2.7T gates apply before client/API exposure. |
 | Agritech existing-table RLS hardening | Agritech Lab | Planned | Table classification, least-privilege policies/grants, negative and positive tests, documented server-only paths. |
 | Referral attribution hardening and real-user validation | Refer & Earn | In progress / pending validation | Resolve known client attribution lifecycle issues; test signup attribution; keep activation gate OFF until separately approved. |
 | Marketplace public listing access hardening | Marketplace | Planned / audit required | Ensure anonymous and authenticated reads return only intended public listings. |
@@ -94,6 +94,7 @@ Use this template when adding a module or expanding its entry:
 |---|---|---|---|
 | 2026-12-09 | Cross-project | Initial register created from established project context; entries marked for verification where current evidence is incomplete. | Initial portfolio baseline |
 | 2026-12-09 | Marketplace | Added promoted-only mixed-category featured carousel above ordinary category shelves on the implementation branch; Flutter validation pending. | `docs/assistant_workspace/reports/marketplace-discovery-ui-upgrade-2026-12-09.md` |
+| 2026-12-17 | Agritech Lab | Corrected stale next-feature entry and opened A3.1 telemetry/observation foundation discovery. Live backend reconciliation is required because some backend work may not be in Git. | `docs/assistant_workspace/reports/agritech-a31-telemetry-observation-foundation-2026-12-17.md` |
 
 ## Important distinction
 
