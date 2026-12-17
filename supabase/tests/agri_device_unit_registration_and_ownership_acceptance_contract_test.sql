@@ -14,6 +14,7 @@ DECLARE
     v_function regprocedure;
     v_definition text;
     v_proconfig text[];
+    v_security_definer boolean;
 BEGIN
     FOREACH v_table IN ARRAY ARRAY[
         'device_unit_registration_requests',
