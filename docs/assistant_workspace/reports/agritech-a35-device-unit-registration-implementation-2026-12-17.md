@@ -10,7 +10,7 @@
 - Contract test: `supabase/tests/agri_device_unit_registration_and_ownership_acceptance_contract_test.sql`
 - Architecture: `docs/architecture/agritech-a35-device-unit-registration-and-ownership-acceptance.md`
 
-The workflow creates a manufacturer-scoped serial registration request, presents immutable ownership terms to the intended Entity's canonical owner, and only creates a physical device after explicit acceptance. It reuses the existing `device_registry`, `device_identifiers` and `device_custody_events` sources of truth.
+The workflow creates a manufacturer-scoped serial registration request, provides an owner-only offer retrieval RPC, presents immutable ownership terms to the intended Entity's canonical owner, and only creates a physical device after explicit acceptance. It reuses the existing `device_registry`, `device_identifiers` and `device_custody_events` sources of truth.
 
 The accepted device is registered and unprovisioned. No installation, credential, telemetry, data permission, operational authority or actuation is granted. Ownership changes are blocked by a trigger until a separate transfer-acceptance workflow exists.
 
