@@ -378,3 +378,5 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 **Report:** `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
 
 **Next:** finish A2.7S table classification and sharing RPC/session-context review, then implement policies/ACL changes only after disposable hosted-equivalent tests and explicit approval. A3.3–A3.5 runtime validation and A3.6 preflight remain open.
+
+- Follow-up schema-shape review classified all 37 Agritech tables into reference catalogue, device identity/credentials, resource/installation graph, role/authority governance, sharing agreements, dataset rights/stewardship, and telemetry/ingestion domains. This is preliminary classification only; table-specific owners, actions, scope predicates, lifecycle rules and negative tests remain to be defined before policy SQL.
