@@ -263,3 +263,13 @@ The contract test checks RLS, absence of policies/direct SELECT grants, immutabi
 - No local psql, Supabase CLI, pg_ctl, PostgreSQL server, Docker or Podman executable is available in this execution environment. No disposable PostgreSQL test was run.
 - Supabase live inspection remained read-only. No migration was applied; no table, policy, grant, credential, Edge Function or production setting was changed.
 - Next: capture complete live function/trigger/ACL DDL into a reviewed baseline artifact; resolve migration history without replay; complete A2.7S table classification and A2.7T real non-production Auth-session tests; then validate the A3.1 migration and SQL contract test against disposable PostgreSQL before implementing the device-authenticated ingestion gateway.
+
+
+## A3.1 SQL source-integrity correction — 17 December 2026
+
+- During final static review, the telemetry migration file was found to contain malformed channel/rejection regex constraints and duplicated trailing SQL fragments introduced while editing through the repository API. The migration was rebuilt from the original clean first-implementation commit, then the composite integrity changes were reapplied using safe literal replacements.
+- The current migration is one complete transaction with exactly three CREATE TABLE statements, one COMMIT, balanced SQL quotes/dollar-quoted blocks/parentheses, corrected channel-key regex using a literal dot character class, and a closed rejection-code regex.
+- The contract test was strengthened to check absence of direct table CRUD/TRUNCATE/REFERENCES/TRIGGER privileges for anon/authenticated/service_role, absence of schema USAGE, and absence of direct EXECUTE on the two trigger functions.
+- A lightweight lexical balance check passed for both SQL files. This is not PostgreSQL parsing or execution. No SQL migration/test was executed because no PostgreSQL runtime or parser is available here.
+- Latest clean migration blob SHA: abe5bb5651f8ca063b12739dd9d6c2557810c4c6. Latest contract test blob SHA: 768424d69737b6062eb52edc593489d63f5aff4d.
+- The SQL remains an unexecuted branch draft; do not apply to production.
