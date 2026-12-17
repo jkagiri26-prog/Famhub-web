@@ -12,7 +12,7 @@
 
 The migration adds a dedicated module-scoped permission, an append-only review-event ledger, and three atomic reviewer transactions for model approval/rejection, revision approval/rejection, and declared-capability verification/rejection.
 
-The workflow requires an active and verified manufacturer; revision review additionally requires an approved parent model. Submitters cannot review their own model/revision. Each state change and evidence event occurs in one transaction. Capability verification remains independent of model/revision approval.
+The workflow requires an active and verified manufacturer; revision review additionally requires an approved parent model. Submitters cannot review their own model/revision. Each state change and evidence event occurs in one transaction. Capability verification remains independent of model/revision approval and is restricted to existing published monitoring capability versions for the initial passive pilot; control/combined capabilities require later safety governance.
 
 ## Fail-closed controls
 
