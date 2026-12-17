@@ -12,7 +12,7 @@
 
 The workflow creates a manufacturer-scoped serial registration request, provides an owner-only offer retrieval RPC, presents immutable ownership terms to the intended Entity's canonical owner, and only creates a physical device after explicit acceptance. It reuses the existing `device_registry`, `device_identifiers` and `device_custody_events` sources of truth.
 
-The accepted device is registered and unprovisioned. No installation, credential, telemetry, data permission, operational authority or actuation is granted. Ownership changes are blocked by a trigger until a separate transfer-acceptance workflow exists.
+The accepted device is registered and unprovisioned. Only verified, published monitoring capabilities are attached with runtime status unknown; control/combined capabilities remain excluded. No installation, credential, telemetry, data permission, operational authority or actuation is granted. Ownership changes are blocked by a trigger until a separate transfer-acceptance workflow exists.
 
 The migration includes normalized serial uniqueness, pending-request uniqueness, idempotency and serial advisory locks, expiry handling, append-only request events, immutable request identity/terms, and owner-only offer/accept/decline functions.
 
