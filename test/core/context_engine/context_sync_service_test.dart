@@ -57,6 +57,18 @@ void main() {
       );
     });
 
+    test('rejects malformed session ids', () {
+      final claims = validClaims()..['session_id'] = 'not-a-uuid';
+      expect(
+        ContextSyncService.authSessionIdFromAccessToken(
+          token(claims),
+          expectedUserId: userId,
+          now: now,
+        ),
+        isNull,
+      );
+    });
+
     test('rejects tokens without a session id', () {
       final claims = validClaims()..remove('session_id');
       expect(
