@@ -97,6 +97,10 @@ begin
     end if;
   end loop;
 
+  if has_table_privilege('anon','system.workspaces','SELECT') then
+    raise exception 'Anonymous workspace catalog SELECT must remain revoked';
+  end if;
+
   if not has_table_privilege('anon','system.modules','SELECT')
      or not has_table_privilege('authenticated','system.modules','SELECT')
      or not has_table_privilege('anon','system.feature_flags','SELECT')
@@ -114,10 +118,10 @@ begin
     raise exception 'Catalog policy inventory differs from audited state';
   end if;
 
-  if not exists(select 1 from pg_policies where schemaname='system' and tablename='modules' and policyname='modules_read_catalog' and cmd='SELECT')
-     or not exists(select 1 from pg_policies where schemaname='system' and tablename='feature_flags' and policyname='feature_flags_read_catalog' and cmd='SELECT')
-     or not exists(select 1 from pg_policies where schemaname='system' and tablename='subscription_plans' and policyname='subscription_plans_read_catalog' and cmd='SELECT')
-     or not exists(select 1 from pg_policies where schemaname='system' and tablename='workspaces' and policyname='Authenticated can read workspace catalog' and cmd='SELECT') then
+  if not exists(select 1 from pg_policies where schemaname='system' and tablename='modules' and policyname='modules_read_catalog' and cmd='SELECT' and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2 and permissive='PERMISSIVE' and qual='true' and with_check is null)
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='feature_flags' and policyname='feature_flags_read_catalog' and cmd='SELECT' and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2 and permissive='PERMISSIVE' and qual='true' and with_check is null)
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='subscription_plans' and policyname='subscription_plans_read_catalog' and cmd='SELECT' and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2 and permissive='PERMISSIVE' and qual='true' and with_check is null)
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='workspaces' and policyname='Authenticated can read workspace catalog' and cmd='SELECT' and roles @> array['authenticated']::name[] and cardinality(roles)=1 and permissive='PERMISSIVE' and qual='true' and with_check is null) then
     raise exception 'An approved catalog SELECT policy is missing';
   end if;
 end
