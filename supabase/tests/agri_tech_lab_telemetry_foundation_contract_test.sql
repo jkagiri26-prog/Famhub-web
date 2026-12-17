@@ -121,6 +121,24 @@ BEGIN
         RAISE EXCEPTION 'Device credential verifier uniqueness is missing';
     END IF;
 
+    -- The lifecycle guard must protect expiry and prevent terminal-state
+    -- reactivation. This source-contract check complements later runtime
+    -- trigger tests in a disposable database.
+    IF position('NEW.expires_at IS DISTINCT FROM OLD.expires_at'
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0
+       OR position('OLD.lifecycle_status <> ''active'''
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0
+       OR position('A revoked or expired device credential is terminal'
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0 THEN
+        RAISE EXCEPTION 'Credential expiry/lifecycle immutability guard is incomplete';
+    END IF;
+
     -- Each observation must use a capability actually registered on the
     -- same device, and the installation episode must belong to that device.
     IF NOT EXISTS (
