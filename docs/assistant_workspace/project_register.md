@@ -292,3 +292,18 @@ Added `agritech.device_catalog.review` module permission (unmapped), append-only
 - Report: `docs/assistant_workspace/reports/agritech-a34-device-catalogue-review-implementation-2026-12-17.md`
 
 **Next:** complete A2.7T; inspect/designate reviewer roles before mapping the permission; execute isolated runtime tests; reconcile existing device identifiers; then implement physical-unit registration and separate custody/ownership acceptance. No production change, main merge or deployment authorized.
+
+## Agritech A3.5 — Physical device registration and initial ownership acceptance
+
+**Status:** Repository implementation committed to `Assistant_workspace`; not runtime-tested or applied to any database. Deliberately fails closed until A2.7T session-bound context and manufacturer registration role mapping are complete.
+
+Added manufacturer-scoped serial registration requests and immutable terms; owner-only offer retrieval, canonical-owner acceptance and decline transactions; normalized serial uniqueness; idempotency and advisory locks; expiry; append-only request events; and an owner immutability guard. Accepted devices are created in existing `device_registry` / `device_identifiers`, with custody evidence in `device_custody_events`, and remain `registered` / `unprovisioned`. No installation, credential, operational authority, data access or actuation is granted. Ownership transfer requires a separate accepted workflow.
+
+- Migration: `supabase/migrations/20261217180000_agri_device_unit_registration_and_ownership_acceptance.sql`
+- Contract test (not run): `supabase/tests/agri_device_unit_registration_and_ownership_acceptance_contract_test.sql`
+- Architecture: `docs/architecture/agritech-a35-device-unit-registration-and-ownership-acceptance.md`
+- Report: `docs/assistant_workspace/reports/agritech-a35-device-unit-registration-implementation-2026-12-17.md`
+
+Read-only production inspection on 17 December 2026 found 0 device rows, 0 device identifier rows and 0 normalized duplicate groups. No production writes/migrations occurred.
+
+**Next:** complete A2.7T; designate/map reviewer and manufacturer registration roles; validate A3.3–A3.5 in a disposable database; then build controlled read paths/UI and technician installation/commissioning. No production change, main merge or deployment authorized.
