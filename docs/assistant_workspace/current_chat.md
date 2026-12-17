@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
+**Status:** A3.1, A3.3, A3.4 and A3.5 migrations plus their four contract tests passed in a dedicated local Termux PostgreSQL 18.6 fixture on 17 Dec 2026. This is structural disposable validation only, not Supabase production/Auth/PostgREST runtime validation. A3.3–A3.5 remain repository-only; A3.1 was separately applied to production earlier. A2.7S RLS hardening and A2.7T Auth-session-bound context remain outstanding. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -1921,3 +1921,23 @@ $function$
 - Documentation only on `Assistant_workspace`. No migration, production write, grant, policy, permission mapping, API exposure, UI, deployment, hardware purchase, main merge or deployment was performed.
 
 **Next:** resolve A2.7T and obtain a reliable no-cost disposable PostgreSQL test route; validate A3.3–A3.5, then complete exact A3.6 schema/authority preflight before drafting implementation. Keep the production and role-mapping approval gates intact.
+
+
+## 17 December 2026 — Agritech A3.1–A3.5 disposable PostgreSQL validation
+
+**Result:** Four migrations applied and four SQL contract tests passed in a dedicated local Termux PostgreSQL 18.6 database, `agri_a31_a35_validation_20261217`. The four tests completed with `BEGIN / DO / ROLLBACK`.
+
+- A3.1 telemetry foundation migration and test passed.
+- A3.3 manufacturer onboarding migration and test passed.
+- A3.4 catalogue review migration and test passed.
+- A3.5 physical-unit registration and owner-acceptance migration and test passed.
+- A3.2 remains an architecture contract, not a migration in this sequence.
+- Post-migration local inventory: 19 tables; 11 RLS-enabled (new A3 tables), 8 pre-existing fixture tables RLS-disabled; zero policies and zero FORCE RLS.
+- A separate local privilege query returned 57 role/table combinations for anon, authenticated and service_role; all SELECT/INSERT/UPDATE/DELETE privilege checks were false.
+- These are fixture-only results. The fixture uses simplified synthetic `core.has_permission` and `agri_tech_lab.assert_sharing_signatory` helpers and a simulated `core.entity_context_sessions.session_id`; PostgreSQL 18.6 on Android is not hosted Supabase PostgreSQL 17.6. No real Auth, PostgREST, production grants/default privileges or API exposure behavior was tested.
+- The eight RLS-disabled fixture tables require production schema reconciliation and controlled A2.7S classification; absence of direct grants in this fixture is not a substitute for RLS or hosted ACL/API verification.
+- A3.3–A3.5 remain repository-only and were not applied to production. A3.1 was already applied to production separately; this validation did not change production.
+
+**Report:** `docs/assistant_workspace/reports/agritech-a31-a35-disposable-validation-2026-12-17.md`.
+
+**Next:** complete A2.7T Auth-session-bound context validation; complete A2.7S table classification and least-privilege access tests; resolve A3.1 credential key-version and retention/deletion prerequisites; then implement/test the A3.2 ingestion gateway in a disposable environment. Keep permissions unmapped, schema private and device activation disabled. No production migration, API exposure, deployment or main merge authorized by this validation.
