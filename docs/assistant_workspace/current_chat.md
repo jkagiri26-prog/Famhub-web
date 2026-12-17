@@ -1911,3 +1911,13 @@ $function$
 - Do not grant persistent Device Operator or Device Custodian roles to technicians merely for installation.
 - No structured device-specific technical qualification registry was found in the inspected tables. Any qualification reference must be scoped, verified, expiry/revocation-aware and privately evidenced.
 - Details recorded in A3.6 specification Section 17 and report Section 9. Documentation only; no production changes.
+
+
+## 17 December 2026 — A3.6 migration preflight checklist prepared
+
+- Added `docs/architecture/agritech-a36-migration-preflight-checklist.md` covering dependency gates, live-schema reinspection, proposed normalized tables, transaction/RPC requirements, constraints/indexes, RLS/ACL/permissions/exposure, disposable-database tests, and a future separately approved execution/postflight plan.
+- Explicit NO-GO for A3.6 migration implementation/execution: A2.7T session binding is absent/unvalidated; A3.3–A3.5 disposable runtime tests have not run; A3.1 credential/retention/ingestion prerequisites remain open; technician/provider and signatory contracts need exact confirmation; and installation episodes lack a one-active-episode-per-device invariant.
+- GitHub Actions startup failures produced no jobs; no SQL test has passed or failed on that runner.
+- Documentation only on `Assistant_workspace`. No migration, production write, grant, policy, permission mapping, API exposure, UI, deployment, hardware purchase, main merge or deployment was performed.
+
+**Next:** resolve A2.7T and obtain a reliable no-cost disposable PostgreSQL test route; validate A3.3–A3.5, then complete exact A3.6 schema/authority preflight before drafting implementation. Keep the production and role-mapping approval gates intact.
