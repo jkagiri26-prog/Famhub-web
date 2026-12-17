@@ -230,3 +230,12 @@ A4.12 does not:
 - run tests with production data or create a paid staging branch.
 
 **Outcome:** The existing `system` schema can remain exposed for narrow catalogs and approved RPCs, but the 42 RLS-disabled tables with full anon/authenticated CRUD must be closed before the schema is trusted. No existing secure server-side workflow engine is available for Agritech governance.
+
+
+## A4.13 inventory correction — 17 December 2026
+
+A fresh full live-table and ACL inventory supersedes the billing-table count in this A4.12 document. Of the twelve historical billing names in migration `20261014000001`, ten currently exist in `system`: `active_subscriptions`, `billing_accounts`, `commission_rules`, `invoice_items`, `invoices`, `module_access_rules`, `payout_disbursements`, `payout_requests`, `revenue_ledger`, and `wallet_balances`. `finance.payment_attempts` is in the separate `finance` schema, is already RLS-enabled and has no anon/authenticated SELECT grant; it is not part of this remediation. `transaction_reconciliation` was not found in the live catalog inventory.
+
+The fresh audit also identified ten additional RLS-enabled internal tables with no policies but full anon/authenticated CRUD grants: `dashboard_blocks`, `dashboard_descriptors`, `dashboard_layout_settings`, `organization_policies`, `policy_audit_logs`, `policy_profiles`, `policy_rules`, `widget_registry`, `workspace_business_types`, and `workspace_specializations`. These were omitted from the original A4.12 target list and are included in A4.13.
+
+The corrected 78-table breakdown is 42 RLS-disabled internal tables, 20 RLS-enabled internal tables with excessive client grants, 12 already-secured subscription/capability tables, and four approved SELECT-only catalogs. See `docs/architecture/agritech-a413-system-schema-client-access-hardening.md` and its report for the exact current inventory and migration contract.
