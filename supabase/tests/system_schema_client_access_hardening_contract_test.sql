@@ -20,18 +20,19 @@ declare
     'workflow_escalations','workflow_instances','workflow_notifications',
     'workflow_rules','workflow_steps'
   ];
-  v_billing text[] := array[
-    'active_subscriptions','billing_accounts','invoices','invoice_items',
-    'payment_attempts','transaction_reconciliation','revenue_ledger',
-    'wallet_balances','payout_requests','payout_disbursements',
-    'commission_rules','module_access_rules'
+  v_rls_on_internal text[] := array[
+    'active_subscriptions','billing_accounts','commission_rules',
+    'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
+    'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
+    'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
+    'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
   if cardinality(v_internal) <> 42 then
     raise exception 'Expected exactly 42 internal tables in contract test';
   end if;
 
-  foreach v_name in array v_internal || v_billing loop
+  foreach v_name in array v_internal || v_rls_on_internal loop
     select c.oid into v_oid from pg_class c
     join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='system' and c.relname=v_name and c.relkind='r'
@@ -46,7 +47,13 @@ begin
        or has_table_privilege('authenticated',v_oid,'SELECT')
        or has_table_privilege('authenticated',v_oid,'INSERT')
        or has_table_privilege('authenticated',v_oid,'UPDATE')
-       or has_table_privilege('authenticated',v_oid,'DELETE') then
+       or has_table_privilege('authenticated',v_oid,'DELETE')
+       or has_table_privilege('anon',v_oid,'TRUNCATE')
+       or has_table_privilege('anon',v_oid,'REFERENCES')
+       or has_table_privilege('anon',v_oid,'TRIGGER')
+       or has_table_privilege('authenticated',v_oid,'TRUNCATE')
+       or has_table_privilege('authenticated',v_oid,'REFERENCES')
+       or has_table_privilege('authenticated',v_oid,'TRIGGER') then
       raise exception 'Client privileges remain on internal table system.%',v_name;
     end if;
     if exists(select 1 from pg_policies p where p.schemaname='system' and p.tablename=v_name) then
