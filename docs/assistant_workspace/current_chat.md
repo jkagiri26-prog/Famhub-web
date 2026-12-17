@@ -1309,3 +1309,13 @@ $function$
 - Defined a device-authenticated Edge Function + narrow server-only DB gateway + farmer-read gateway. No direct client table exposure, no broad grants, and no migration apply.
 - A3.1 report design commit: `bc0a4d7decf9b4b5acb14b3689dea64d49d50acb`.
 - Next engineering action: resolve the migration-source/version history safely and complete A2.7S/A2.7T security gates, then implement additive telemetry DDL and contract tests on the assistant branch only.
+
+
+### A3.1 first additive repository implementation
+
+- Added `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql` on `Assistant_workspace`: private device credential verifier registry, immutable telemetry observations, and immutable ingestion/idempotency receipts. Reuses existing device, installation, capability and dataset IDs. RLS is enabled; no policies, schema grants, direct table grants or client RPCs are added.
+- Added `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql` for private-by-default, immutability and uniqueness contracts.
+- Corrected channel-key regex to use a literal character class. Reviewed file object counts and key SQL patterns.
+- Neither SQL file has been executed. No local/disposable PostgreSQL environment was available, and the repository's missing A2 baseline plus live migration version collision remain unresolved. Treat the migration as a repository draft only; do not apply to production.
+- No ingestion Edge Function, credential provisioning, farmer read gateway, or production grants are implemented yet. Device/installation/capability/dataset consistency must be enforced by the future server gateway.
+- Migration commit: `e4e54f26550270de28563fe857c66197d2e44f03`; contract test commit: `f67258a8df44b3833f1b721e09c8f3bb4faf7c0a`; regex correction: `e192f75c3c7029fab1ce5adf684469c95effe8fd`.
