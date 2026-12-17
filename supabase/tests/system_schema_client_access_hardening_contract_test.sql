@@ -29,8 +29,8 @@ declare
     'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
-  if cardinality(v_internal) <> 42 then
-    raise exception 'Expected exactly 42 internal tables in contract test';
+  if cardinality(v_internal) <> 42 or cardinality(v_rls_on_internal) <> 20 then
+    raise exception 'Expected exactly 42 RLS-disabled and 20 RLS-enabled internal tables in contract test';
   end if;
 
   foreach v_name in array v_internal || v_rls_on_internal loop
