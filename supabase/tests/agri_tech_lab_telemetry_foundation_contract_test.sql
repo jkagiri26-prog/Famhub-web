@@ -1,6 +1,6 @@
 -- ============================================================================
 -- A3.1 telemetry foundation contract checks.
--- Run after 20261217000001_agri_tech_lab_telemetry_foundation.sql in a
+-- Run after 20261217064338_agri_tech_lab_telemetry_foundation.sql in a
 -- disposable local/non-production database. This file performs assertions
 -- only and does not insert or mutate application data.
 -- ============================================================================
