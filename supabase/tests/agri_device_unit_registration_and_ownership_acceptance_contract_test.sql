@@ -190,8 +190,11 @@ BEGIN
     ) INTO v_definition;
     IF position('assert_sharing_signatory' IN v_definition) = 0
        OR position('unprovisioned' IN v_definition) = 0
-       OR position('registered' IN v_definition) = 0 THEN
-        RAISE EXCEPTION 'Owner acceptance must use canonical owner verification and leave the device unprovisioned';
+       OR position('registered' IN v_definition) = 0
+       OR position('device_capabilities' IN v_definition) = 0
+       OR position('interaction_kind = ''monitoring''' IN v_definition) = 0
+       OR position('runtime_status' IN v_definition) = 0 THEN
+        RAISE EXCEPTION 'Owner acceptance must use canonical owner verification, register unprovisioned device and attach only monitoring capabilities';
     END IF;
 END;
 $device_unit_registration_contract$;
