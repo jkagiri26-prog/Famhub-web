@@ -1869,3 +1869,22 @@ $function$
 
 - Passive-pilot refinement: capability review now permits verification only for existing `published` `monitoring` capability versions. Initial unit acceptance copies only those verified published monitoring mappings into `device_capabilities` with runtime status `unknown`; control/combined capabilities remain excluded pending separate safety governance. Contract tests updated accordingly (still not runtime-executed).
 - Additional integrity control: registered `device_registry` manufacturer/model/revision identity and initial `owner_entity_id` are immutable through ordinary updates; changes require separately designed governed workflows. Contract test checks both triggers.
+
+
+## 17 December 2026 — Agritech A3.6 technician installation and commissioning design
+
+**Status:** Design documented on `Assistant_workspace`; no schema or production implementation.
+
+- Inspected live operational-location, canonical farm/field/infrastructure link, resource, device-resource link, installation episode and authority assignment foundations.
+- Existing installation episodes already support planned, installed, commissioned, operational, suspended, maintenance, removed and closed states. Closed episodes are protected from mutation.
+- Canonical location links identify exactly one farm, field or infrastructure target. Host Entity must be resolved server-side from the canonical target (field through its parent farm). This is operational hosting consent in Vunio, not proof of legal land title.
+- Device-owner consent, host-operation consent, technician appointment/acceptance and commissioning verification must be independent and tied to exact immutable terms.
+- Generic non-direct authority-role labels are not sufficient consent evidence. The existing direct-authority flow requires an active/provisioned device and is not suitable for pre-provisioning installation.
+- A commissioned device remains registered/unprovisioned until A3.1 credential and passive-ingestion gates pass; only then may the installation become operational. The pilot remains monitoring-only.
+- Read-only production inspection found `authority_assignment_scopes` has RLS disabled, although no direct anon/authenticated/service_role table privileges were present in the inspected ACL check. Keep private; track separately for module hardening.
+- `device_custody_events` is absent from the inspected production schema; A3.5 remains repository-only until its migration is separately approved/applied.
+- Architecture: `docs/architecture/agritech-a36-technician-installation-and-commissioning.md`.
+- Report: `docs/assistant_workspace/reports/agritech-a36-technician-installation-design-2026-12-17.md`.
+- No migration, permission mapping, policy, grant, test row, API exposure, production write, deployment, hardware purchase or main-branch change was made.
+
+**Next:** Complete A2.7T and disposable validation of A3.3–A3.5; then design the exact installation work-order, independent consent, technician appointment and commissioning evidence transactions before implementation.
