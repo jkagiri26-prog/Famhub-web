@@ -76,3 +76,14 @@ No production SQL, DDL, grants, RLS, policies, data, functions, API configuratio
 ## Next step
 
 Obtain explicit approval to apply the reviewed migration to production. If approval is not granted, keep it staged on the workspace branch and continue with hosted API configuration confirmation and the server-side governance implementation design.
+
+
+## 17 December 2026 — final-source defect found and corrected
+
+After the user's initial approval, the final source was re-opened before execution. That check found an undeclared variable reference in the preflight block and a duplicated post-COMMIT SQL block. **No production migration was run.** The migration was corrected on `Assistant_workspace` in commit `686bf8875c7d4950be1b9821836dd8efcefb16d6`.
+
+Post-correction static checks confirm: the preflight no longer references the undeclared variable; there is exactly one COMMIT, one postflight block, one catalog-write revoke block, and 42 explicit RLS-enable statements; the transaction ends the file. The 20-table RLS-enabled target array remains declared in the postflight block.
+
+A fresh read-only production preflight confirms exactly 78 system base tables and the expected live groups: 42/42 RLS-disabled tables with full anon/authenticated CRUD; 20/20 RLS-enabled internal tables with zero policies and full client CRUD; 12/12 already-secured tables with zero client CRUD grants. The four catalogs each retain one policy and currently have client write grants; the approved SELECT paths are present. The proposed migration version is still absent from migration history.
+
+The corrected source has **not** been applied. Runtime SQL tests remain unrun; the live preflight is catalog evidence, not a runtime contract-test PASS. Because the SQL changed after the initial approval, obtain fresh explicit approval for the corrected file before execution.
