@@ -1323,7 +1323,7 @@ $function$
 
 ### A3.1 first additive repository implementation
 
-- Added `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql` on `Assistant_workspace`: private device credential verifier registry, immutable telemetry observations, and immutable ingestion/idempotency receipts. Reuses existing device, installation, capability and dataset IDs. RLS is enabled; no policies, schema grants, direct table grants or client RPCs are added.
+- Added `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` on `Assistant_workspace`: private device credential verifier registry, immutable telemetry observations, and immutable ingestion/idempotency receipts. Reuses existing device, installation, capability and dataset IDs. RLS is enabled; no policies, schema grants, direct table grants or client RPCs are added.
 - Added `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql` for private-by-default, immutability and uniqueness contracts.
 - Corrected channel-key regex to use a literal character class. Reviewed file object counts and key SQL patterns.
 - Neither SQL file has been executed. No local/disposable PostgreSQL environment was available, and the repository's missing A2 baseline plus live migration version collision remain unresolved. Treat the migration as a repository draft only; do not apply to production.
@@ -1454,3 +1454,5 @@ $function$
 - No data rows were written. No device gateway, provisioning endpoint, farmer read API/RPC, Edge Function or client access was added. These tables remain private.
 - Disposable PostgreSQL runtime/contract tests remain blocked; catalog verification is not a runtime PASS. A2.7S remains unapplied and requires separate approval after final review. No main merge or Cloudflare deployment.
 - Updated report: `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md`.
+
+- Migration-history alignment: Supabase's apply-migration API recorded server-assigned version `20261217064338`; renamed the repository migration file to `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` and removed the stale `20261217000001` filename to prevent future CLI replay attempts. This is a repository-only filename correction; no further database DDL was run.
