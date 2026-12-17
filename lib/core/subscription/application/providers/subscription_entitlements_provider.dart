@@ -14,11 +14,18 @@ final subscriptionEntitlementsRepositoryProvider =
 final subscriptionEntitlementsProvider =
     FutureProvider<SubscriptionEntitlements>((ref) async {
       final context = ref.watch(contextProvider);
-      if (context.isGuest) return SubscriptionEntitlements.unverified;
+      final entityId = context.entityId;
+      if (context.isGuest || entityId == null || entityId.isEmpty) {
+        return SubscriptionEntitlements.unverified;
+      }
 
       final result = await ref
           .watch(subscriptionEntitlementsRepositoryProvider)
-          .resolve(entityId: context.entityId);
+          .resolve(entityId: entityId);
+      // Never let a stale result grant access after an Entity switch.
+      if (result.entityId != entityId) {
+        return SubscriptionEntitlements.unverified;
+      }
 
       final end = result.endDate?.toUtc();
       if (end != null && result.isActive) {
