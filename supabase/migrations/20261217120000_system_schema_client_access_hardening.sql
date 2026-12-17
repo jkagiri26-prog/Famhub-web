@@ -23,12 +23,12 @@ declare
     'workflow_escalations','workflow_instances','workflow_notifications',
     'workflow_rules','workflow_steps'
   ];
-  v_count integer;
+  v_rls boolean;
   v_oid oid;
 begin
   -- Fail closed if the audited object inventory or ACL/RLS state has drifted.
   foreach v_name in array v_expected loop
-    select c.oid, c.relrowsecurity into v_oid, v_count
+    select c.oid, c.relrowsecurity into v_oid, v_rls
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'system' and c.relname = v_name and c.relkind = 'r';
@@ -36,7 +36,7 @@ begin
     if v_oid is null then
       raise exception 'A4.13 preflight: expected system.% table is missing', v_name;
     end if;
-    if v_count::boolean then
+    if v_rls then
       raise exception 'A4.13 preflight: system.% RLS state changed; expected disabled', v_name;
     end if;
     if exists (
@@ -60,16 +60,26 @@ begin
   end loop;
 
   if cardinality(v_expected) <> 42 then
-    raise exception 'A4.13 preflight: migration target inventory is not 42 tables';
+    raise exception 'A4.13 preflight: RLS-disabled target inventory is not 42 tables';
+  end if;
+  if cardinality(array[
+    'active_subscriptions','billing_accounts','commission_rules',
+    'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
+    'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
+    'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
+    'widget_registry','workspace_business_types','workspace_specializations'
+  ]) <> 17 then
+    raise exception 'A4.13 preflight: RLS-enabled internal target inventory is not 17 tables';
   end if;
 
-  -- The twelve billing-ledger tables are already RLS-enabled and policy-free.
-  -- Their unexpected client grants are removed without changing server grants.
+  -- These 20 additional internal tables are already RLS-enabled and have no
+  -- policies. They still have full direct client CRUD grants; remove those.
   foreach v_name in array array[
-    'active_subscriptions','billing_accounts','invoices','invoice_items',
-    'payment_attempts','transaction_reconciliation','revenue_ledger',
-    'wallet_balances','payout_requests','payout_disbursements',
-    'commission_rules','module_access_rules'
+    'active_subscriptions','billing_accounts','commission_rules',
+    'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
+    'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
+    'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
+    'widget_registry','workspace_business_types','workspace_specializations'
   ] loop
     select c.oid into v_oid
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -184,10 +194,12 @@ enable row level security;
 
 -- Restore the original migration's intended least-privilege state for billing.
 revoke all privileges on table
-  system.active_subscriptions, system.billing_accounts, system.invoices,
-  system.invoice_items, system.payment_attempts, system.transaction_reconciliation,
-  system.revenue_ledger, system.wallet_balances, system.payout_requests,
-  system.payout_disbursements, system.commission_rules, system.module_access_rules
+  system.active_subscriptions, system.billing_accounts, system.commission_rules,
+  system.dashboard_blocks, system.dashboard_descriptors, system.dashboard_layout_settings,
+  system.organization_policies, system.policy_audit_logs, system.policy_profiles,
+  system.policy_rules, system.payout_disbursements, system.payout_requests,
+  system.revenue_ledger, system.wallet_balances, system.widget_registry,
+  system.workspace_business_types, system.workspace_specializations
 from anon, authenticated;
 
 -- The four catalogs retain SELECT and their existing RLS policies, but lose
@@ -215,14 +227,15 @@ declare
     'workflow_escalations','workflow_instances','workflow_notifications',
     'workflow_rules','workflow_steps'
   ];
-  v_billing text[] := array[
-    'active_subscriptions','billing_accounts','invoices','invoice_items',
-    'payment_attempts','transaction_reconciliation','revenue_ledger',
-    'wallet_balances','payout_requests','payout_disbursements',
-    'commission_rules','module_access_rules'
+  v_rls_on_internal text[] := array[
+    'active_subscriptions','billing_accounts','commission_rules',
+    'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
+    'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
+    'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
+    'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
-  foreach v_name in array v_internal || v_billing loop
+  foreach v_name in array v_internal || v_rls_on_internal loop
     select c.oid into v_oid
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='system' and c.relname=v_name and c.relkind='r';
@@ -236,7 +249,13 @@ begin
        or has_table_privilege('authenticated',v_oid,'SELECT')
        or has_table_privilege('authenticated',v_oid,'INSERT')
        or has_table_privilege('authenticated',v_oid,'UPDATE')
-       or has_table_privilege('authenticated',v_oid,'DELETE') then
+       or has_table_privilege('authenticated',v_oid,'DELETE')
+       or has_table_privilege('anon',v_oid,'TRUNCATE')
+       or has_table_privilege('anon',v_oid,'REFERENCES')
+       or has_table_privilege('anon',v_oid,'TRIGGER')
+       or has_table_privilege('authenticated',v_oid,'TRUNCATE')
+       or has_table_privilege('authenticated',v_oid,'REFERENCES')
+       or has_table_privilege('authenticated',v_oid,'TRIGGER') then
       raise exception 'A4.13 postflight: direct client table privilege remains on system.%', v_name;
     end if;
   end loop;
