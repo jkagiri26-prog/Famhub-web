@@ -36,7 +36,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.72);
+    _pageController = PageController(viewportFraction: 0.34);
   }
 
   @override
@@ -160,7 +160,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                           _pageController.initialPage.toDouble();
                       distance = (page - index).abs().clamp(0.0, 1.0).toDouble();
                     }
-                    final scale = 1.0 - (distance * 0.10);
+                    final scale = 1.10 - (distance * 0.22);
                     return Transform.scale(
                       scale: scale,
                       alignment: Alignment.bottomCenter,
