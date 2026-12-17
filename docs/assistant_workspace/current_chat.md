@@ -1766,3 +1766,16 @@ $function$
 - Updated standing decisions and project register. Documentation only; no code, UI, API, database, production, hardware, main-branch or deployment changes.
 
 **Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20.
+
+
+
+
+## 17 December 2026 — Agritech implementation reliability and affordability requirement
+
+- User emphasized that implementation must produce a dependable system with few avoidable problems through earlier planning, while remaining efficient and affordable.
+- Added A50 section 21 as a mandatory engineering requirement: plan each slice before coding; reuse verified Vunio foundations; prefer modular/simple designs over premature microservices; design for intermittent power/connectivity; use bounded local buffering, idempotency and safe retry/reconnect; control full lifecycle costs; apply quotas and retention budgets; build observability, data freshness, tested recovery and rollback; and stage releases based on evidence.
+- Security, privacy and physical safety are explicitly non-negotiable. Cost reduction cannot weaken authorization, isolation, audit, local interlocks, manual override, emergency stop or independent high-risk review.
+- The engineering decision rule is to choose the simplest secure design that meets the farmer's need, prove it under realistic failure conditions, measure full operating cost and expand only when evidence supports it.
+- Updated standing decisions and project register. Documentation only; no code, infrastructure, paid resource, hardware, production, main-branch or deployment changes.
+
+**Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 21.
