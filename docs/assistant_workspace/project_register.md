@@ -332,3 +332,14 @@ Detailed the work-order and consent transaction contract in the A3.6 architectur
 
 
 A3.6 preflight confirmed existing profiles, Entity memberships and an accepted Agritech role-assignment workflow, including an Installation Coordinator role. These establish identity and Entity-scoped coordination authority, not proof of trade competence or a temporary per-job technician appointment. Keep those concerns separate; no device-qualification registry was found in inspected tables. See A3.6 specification Section 17.
+
+
+### A3.6 migration preflight readiness
+
+**Status:** Preflight checklist prepared; migration implementation remains NO-GO.
+
+Checklist: `docs/architecture/agritech-a36-migration-preflight-checklist.md`.
+
+The checklist defines dependency gates, live-schema reinspection, proposed work-order/consent/appointment/commissioning/event records, transactional RPC requirements, active-episode concurrency invariant, RLS/ACL/permission/exposure controls, disposable PostgreSQL tests and future postflight evidence. Current blockers: A2.7T session-bound context, A3.3–A3.5 runtime validation, A3.1 credential/retention/ingestion readiness, exact signatory and technician/provider contracts, and the missing one-active-episode-per-device invariant. GitHub Actions startup failures have not run tests.
+
+Documentation only. No migration implementation or production change, role mapping, API exposure, deployment or main-branch change authorized.
