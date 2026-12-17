@@ -258,8 +258,16 @@ EXECUTE FUNCTION agri_tech_lab.reject_device_custody_event_mutation();
 REVOKE ALL ON FUNCTION agri_tech_lab.reject_device_custody_event_mutation()
     FROM PUBLIC, anon, authenticated, service_role;
 
--- Private by default. No client policies, schema grants, table grants,
--- RPCs, or Data API exposure are introduced by this migration.
+-- Private by default. Explicitly remove any default table grants as well
+-- as leaving the schema unexposed. No client policies, RPCs or Data API access.
+REVOKE ALL ON TABLE
+    agri_tech_lab.manufacturer_partners,
+    agri_tech_lab.device_model_catalog,
+    agri_tech_lab.device_model_revisions,
+    agri_tech_lab.device_model_revision_capabilities,
+    agri_tech_lab.device_custody_events
+FROM PUBLIC, anon, authenticated, service_role;
+
 ALTER TABLE agri_tech_lab.manufacturer_partners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_model_catalog ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_model_revisions ENABLE ROW LEVEL SECURITY;
