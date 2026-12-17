@@ -1753,3 +1753,16 @@ $function$
 
 **A50 specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
 **Next engineering priority:** A3.1 validation/reconciliation and secure ingestion, subject to existing gates.
+
+
+
+
+## 17 December 2026 — Agritech workforce and operations framework
+
+- User agreed to document the future workforce needed to operate a mature Agritech ecosystem, including developers, technicians and other operational specialists.
+- Added A50 section 20 covering workforce groups and responsibilities; flexible central-team/partner delivery; regional technician coverage; role-specific training, competence and scoped authorization; independence of safety review; least-privilege access; farmer consent; service lifecycle; incident and quality controls; and phased operational readiness.
+- The model may combine Vunio staff with vetted independent technicians, local service businesses, cooperatives, institutions, manufacturers and partners. It does not assume all roles are direct employees.
+- Added measurable workforce acceptance criteria and a clear boundary: this is future planning only, not hiring, contracting, certification, partner onboarding, spending or field-operation approval.
+- Updated standing decisions and project register. Documentation only; no code, UI, API, database, production, hardware, main-branch or deployment changes.
+
+**Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20.
