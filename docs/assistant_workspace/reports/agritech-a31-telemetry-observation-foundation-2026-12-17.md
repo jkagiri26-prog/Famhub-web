@@ -338,3 +338,18 @@ The reference captures now make a precise live inventory available. Next work is
 - The live definitions all add `ON DELETE RESTRICT`, while the recovered source migration omits explicit delete actions (defaulting to PostgreSQL's NO ACTION behavior). This is a behavioral difference that must be retained in any accurate live baseline.
 - Source/live differences remain: 108 vs 166 CHECK constraints; 4 vs 19 UNIQUE constraints; no explicit indexes in source vs 104 live indexes (53 constraint-backed, 51 standalone).
 - A fresh Supabase security issues check reports 76 project-wide tables under the critical RLS-disabled-in-exposed-schemas check and 11 SECURITY DEFINER views. This is project-wide, not an Agritech-only count; do not scope-creep into unrelated schemas during A3.1.
+
+
+## Independent live preflight recheck — 17 December 2026
+
+This was a read-only catalog inspection through the connected Supabase backend; it was not a migration test and did not change production.
+
+- Confirmed the complete 34-table Agritech inventory is present (34/34) and all eight A3.1 prerequisite columns exist (8/8).
+- Confirmed the existing `device_capabilities(device_id, capability_version_id)` unique index required by the observation composite FK is present (one matching unique index).
+- Current live row counts for `device_capabilities`, `dataset_registry` and `installation_episodes` are all zero. This reduces immediate duplicate-data concerns for the new composite indexes, but does not replace execution validation.
+- RLS remains enabled on 17/34 existing tables and disabled on the other 17; this exactly matches the A2.7S target set. The proposed migration's 34-table list matches the live inventory.
+- Function ACL inspection confirms exactly seven authenticated-executable non-trigger functions in `agri_tech_lab`, matching the seven intended sharing lifecycle RPCs. The six trigger functions targeted by A2.7S currently inherit PUBLIC EXECUTE (and therefore appear executable by anon/authenticated/service_role); the proposed revokes address those six. The seven RPC signatures, SECURITY DEFINER flags and pinned empty search paths match the current live definitions.
+- The latest critical security scan reports 76 RLS-disabled-in-exposed-schema findings and 11 SECURITY DEFINER view findings project-wide. These counts are not Agritech-only and remain an unresolved API-reachability/advisor discrepancy; no unrelated schemas were changed.
+- Migration history still does not contain versions `20261217000001` or `20261217000002`. Neither migration was applied.
+
+**Test classification:** live catalog preflight passed for the checks above. PostgreSQL parsing, transactional migration execution, trigger invocation after EXECUTE revocation, behavioral constraint/immutability tests and authenticated PostgREST/API denial tests remain unrun. Do not treat this preflight as runtime validation or production approval.
