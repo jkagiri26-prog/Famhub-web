@@ -108,3 +108,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Compared recovered baseline to live catalog: 34/34 table/column parity, but extra live CHECK/UNIQUE constraints and standalone indexes require provenance. Added A2.7S table classification and branch-only RLS hardening migration/test. Runtime validation pending. | A3.1 report; A2.7S classification report; SQL migration/test drafts |
+
+
+| 2026-12-17 | Agritech Lab | Confirmed there is no existing non-production Supabase branch. A3.1/A2.7S SQL remains unexecuted; creating a disposable branch requires separate cost/organization confirmation. | Current A3.1 report and SQL contract drafts |
