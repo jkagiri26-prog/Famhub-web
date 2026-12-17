@@ -1402,3 +1402,15 @@ $function$
 - A2.7T remains pending real Auth-session lifecycle and concurrency validation. Preserve the guest Farm Management workspace behavior when reconciling its branch changes with `main`.
 - Workspace documentation commits: README `b0778a821b4f6366a908499cfc6d734d7e9448c7`; standing decisions `d9afedeb5757d24782c254041471a38c1cfcbd87`. The active handover was also refreshed on this branch.
 - No production schema, grants, policies, credentials, Edge Functions, data, or deployments were changed.
+
+
+## 17 December 2026 — Independent live preflight recheck
+
+- ChatGPT re-fetched the current A3.1/A2.7S migrations, contract tests and reports from `Assistant_workspace`, then ran read-only Supabase catalog queries against project `erbxiqdfjmqnoeyjupru`.
+- Confirmed 34/34 expected Agritech tables and 8/8 A3.1 prerequisite columns; the required `device_capabilities(device_id, capability_version_id)` unique index exists. Current row counts for `device_capabilities`, `dataset_registry` and `installation_episodes` are zero.
+- Confirmed exactly 17/34 existing tables have RLS enabled, matching the A2.7S migration target list. The A2.7S table list matches the live 34-table inventory.
+- Live function ACLs match the A2.7S intended before/after contract: seven authenticated-executable non-trigger sharing RPCs; six targeted trigger-returning functions currently inherit PUBLIC EXECUTE and are named for revocation in the draft. Their current signatures/configuration match the contract test.
+- Fresh critical scan: 76 RLS-disabled-in-exposed-schema findings and 11 SECURITY DEFINER view findings project-wide. API-level reachability discrepancy remains unresolved.
+- The two proposed migration versions remain absent from live history. No DDL, grants, policies, data or configuration were changed.
+- **Test status:** read-only catalog preflight passed for the enumerated checks. Neither migration nor contract test was executed; PostgreSQL runtime/trigger behavior and authenticated PostgREST denial still require non-production testing. Production is not a test target.
+- Next: hand the exact existing migration and contract-test SQL to the Supabase internal backend assistant for genuine non-production PostgreSQL execution only if it has a safe non-production target. If it has no such target, request a disposable Supabase branch cost quote before creating one; do not test by applying/rolling back on production.
