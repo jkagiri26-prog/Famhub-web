@@ -1976,4 +1976,4 @@ Added exact active-Entity matching to the shared entitlement model/provider and 
 Tests were added/updated for malformed session IDs, Entity-matched capabilities and absence of the hardcoded context tier. **No Dart/Flutter or PostgreSQL tests were executed here.** Controller race tests and the dedicated disposable A2.7T Auth-session SQL fixture are still required.
 
 **Report:** `docs/assistant_workspace/reports/auth-session-bound-context-a27t-entity-entitlement-implementation-2026-12-17.md`.
-**Latest implementation commit:** `63df8cdaf2db48b4fc6a6c4ce2233a75f163ce37` (report and handover commits follow it).
+**Latest implementation commit:** `69f8373b7a59b7aa3b2f2c0ade865ea8f79fffd2` (JWT UUID claim validation follow-up).
