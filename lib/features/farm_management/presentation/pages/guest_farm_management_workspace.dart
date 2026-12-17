@@ -151,11 +151,11 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
         _panel(
           context,
           title: 'Recent farm activity',
-          child: const Column(
+          child: Column(
             children: [
-              _ActivityRow(title: 'Applied organic manure', subtitle: 'Coffee block A · 15 Dec'),
-              _ActivityRow(title: 'Pruned coffee bushes', subtitle: 'Coffee block A · 12 Dec'),
-              _ActivityRow(title: 'Vaccinated poultry', subtitle: 'Poultry unit · 10 Dec'),
+              _ActivityRow(title: 'Applied organic manure', subtitle: 'Coffee block A · 15 Dec', onTap: () => _promptSignIn(context, 'open your activity record')),
+              _ActivityRow(title: 'Pruned coffee bushes', subtitle: 'Coffee block A · 12 Dec', onTap: () => _promptSignIn(context, 'open your activity record')),
+              _ActivityRow(title: 'Vaccinated poultry', subtitle: 'Poultry unit · 10 Dec', onTap: () => _promptSignIn(context, 'open your activity record')),
             ],
           ),
         ),
@@ -179,10 +179,10 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
           _FarmRow(name: 'Greenview Sample Farm', location: 'Murang’a · 2.4 acres', onTap: () => _promptSignIn(context, 'switch farms')),
         ])),
         const SizedBox(height: 14),
-        _panel(context, title: 'Selected farm structure', child: const Column(children: [
-          _ActivityRow(title: 'Coffee block A', subtitle: '0.8 acres · 420 plants'),
-          _ActivityRow(title: 'Maize field B', subtitle: '0.5 acres · 2 crop records'),
-          _ActivityRow(title: 'Poultry unit', subtitle: 'Housing · 18 birds'),
+        _panel(context, title: 'Selected farm structure', child: Column(children: [
+          _ActivityRow(title: 'Coffee block A', subtitle: '0.8 acres · 420 plants', onTap: () => _promptSignIn(context, 'open field details')),
+          _ActivityRow(title: 'Maize field B', subtitle: '0.5 acres · 2 crop records', onTap: () => _promptSignIn(context, 'open field details')),
+          _ActivityRow(title: 'Poultry unit', subtitle: 'Housing · 18 birds', onTap: () => _promptSignIn(context, 'open livestock details')),
         ])),
         const SizedBox(height: 14),
         _actionButton(context, 'Create a farm', Icons.add, 'create a farm'),
@@ -223,10 +223,10 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
       children: [
         _sectionTitle(context, 'Reports & Insights', 'A sample snapshot of farm performance.'),
         const SizedBox(height: 12),
-        _panel(context, title: 'Production summary', child: const Column(children: [
-          _ActivityRow(title: 'Coffee harvest', subtitle: 'Estimated 185 kg · Current season'),
-          _ActivityRow(title: 'Maize harvest', subtitle: 'Estimated 6 bags · Current season'),
-          _ActivityRow(title: 'Egg production', subtitle: '42 trays · This month'),
+        _panel(context, title: 'Production summary', child: Column(children: [
+          _ActivityRow(title: 'Coffee harvest', subtitle: 'Estimated 185 kg · Current season', onTap: () => _promptSignIn(context, 'open production details')),
+          _ActivityRow(title: 'Maize harvest', subtitle: 'Estimated 6 bags · Current season', onTap: () => _promptSignIn(context, 'open production details')),
+          _ActivityRow(title: 'Egg production', subtitle: '42 trays · This month', onTap: () => _promptSignIn(context, 'open production details')),
         ])),
         const SizedBox(height: 14),
         _actionButton(context, 'Generate report', Icons.assessment_outlined, 'generate and save a report'),
@@ -318,9 +318,10 @@ class _FarmRow extends StatelessWidget {
 }
 
 class _ActivityRow extends StatelessWidget {
-  const _ActivityRow({required this.title, required this.subtitle});
+  const _ActivityRow({required this.title, required this.subtitle, this.onTap});
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -328,5 +329,6 @@ class _ActivityRow extends StatelessWidget {
     leading: const Icon(Icons.check_circle_outline, color: Colors.green),
     title: Text(title),
     subtitle: Text(subtitle),
+    onTap: onTap,
   );
 }
