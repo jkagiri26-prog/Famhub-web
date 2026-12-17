@@ -14,7 +14,19 @@ class GuestTraderWorkspace extends StatelessWidget {
     'Sales',
     'Listings',
     'Payments',
+    'More',
   ];
+
+  IconData _tabIcon(String tab) => switch (tab) {
+        'Overview' => Icons.dashboard_outlined,
+        'Inventory' => Icons.inventory_2_outlined,
+        'Procurement' => Icons.shopping_cart_outlined,
+        'Sales' => Icons.trending_up,
+        'Listings' => Icons.storefront_outlined,
+        'Payments' => Icons.payments_outlined,
+        'More' => Icons.more_horiz,
+        _ => Icons.circle_outlined,
+      };
 
   void _promptSignIn(BuildContext context, String action) {
     showDialog<void>(
@@ -115,7 +127,19 @@ class GuestTraderWorkspace extends StatelessWidget {
               child: TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: [for (final tab in _tabs) Tab(text: tab)],
+                tabs: [
+                  for (final tab in _tabs)
+                    Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(_tabIcon(tab), size: 16),
+                          const SizedBox(width: 4),
+                          Text(tab),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
             const Divider(height: 1),
@@ -146,6 +170,11 @@ class GuestTraderWorkspace extends StatelessWidget {
                     ('Sales order payment', 'KES 36,000 · M-Pesa', 'Completed · Sample transaction'),
                     ('Hotel order payment', 'KES 78,000 · Bank', 'Pending · Sample transaction'),
                     ('Cancelled order refund', 'KES 12,500 · M-Pesa', 'Refunded · Sample transaction'),
+                  ]),
+                  _records(context, 'More', Icons.more_horiz, const [
+                    ('Business profile', 'Business details and operating information', 'Sign in to manage your profile'),
+                    ('Facilities and locations', 'Stores, branches and operating sites', 'Sample workspace information'),
+                    ('Members and team', 'Business access and team responsibilities', 'Sign in to manage access'),
                   ]),
                 ],
               ),
