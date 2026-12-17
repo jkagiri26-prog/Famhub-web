@@ -1779,3 +1779,27 @@ $function$
 - Updated standing decisions and project register. Documentation only; no code, infrastructure, paid resource, hardware, production, main-branch or deployment changes.
 
 **Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 21.
+
+
+
+
+## 17 December 2026 — Agritech A3.1 telemetry foundation reconciliation
+
+- Read-only production inspection confirms migration history version `20261217064338` (`agri_tech_lab_telemetry_foundation`). The three A3.1 tables exist with RLS enabled, zero policies, no direct table grants to anon/authenticated/service_role, and no schema USAGE for those roles.
+- Confirmed expected indexes, constraints, foreign keys and enabled trigger objects. Trigger functions are SECURITY INVOKER with an empty search_path. The inspected device, capability, installation, dataset and telemetry tables currently have zero rows.
+- No Agritech ingestion Edge Function exists. No real device, credential, dataset or telemetry record has been provisioned.
+- Identified RLS-disabled dataset dependencies, including dataset_registry and related rights/retention/deletion tables. Existing ACL evidence shows no direct role grants, but these dependencies must be included in the module-scoped security gate before new access is introduced.
+- Identified a real-ingestion blocker: A3.1 immutability triggers reject all UPDATE/DELETE, with no controlled retention/deletion path aligned to dataset_retention_controls and dataset_deletion_requests. The receipt-to-observation FK also constrains purge order.
+- Added pre-provisioning requirement to define HMAC pepper/key-version rotation; the current credential table has no explicit verifier-key-version field.
+- Catalog verification is complete; runtime contract tests are NOT RUN. Production was not used as a test environment. Only the Supabase main database branch exists; no paid disposable branch was created.
+- Exact report: `docs/assistant_workspace/reports/agritech-a31-telemetry-foundation-reconciliation-2026-12-17.md`.
+
+## 17 December 2026 — Agritech A3.2 secure ingestion design
+
+- Drafted `docs/architecture/agritech-a32-secure-device-ingestion-contract.md` as an architecture-only contract.
+- Proposed dedicated device-authenticated Edge Function, per-device credentials over TLS, server-side mapping of device/installation/published capability/dataset, bounded batches with per-observation idempotency, atomic observation/receipt writes, rate limits, safe retry/reconnect and sanitized diagnostics.
+- Device payloads must not choose trusted device/farm/installation/capability/dataset IDs or rights/authority claims. Invalid unauthenticated traffic must not be allowed to fill the durable receipt table.
+- Proposed narrow server-only database gateway with no direct client or service-role table grants; no farmer read API or physical command path in A3.2.
+- Real ingestion remains blocked on A3.1 runtime validation, dataset dependency security, retention/deletion design, channel/capability mapping and credential key-version strategy. First validation must use simulated devices and synthetic readings in a disposable database.
+- Corrected the A3.1 test file's migration reference to the actual applied version `20261217064338`. The already-applied migration source file was not edited despite its stale embedded header comment.
+- Documentation and test-comment correction only. No production SQL, grants, Edge Function, API, device provisioning, hardware, paid branch, main merge or deployment.
