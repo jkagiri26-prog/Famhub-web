@@ -172,3 +172,17 @@ Maintain a broad, evolving register of candidate farm workflows so the Agritech 
 Treat these as discovery and research opportunities, not current capabilities or unconditional delivery commitments. Evaluate each against farmer value, affordability, device compatibility, connectivity, data rights, owner/operator authority, maintenance, accessibility and safety. Capture manual/low-cost alternatives so farmers without automation hardware are not excluded.
 
 Use a maturity ladder: record → observe → alert → advise → farmer-confirmed assist → supervised automation → autonomous operation only where specifically justified and approved. This ladder does not replace R0–R5 risk classification. Spraying, feed dispensing, pumps/valves, motors, gates and other physical mechanisms require individual hazard analysis and separate governance. R4 remains disabled by default, R5 prohibited by default, and the first pilot monitoring-only. AI-generated instructions never authorize or deploy an action.
+
+
+### 14. Agritech workforce and operations
+
+**Status: APPROVED FUTURE OPERATING-MODEL REQUIREMENT; planning only**
+
+- Design Agritech to support a future mix of Vunio product/operations staff, software and IoT developers, embedded/firmware specialists, field technicians, agricultural specialists, safety/security reviewers, farmer support/trainers, data-quality analysts, manufacturers and service partners.
+- Do not assume every role must be a direct employee. A small central team may work with vetted independent technicians, local service businesses, cooperatives, institutions and manufacturers under defined scopes and accountability.
+- Plan role-specific competence profiles, practical training/assessment, verifiable scoped authorization records, refreshers and clear escalation. Vunio training must not be represented as a substitute for statutory licences, professional registration or manufacturer authorization.
+- Keep site access, device operation, data rights, program authorship, safety review, approval and deployment authority distinct. Apply least privilege, audit, farmer consent and independent review for material-risk work.
+- Establish documented installation, commissioning, handover, maintenance, repair, incident, complaint and decommissioning procedures, with transparent costs and realistic service coverage.
+- Grow regional coverage and employment opportunities only as demand, training capacity, parts availability, affordability and service quality are demonstrated.
+- Reuse existing identity, Entity, authority, audit, workflow, Finance and Marketplace systems; do not create parallel permission, identity, ledger or safety-approval systems.
+- Detailed future framework: `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20. This decision is not a hiring, contracting, certification, marketplace-launch or spending authorization.
