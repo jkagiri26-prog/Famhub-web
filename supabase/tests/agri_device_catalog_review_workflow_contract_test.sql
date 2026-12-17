@@ -138,7 +138,9 @@ BEGIN
         'agri_tech_lab._require_device_catalog_reviewer()'::regprocedure
     ) INTO v_definition;
     IF position('session_id' IN v_definition) = 0
-       OR position('core.has_permission' IN v_definition) = 0 THEN
+       OR position('core.has_permission' IN v_definition) = 0
+       OR position('ORDER BY ecs.is_default' IN v_definition) = 0
+       OR position('core.entity_members' IN v_definition) = 0 THEN
         RAISE EXCEPTION 'Reviewer gate must require Auth-session-bound context and core permission';
     END IF;
 END;
