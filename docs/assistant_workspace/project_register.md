@@ -200,3 +200,18 @@ Regional technician coverage and employment opportunities should grow only as de
 **Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20.
 
 No hiring, contracting, certification programme, partner onboarding, new permissions, field operations, spending, application/database implementation, production change, main merge or deployment is authorized by this planning decision.
+
+
+## Agritech implementation quality: reliability, simplicity and affordability
+
+**Status:** Approved engineering requirement; implementation policy/design only.
+
+Future Agritech implementation must optimize for dependable operation and low total cost of ownership without weakening security or safety. Each delivery slice must be planned before coding, reuse verified Vunio foundations, have clear modular contracts, defined failure behavior, measurable acceptance tests and an operational owner. Avoid premature microservices, duplicate sources of truth and unnecessary paid dependencies.
+
+Design for intermittent connectivity and power with bounded local buffering where supported, idempotent ingestion, safe retries, replay/stale-message detection, explicit reconnect rules and manual alternatives. Never replay expired/revoked physical commands. Measure full lifecycle costs including devices, installation, connectivity, energy, cloud/compute, storage, retention, maintenance, spares, support, training and decommissioning. Apply quotas, budgets and retention policies; make farmer-facing costs transparent.
+
+Reliability requirements include data-freshness indicators, useful diagnostics, bounded retries, observability without secret leakage, tested backup/restore and rollback, staged rollout, incident procedures and clear degraded-state communication. Security, privacy and device-local physical safety controls are non-negotiable. Use simulation and safe test environments; production is never a test environment.
+
+**Detailed specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 21.
+
+No implementation, new infrastructure, paid service, production change, hardware purchase or deployment is authorized by this planning decision.
