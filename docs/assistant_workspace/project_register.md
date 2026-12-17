@@ -307,3 +307,5 @@ Added manufacturer-scoped serial registration requests and immutable terms; owne
 Read-only production inspection on 17 December 2026 found 0 device rows, 0 device identifier rows and 0 normalized duplicate groups. No production writes/migrations occurred.
 
 **Next:** complete A2.7T; designate/map reviewer and manufacturer registration roles; validate A3.3–A3.5 in a disposable database; then build controlled read paths/UI and technician installation/commissioning. No production change, main merge or deployment authorized.
+
+- Passive-pilot refinement: capability review now permits verification only for existing `published` `monitoring` capability versions. Initial unit acceptance copies only those verified published monitoring mappings into `device_capabilities` with runtime status `unknown`; control/combined capabilities remain excluded pending separate safety governance. Contract tests updated accordingly (still not runtime-executed).
