@@ -156,7 +156,7 @@ void main() {
     );
 
     test('paid module requires an active entitlement for the exact Entity', () {
-      final request = const RuntimeRequest(
+      const request = RuntimeRequest(
         action: 'open',
         module: 'farm_management',
       );
