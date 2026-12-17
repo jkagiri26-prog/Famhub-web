@@ -61,7 +61,7 @@ The existing `device_registry` table's broader RLS/ACL posture remains governed 
 - No protocol adapter runtime, firmware update service, simulation runner or device command path.
 - No farmer-facing reads or Data API exposure.
 
-These are deliberate boundaries. The next implementation slices should be: (1) reconcile existing serial identifiers and unit records, (2) design a reviewer-controlled model/revision approval transaction, (3) implement unit registration and custody/ownership acceptance separately, and (4) add technician installation/commissioning against existing authority and installation contracts. Credential provisioning and A3.2 ingestion remain blocked by their existing prerequisites.
+These are deliberate boundaries. The model/revision/capability review transaction foundation is now documented in A3.4. Remaining implementation slices are: (1) complete A2.7T and assign the review permission only to approved reviewer roles, (2) reconcile existing serial identifiers and unit records, (3) implement controlled physical-unit registration and custody/ownership acceptance separately, and (4) implement technician installation/commissioning against existing authority and installation contracts. Credential provisioning and A3.2 ingestion remain blocked by their existing prerequisites.
 
 ## 7. Validation status
 
