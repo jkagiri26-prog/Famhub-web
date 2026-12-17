@@ -5,6 +5,7 @@ import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/core/modules/domain/models/system_module.dart';
 import 'package:famhub_app/core/providers/module_provider.dart';
 import 'package:famhub_app/core/feature_flags/application/services/runtime_feature_flags.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 /// ============================================================
 /// GOVERNANCE PROVIDER (APPLICATION LAYER)
@@ -35,6 +36,7 @@ import 'package:famhub_app/core/feature_flags/application/services/runtime_featu
 final allowedModuleKeysProvider = Provider<Set<String>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   return modulesAsync.whenOrNull(
     data: (modules) {
@@ -43,6 +45,10 @@ final allowedModuleKeysProvider = Provider<Set<String>>((ref) {
         final result = RuntimeFeatureFlags.evaluateModule(
           module: module,
           context: context,
+          hasPaidEntitlement: entitlements?.allowsModuleForEntity(
+                context.entityId,
+                module.moduleKey,
+              ) ?? false,
         );
         if (result.isAllowed) {
           allowed.add(module.moduleKey);
@@ -63,6 +69,7 @@ final allowedModuleKeysProvider = Provider<Set<String>>((ref) {
 final deniedModuleKeysProvider = Provider<Map<String, String>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   return modulesAsync.whenOrNull(
     data: (modules) {
@@ -71,6 +78,10 @@ final deniedModuleKeysProvider = Provider<Map<String, String>>((ref) {
         final result = RuntimeFeatureFlags.evaluateModule(
           module: module,
           context: context,
+          hasPaidEntitlement: entitlements?.allowsModuleForEntity(
+                context.entityId,
+                module.moduleKey,
+              ) ?? false,
         );
         if (!result.isAllowed && result.denialReason != null) {
           denied[module.moduleKey] = result.denialReason!;
