@@ -322,3 +322,11 @@ The reference captures now make a precise live inventory available. Next work is
 - Added `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql` to assert RLS state, no policies/direct table privileges/schema USAGE, the seven approved authenticated RPCs and non-client-callable trigger functions.
 - Both new SQL files and both A3.1 SQL files pass lexical balance checks. No PostgreSQL parse/runtime test has been run; in particular trigger execution after EXECUTE revocation must be proven in disposable PostgreSQL before rollout.
 - No production migration, ACL change, API setting change, Edge Function, deployment or main push occurred.
+
+
+### Disposable validation environment check
+
+- Supabase project is healthy (PostgreSQL 17.6.1) but the branch list contains only the production `main` branch; there is no existing development/staging branch to run migrations against.
+- No local PostgreSQL server/client or SQL parser package is available in this execution environment.
+- Creating a Supabase development branch may incur charges and requires a separate organization/cost decision. No branch was created. Do not use the production main database as a substitute test target.
+- Therefore the A3.1 and A2.7S migration/test files remain branch-only, statically inspected drafts.
