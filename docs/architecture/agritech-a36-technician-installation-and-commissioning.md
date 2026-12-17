@@ -172,3 +172,139 @@ Read-only production inspection confirmed:
 ## 12. Change boundary
 
 This document records design only. No database migration, policy, grant, permission mapping, production row, device, credential, technician account, evidence upload, API, UI, deployment, main-branch change, hardware purchase or supplier agreement was created or changed.
+
+
+## 13. Transaction contract
+
+The following is the proposed RPC and transaction boundary. It is a design contract, not a claim that these functions or tables currently exist.
+
+### 13.1 Create work order
+
+Proposed entry point: `create_installation_work_order(device_id, operational_location_id, requested_start, requested_end, purpose, idempotency_key)`.
+
+In one transaction:
+1. Require authenticated JWT and exact current Auth `session_id`-bound active Entity context.
+2. Validate a dedicated installation permission for the initiating actor and active Entity. Keep the permission unmapped until role review.
+3. Lock the device row and verify it exists, is registered, unprovisioned, not retired/quarantined, and has an accepted A3.5 ownership record. Resolve the current owner Entity from `device_registry.owner_entity_id`.
+4. Lock and validate the operational location; require active status and exactly one canonical farm/field/infrastructure target.
+5. Resolve the host Entity from the canonical target server-side. Farm uses `farms.entity_id`; field resolves through its parent farm; infrastructure uses `core.infrastructure.entity_id`. Require the target and host Entity to be active. Do not accept a client-supplied host Entity.
+6. Resolve an optional resource only from an existing active `resource_canonical_links` row that matches the same canonical target. Do not create a resource automatically.
+7. Snapshot the device identity, owner Entity, location, canonical target, host Entity, resource, purpose, dates, requested scope and checklist version into immutable work-order terms; compute the digest server-side.
+8. Store an idempotency key and canonical payload hash. Reusing a key with a different payload must fail; retrying the same payload returns the original work order.
+9. Append a `created` event. No installation episode, device-resource link, custody change, technician authority or device-state change is created yet.
+
+### 13.2 Record independent consents
+
+Proposed entry point: `decide_installation_consent(work_order_id, consent_party, decision, terms_hash)`.
+
+- Allowed consent parties are exactly `device_owner` and `host_entity`.
+- Resolve the required Entity from the locked work-order snapshot; never accept the represented Entity as a trusted caller parameter.
+- Require the active actor to have signatory authority for that Entity under the canonical membership/permission model (including `can_manage` where the existing policy requires it).
+- Require exact equality with the current work-order terms hash and recheck the device owner and host relationship remain unchanged.
+- Record every decision as a new append-only event/decision row. A decline blocks authorization. A later consent is not an edit of the previous decision.
+- If terms change, mark prior approvals stale and require both parties to approve the new terms hash.
+- The owner and host may be the same Entity; in that case both consent roles must still be explicitly recorded, but a single signatory may satisfy both only if that actor independently has signatory authority for both roles.
+- No consent decision creates ongoing operator rights, telemetry access, device credentials or physical command authority.
+
+### 13.3 Appoint and accept technician
+
+Proposed entry points: `appoint_installation_technician(work_order_id, technician_profile_id, provider_entity_id, task_scope, starts_at, ends_at)` and `accept_installation_appointment(appointment_id, terms_hash)`.
+
+- Appointment is allowed only after both consents are current and accepted.
+- The appointing actor must have authority to arrange the work on behalf of the device owner and host Entity, or both parties must separately authorize the appointment. A supplier/provider relationship alone is insufficient.
+- Verify the technician profile is active and is linked to the stated active provider Entity through a supported membership/engagement record. The exact authoritative relationship must be confirmed during implementation preflight; do not invent a new identity model.
+- The technician must accept the exact task terms personally in their authenticated session.
+- Task scope is limited to the named device, location, work order, permitted physical tasks and time window. It excludes data access, credentials, firmware/program changes, ongoing operation and actuation.
+- If an assistant technician is needed, create a separate appointment and acceptance for that profile. No inherited blanket access.
+- Expiry, revocation or change of technician invalidates the authorization and requires a new appointment.
+
+### 13.4 Final authorization and planned episode creation
+
+Proposed entry point: `authorize_installation_work_order(work_order_id)`.
+
+In one serializable or equivalently locked transaction:
+1. Lock work order, device, canonical location/target, owner/host entities, current consent decisions and technician appointment.
+2. Re-resolve all IDs and compare them with the immutable terms snapshot and digest.
+3. Recheck both consent decisions are accepted, current, not revoked, and bound to the exact current terms.
+4. Recheck the device remains registered/unprovisioned and has not been transferred, quarantined or installed elsewhere.
+5. Recheck the location and canonical target remain active and the host Entity has not changed.
+6. Recheck technician/provider membership, appointment acceptance, scope and time window.
+7. Ensure no other non-ended installation episode exists for the device. The live `installation_episodes` constraints inspected do not provide a unique active-episode constraint; a future migration must add a concurrency-safe partial unique index or equivalent transactional invariant before this RPC is enabled.
+8. Create one `installation_episodes` row in `planned` state using the existing device, operational_location and optional resource foreign keys. Do not place core relationships only in metadata.
+9. Create the matching time-bounded `device_resource_links` row only if a resource was validated and the relationship type is approved by the existing resource contract.
+10. Mark work order `authorized` and append a complete event in the same transaction.
+
+Any failed check rolls back the whole transaction. No partially authorized episode may remain.
+
+### 13.5 Start, install and commission
+
+Proposed entry points:
+- `start_installation_work_order(work_order_id)`: rechecks all approvals, appointment validity, exact device/site and time window; records installer arrival/start; moves the work order to `installation_in_progress`; sets episode `started_at` and `installed` only when physical installation is actually confirmed.
+- `record_commissioning_check(work_order_id, check_code, result, evidence_reference, notes)`: accepts only checklist-version check codes; records append-only results; cannot edit or delete prior checks.
+- `submit_commissioning(work_order_id)`: installer attests work is complete; this is not the final pass decision.
+- `verify_commissioning(work_order_id)`: a separate qualified reviewer verifies all required checks, evidence and exceptions; rejects self-review for critical checks; if all mandatory checks pass, changes the episode to `commissioned`, sets `commissioned_at`, and marks the work order `commissioned_pending_provisioning`.
+
+No commissioning RPC may set device `security_status` to provisioned, create a device credential, start ingestion, set the episode `operational`, grant data rights or enable commands. A3.1 provisioning and ingestion are separate transactions and release gates.
+
+### 13.6 Cancel, revoke, suspend, remove and relocate
+
+- Before physical work begins, either consent party may withdraw its consent; this cancels authorization and prevents start.
+- After work starts, withdrawal triggers immediate `suspended` status and a safe-stop/removal assessment. It must not silently erase the episode or imply the device has physically disappeared.
+- Revoking the technician appointment immediately blocks further work-order actions. A replacement technician requires a new appointment and acceptance.
+- If device ownership changes, host target changes, canonical links change, device identity changes, or the site becomes inactive, suspend the work order/episode and require reauthorization or removal.
+- Removal records a verified physical removal, closes the device-resource link, sets the episode `removed` with `ended_at`, and appends custody/location events. It does not rewrite earlier history.
+- Relocation is a new work order and new installation episode. Never change the location on an existing episode to represent a move.
+- Every operation is idempotent and has explicit actor, reason, timestamp and event linkage.
+
+## 14. Proposed minimal data model
+
+Implementation should prefer a small number of normalized tables rather than one large JSON workflow:
+
+1. `installation_work_orders`: immutable identity/target snapshot, terms digest, lifecycle status, idempotency key/payload hash, timestamps and initiating profile.
+2. `installation_work_order_consents`: append-only consent decisions by work order and party role, represented Entity, signatory profile, terms digest, decision and timestamp.
+3. `installation_technician_appointments`: work order, technician profile, provider Entity, exact task scope, validity window, appointing actor, accepted terms digest, acceptance/revocation/expiry timestamps.
+4. `installation_commissioning_checks`: append-only checklist version/check code/result/evidence reference/notes/recorder/reviewer/time.
+5. `installation_work_order_events`: append-only event ledger for all state transitions and authority decisions.
+
+The final migration may combine small ledgers only where constraints remain clearer; it must not collapse separate consent parties or mutable checklist history into a JSON blob. Use foreign keys with RESTRICT for durable identity references. Evidence references must be opaque, private and separately authorized; do not store public URLs or unrestricted object paths.
+
+All new tables require RLS enabled, no broad table grants, no policies that expose raw rows, and no schema exposure. Use narrow RPCs only after A2.7T and role design. The existing `authority_assignment_scopes` RLS-disabled finding must be handled as a separately scoped module-hardening task, not silently depended upon by this workflow.
+
+## 15. Required invariants and test matrix
+
+### Positive cases
+- Device owner and host are different Entities and both independently consent.
+- Owner and host are the same Entity but both consent roles are recorded.
+- Field target resolves through its parent farm to the host Entity.
+- Infrastructure target resolves to its authoritative Entity.
+- Same idempotent create request returns the same work order.
+- Accepted appointment and complete checklist lead to a commissioned, still-unprovisioned device.
+
+### Negative and concurrency cases
+- Wrong Auth session, stale context, inactive membership or missing permission.
+- Client attempts to supply a different owner/host Entity, resource, technician, role, status or terms hash.
+- Missing, ambiguous, inactive or changed canonical target.
+- Owner consent missing/declined/revoked/stale; host consent missing/declined/revoked/stale.
+- Device ownership changes after consent; device is quarantined, retired, already installed or not accepted through A3.5.
+- Technician inactive, unrelated to provider Entity, appointment expired/revoked, wrong work order or outside time window.
+- Installer attempts to self-approve critical commissioning checks.
+- Duplicate idempotency key with different payload; concurrent authorization requests; two simultaneous work orders for one device.
+- Consent withdrawn during start/commissioning; target becomes inactive during finalization.
+- Any attempt to set security status, credentials, telemetry, operational lifecycle, data access or command authority through A3.6.
+- Duplicate removal, relocation without prior closure, and attempts to mutate closed episodes or prior evidence.
+
+Every negative case must fail closed without partial writes. Tests must execute in a disposable PostgreSQL environment, not production.
+
+## 16. Additional verified implementation constraint
+
+A read-only inspection of the live `installation_episodes` constraints confirmed:
+- the lifecycle is restricted to the existing eight states;
+- non-planned live episodes require `started_at`;
+- `commissioned_at` requires a start time and cannot precede it;
+- removed/closed episodes require `ended_at`;
+- `ended_at` must follow `started_at`;
+- device, location and optional resource are foreign-keyed with `ON DELETE RESTRICT`;
+- there is no unique constraint in the inspected constraints preventing two simultaneous active episodes for one device.
+
+Therefore the implementation must not invent new lifecycle values on `installation_episodes`. Work-order-only states hold the more detailed progress. Add a concurrency-safe active-episode invariant before enabling episode creation.
+
