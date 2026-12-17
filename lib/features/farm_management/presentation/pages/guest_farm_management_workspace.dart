@@ -16,6 +16,16 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
     'Reports',
   ];
 
+  IconData _tabIcon(int index) => switch (index) {
+        0 => Icons.dashboard,
+        1 => Icons.agriculture,
+        2 => Icons.eco,
+        3 => Icons.pets,
+        4 => Icons.list_alt,
+        5 => Icons.description,
+        _ => Icons.circle_outlined,
+      };
+
   void _promptSignIn(BuildContext context, [String action = 'save changes']) {
     showDialog<void>(
       context: context,
@@ -85,7 +95,20 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
             color: theme.scaffoldBackgroundColor,
             child: TabBar(
               isScrollable: true,
-              tabs: [for (final tab in _tabs) Tab(text: tab)],
+              indicatorColor: theme.colorScheme.primary,
+              labelColor: theme.colorScheme.primary,
+              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+              labelStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+              tabs: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Tab(
+                    icon: Icon(_tabIcon(i), size: 18),
+                    text: _tabs[i],
+                  ),
+              ],
             ),
           ),
           const Divider(height: 1),

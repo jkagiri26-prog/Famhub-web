@@ -36,7 +36,7 @@ import 'package:famhub_app/features/financing/domain/repositories/financing_cata
 import 'package:famhub_app/features/financing/presentation/widgets/financing_product_card_widget.dart';
 import 'package:famhub_app/features/financing/presentation/widgets/financing_provider_card_widget.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
-import 'package:famhub_app/shared/demo/guest_module_preview.dart';
+import 'guest_financing_workspace.dart';
 import 'package:famhub_app/features/workspace_context/presentation/widgets/entity_selector.dart';
 import 'package:famhub_app/features/financing/presentation/widgets/financing_hub_widgets.dart';
 import 'package:famhub_app/shared/widgets/headers/section_header_widget.dart';
@@ -114,34 +114,7 @@ class _FinancingPageState extends ConsumerState<FinancingPage>
     }
     if (entityContext.isGuest) {
       return const ResponsiveWrapper(
-        child: GuestModulePreview(
-          title: 'Agri-Finance Hub',
-          subtitle: 'Loans · Savings · Insurance · Input financing',
-          icon: Icons.account_balance_outlined,
-          sections: [
-            GuestPreviewSection(
-              title: 'Explore financing options',
-              icon: Icons.category_outlined,
-              items: [
-                'Farm input and seasonal financing',
-                'Equipment and asset financing',
-                'Crop and livestock insurance',
-                'Savings and financial protection',
-              ],
-            ),
-            GuestPreviewSection(
-              title: 'What the hub provides',
-              icon: Icons.verified_outlined,
-              items: [
-                'Browse published offers from participating providers',
-                'Compare eligibility, terms and application requirements',
-                'Review provider information before making contact',
-              ],
-            ),
-          ],
-          notice:
-              'This is an illustrative preview, not a live offer or credit approval. Sign in to access the published catalogue.',
-        ),
+        child: GuestFinancingWorkspace(),
       );
     }
 
