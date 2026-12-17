@@ -95,3 +95,10 @@ Target state for all 34 tables: RLS enabled, not forced; zero direct client tabl
 - `agri-tech-lab-live-baseline-capture-2026-12-17.md` — 60 function definitions and 75 non-internal trigger definitions.
 - `agri-tech-lab-live-table-manifest-2026-12-17.md` — table ACL/RLS state, constraints and indexes.
 - `agri-tech-lab-registry-governance-main-2026-12-17.sql` — recovered source migration, archive only.
+
+
+### FK/source baseline comparison detail
+
+- All 115 FK definitions match by source/target table and column set. Live FKs additionally specify `ON DELETE RESTRICT`; the recovered source migration omits explicit delete actions, so it is not behaviorally identical.
+- Source has 108 CHECK / 4 UNIQUE expressions; live has 166 CHECK / 19 UNIQUE constraints. Source has no explicit indexes; live has 104 indexes (51 standalone).
+- Current Supabase security issues show 76 project-wide tables under the critical RLS-disabled-in-exposed-schemas check and 11 SECURITY DEFINER views. These counts span other schemas; A3.1/A2.7S is not changing unrelated schemas.
