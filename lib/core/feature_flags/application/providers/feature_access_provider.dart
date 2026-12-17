@@ -93,7 +93,8 @@ final featureAccessProvider = FutureProvider.family<bool, String>((
         .asData
         ?.value;
     // Loading, error, unverified or empty capabilities fail closed.
-    if (entitlements == null || !entitlements.allowsModule(featureKey)) {
+    if (entitlements == null ||
+        !entitlements.allowsModuleForEntity(appContext.entityId, featureKey)) {
       return false;
     }
   } else {
