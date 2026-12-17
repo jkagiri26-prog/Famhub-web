@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
+
 /// Isolated, read-only Trader workspace for anonymous visitors.
 ///
 /// Uses illustrative local sample data only. It deliberately avoids the
@@ -61,16 +63,7 @@ class GuestTraderWorkspace extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Trader',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Business operations, stock, orders and marketplace sales.',
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  const ModuleHeaderWidget(title: 'Trader'),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -127,6 +120,13 @@ class GuestTraderWorkspace extends StatelessWidget {
               child: TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
+                indicatorColor: theme.colorScheme.primary,
+                labelColor: theme.colorScheme.primary,
+                unselectedLabelColor: Colors.grey.shade600,
+                labelStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
                 tabs: [
                   for (final tab in _tabs)
                     Tab(
