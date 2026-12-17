@@ -26,6 +26,7 @@ import 'package:famhub_app/core/composition/engine/runtime_composition_engine.da
 import 'package:famhub_app/core/composition/engine/runtime_descriptor_engine.dart';
 import 'package:famhub_app/core/composition/domain/models/runtime_module.dart';
 import 'package:famhub_app/core/composition/domain/models/module_descriptor.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 /// ============================================================
 /// PROVIDER: ENABLED RUNTIME MODULES
@@ -43,11 +44,13 @@ import 'package:famhub_app/core/composition/domain/models/module_descriptor.dart
 final enabledRuntimeModulesProvider = FutureProvider<List<RuntimeModule>>((ref) async {
   final modulesAsync = await ref.watch(moduleProvider.future);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   // Build the runtime registry through the composition pipeline
   final registry = runtimeCompositionEngine.buildRegistry(
     modules: modulesAsync,
     context: context,
+    entitlements: entitlements,
   );
 
   return registry;

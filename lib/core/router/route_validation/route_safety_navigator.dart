@@ -28,6 +28,7 @@ import 'package:famhub_app/system/registry/access_registry.dart';
 import 'package:famhub_app/system/registry/feature_registry.dart';
 import 'package:famhub_app/core/router/route_names.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 class RouteSafetyNavigator {
   RouteSafetyNavigator._();
@@ -157,14 +158,15 @@ class RouteSafetyNavigator {
       }
 
       // ── 5. Check subscription tier ──
-      if (userContext.tier != null && feature != null) {
-        final tierOrder = ['free', 'basic', 'premium', 'enterprise'];
-        final userTierIndex = tierOrder.indexOf(userContext.tier!);
-        final requiredTierIndex = tierOrder.indexOf(feature.requiredTier);
-        if (userTierIndex >= 0 && requiredTierIndex >= 0 && userTierIndex < requiredTierIndex) {
-          return _RouteValidationResult(
+      if (feature != null && feature.requiredTier != 'free') {
+        final entitlements = ref.read(subscriptionEntitlementsProvider).asData?.value;
+        if (!(entitlements?.allowsModuleForEntity(
+              userContext.entityId,
+              moduleDef.moduleId,
+            ) ?? false)) {
+          return const _RouteValidationResult(
             isValid: false,
-            fallbackMessage: 'This module requires ${feature.requiredTier} subscription.',
+            fallbackMessage: 'An active subscription for this workspace is required.',
           );
         }
       }

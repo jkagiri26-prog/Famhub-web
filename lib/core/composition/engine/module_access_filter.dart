@@ -1,6 +1,7 @@
 import 'package:famhub_app/core/composition/domain/models/runtime_module.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
 import 'package:famhub_app/core/composition/domain/models/composition_metrics.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// MODULE ACCESS FILTER (COMPOSITION ENGINE)
@@ -55,12 +56,12 @@ class ModuleAccessFilter {
     required List<RuntimeModule> modules,
     required EntityContext context,
     CompositionMetricsCollector? metrics,
-    bool hasPaidEntitlement = false,
+    SubscriptionEntitlements? entitlements,
   }) {
     final result = <RuntimeModule>[];
 
     for (final module in modules) {
-      final reason = _checkAccess(module, context, hasPaidEntitlement);
+      final reason = _checkAccess(module, context, entitlements);
 
       if (reason == null) {
         // Module passed all checks
@@ -88,7 +89,7 @@ class ModuleAccessFilter {
   String? _checkAccess(
     RuntimeModule module,
     EntityContext context,
-    bool hasPaidEntitlement,
+    SubscriptionEntitlements? entitlements,
   ) {
     // ── 1. Module enabled check ──
     if (!module.isEnabled) {
@@ -107,7 +108,7 @@ class ModuleAccessFilter {
 
     // ── 4. Premium check ──
     if ((module.premiumOnly || module.requiresSubscription) &&
-        !hasPaidEntitlement) {
+        !(entitlements?.allowsModuleForEntity(context.entityId, module.moduleId) ?? false)) {
       return 'subscription_required';
     }
 
@@ -152,14 +153,14 @@ class ModuleAccessFilter {
     bool forQuickAction = false,
     bool onlyPinned = false,
     CompositionMetricsCollector? metrics,
-    bool hasPaidEntitlement = false,
+    SubscriptionEntitlements? entitlements,
   }) {
     // First apply access filtering
     final accessible = filterModules(
       modules: modules,
       context: context,
       metrics: metrics,
-      hasPaidEntitlement: hasPaidEntitlement,
+      entitlements: entitlements,
     );
 
     // Then apply visibility+pin filtering

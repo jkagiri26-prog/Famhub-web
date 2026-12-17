@@ -10,6 +10,7 @@ import 'package:famhub_app/core/composition/domain/models/composition_metrics.da
 import 'package:famhub_app/core/composition/engine/dependency_resolver.dart';
 import 'package:famhub_app/core/composition/engine/module_access_filter.dart';
 import 'package:famhub_app/core/composition/engine/module_to_runtime_mapper.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// RUNTIME COMPOSITION ENGINE (CORE)
@@ -83,7 +84,7 @@ class RuntimeCompositionEngine {
   List<RuntimeModule> buildRegistry({
     required List<SystemModule> modules,
     required EntityContext context,
-    bool hasPaidEntitlement = false,
+    SubscriptionEntitlements? entitlements,
   }) {
     final stopwatch = Stopwatch()..start();
 
@@ -98,7 +99,7 @@ class RuntimeCompositionEngine {
       modules: runtimeModules,
       context: context,
       metrics: _metrics,
-      hasPaidEntitlement: hasPaidEntitlement,
+      entitlements: entitlements,
     );
 
     // ── 3. Resolve dependencies ──
