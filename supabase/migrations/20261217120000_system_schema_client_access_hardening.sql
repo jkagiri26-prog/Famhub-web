@@ -137,7 +137,7 @@ begin
       raise exception 'A4.13 preflight: protected system.% is missing or RLS disabled',v_name;
     end if;
     if exists(select 1 from pg_policies p where p.schemaname='system' and p.tablename=v_name) then
-      raise exception 'A4.13 postflight: unexpected policy on internal system.%',v_name;
+      raise exception 'A4.13 preflight: unexpected policy on protected system.%',v_name;
     end if;
     if has_table_privilege('anon',v_oid,'SELECT')
        or has_table_privilege('anon',v_oid,'INSERT')
@@ -150,6 +150,14 @@ begin
       raise exception 'A4.13 preflight: existing client deny-by-grant posture changed on system.%',v_name;
     end if;
   end loop;
+
+  -- Each public catalog must have exactly one approved SELECT-only policy.
+  if (select count(*) from pg_policies where schemaname='system' and tablename='modules') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='feature_flags') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='subscription_plans') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='workspaces') <> 1 then
+    raise exception 'A4.13 preflight: catalog policy inventory differs from the audited single-policy state';
+  end if;
 
   -- Preserve exactly the four currently approved direct catalog read policies.
   if not exists (
@@ -185,6 +193,13 @@ begin
       raise exception 'A4.13 preflight: catalog table system.% missing or RLS disabled', v_name;
     end if;
   end loop;
+
+  if (select count(*) from pg_policies where schemaname='system' and tablename='modules') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='feature_flags') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='subscription_plans') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='workspaces') <> 1 then
+    raise exception 'A4.13 postflight: catalog policy inventory changed';
+  end if;
 
   if not has_table_privilege('anon','system.modules','SELECT')
      or not has_table_privilege('authenticated','system.modules','SELECT')
@@ -307,6 +322,9 @@ begin
     where n.nspname='system' and c.relname=v_name and c.relkind='r';
     if v_oid is null or not (select relrowsecurity from pg_class where oid=v_oid) then
       raise exception 'A4.13 postflight: system.% missing or RLS disabled', v_name;
+    end if;
+    if exists(select 1 from pg_policies p where p.schemaname='system' and p.tablename=v_name) then
+      raise exception 'A4.13 postflight: unexpected policy on internal system.%',v_name;
     end if;
     if has_table_privilege('anon',v_oid,'SELECT')
        or has_table_privilege('anon',v_oid,'INSERT')
