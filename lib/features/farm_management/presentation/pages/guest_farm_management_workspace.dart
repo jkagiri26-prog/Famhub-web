@@ -17,12 +17,12 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
   ];
 
   IconData _tabIcon(int index) => switch (index) {
-        0 => Icons.dashboard_outlined,
-        1 => Icons.agriculture_outlined,
-        2 => Icons.eco_outlined,
-        3 => Icons.pets_outlined,
-        4 => Icons.list_alt_outlined,
-        5 => Icons.description_outlined,
+        0 => Icons.dashboard,
+        1 => Icons.agriculture,
+        2 => Icons.eco,
+        3 => Icons.pets,
+        4 => Icons.list_alt,
+        5 => Icons.description,
         _ => Icons.circle_outlined,
       };
 
@@ -95,6 +95,13 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
             color: theme.scaffoldBackgroundColor,
             child: TabBar(
               isScrollable: true,
+              indicatorColor: theme.colorScheme.primary,
+              labelColor: theme.colorScheme.primary,
+              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+              labelStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
               tabs: [
                 for (var i = 0; i < _tabs.length; i++)
                   Tab(
