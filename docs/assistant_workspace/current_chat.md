@@ -1839,3 +1839,15 @@ $function$
 - Architecture: `docs/architecture/agritech-a33-device-manufacturer-onboarding.md`.
 - Report: `docs/assistant_workspace/reports/agritech-a33-manufacturer-onboarding-implementation-2026-12-17.md`.
 - Next: reconcile existing serial identifiers; implement reviewed model/revision approval; implement unit registration and ownership/custody acceptance; then technician installation/commissioning. No main merge/deployment authorized.
+
+## 17 December 2026 — Agritech A3.4 device catalogue review workflow
+
+- Added `supabase/migrations/20261217170000_agri_device_catalog_review_workflow.sql`.
+- Added `supabase/tests/agri_device_catalog_review_workflow_contract_test.sql` (authored, not runtime-executed).
+- Added module-scoped permission `agritech.device_catalog.review` under `agri_tech_lab`, deliberately left unmapped to all roles. Migration fails if an active mapping already exists; no reviewer role has been selected/authorized yet.
+- Added append-only `device_catalog_review_events` and three atomic SECURITY DEFINER transactions: model approve/reject; model revision approve/reject; declared capability verify/reject. Submitters cannot review their own submissions; manufacturer must remain active/verified; revision requires approved parent model; capability verification is separate.
+- Reviewer gate requires Auth user, active profile, active workspace context with stored session ID matching Auth JWT `session_id`, and `core.has_permission('agritech.device_catalog.review')`. Because A2.7T `session_id` column/rows are not yet deployed/populated and the permission is unmapped, the RPCs intentionally fail closed today.
+- Review event table RLS enabled, no policies, explicit direct table revokes; functions have pinned empty search_path and narrow EXECUTE grants. Agritech schema remains unexposed; no client endpoint is created.
+- Architecture: `docs/architecture/agritech-a34-device-catalogue-review-workflow.md`.
+- Report: `docs/assistant_workspace/reports/agritech-a34-device-catalogue-review-implementation-2026-12-17.md`.
+- Next: complete A2.7T; inspect Agritech roles and designate reviewers before permission mapping; run isolated positive/negative runtime tests; reconcile serial identifiers; then implement unit registration and custody/ownership acceptance. No production migration or main merge.
