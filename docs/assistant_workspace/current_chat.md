@@ -1509,3 +1509,20 @@ $function$
 - Architecture commit: `283abce47bbb225f2a93d342544404bb6bf40ad7`; report commit: `e895aa15d3f9b5f5b8354836eb0e5c6953d3643a`.
 
 **Next:** A4.3 — command authorization decision matrix plus revocation, concurrency and negative-test scenarios. Keep implementation blocked until A2.7S/A2.7T/A3.1 and hardware-specific safety gates pass.
+
+
+## 17 December 2026 — Agritech A4.3 authorization decision matrix and revocation/concurrency cases
+
+- Completed design-only A4.3 at docs/architecture/agritech-a43-command-authorization-revocation-matrix.md.
+- Separated device ownership, Entity administration, delegated operational authority, physical access, data visibility, device maintenance and command authority. Defined actor classes and operation-specific default-deny rules.
+- Required server-side request-time and dispatch-time checks for JWT/Auth session, active Entity/membership, device lifecycle, current installation/resource link, capability version, authority/delegation chain, accepted sharing version/action scope, dedicated operation permission, safety policy and required approvals.
+- Added revocation matrix for owner transfer, operator/parent delegation revocation, sharing suspension/replacement/expiry/scope changes, disabled membership/profile, Entity context switch, device credential revocation, installation end/move, capability withdrawal, policy changes and command expiry.
+- Added concurrency rules and acceptance cases for revoke-vs-dispatch, cancel-vs-dispatch, mutually exclusive commands, idempotency collisions, duplicate/out-of-order acknowledgements, offline devices, timeout after possible send, worker crash and device relocation.
+- Defined risk tiers and a conditional independent-approval model. No exact operation was assigned a mandatory dual-approval rule before hardware-specific hazard review.
+- Unknown physical outcome remains unknown_outcome; never blindly resend a potentially actuating command. Local interlocks/manual stop remain independent.
+- First prototype remains monitoring-only. A2.7S disposable PostgreSQL/RLS validation, A2.7T genuine Auth-session tests, A3.1 runtime tests, API denial checks, exact hardware/transport inventory and operation-specific safety review remain blockers.
+- Report: docs/assistant_workspace/reports/agritech-a43-command-authorization-revocation-matrix-2026-12-17.md.
+- Architecture commit: d1d691ba56882b18f19d601b3ac3e5f4e3783752; report commit: 297924f8858a4597495841b6d0d497916741e548; project register commit: 2c9d4c04ee559f079feffc002737e632b11480ae.
+- No SQL, permission mapping, RPC, Edge Function, API, worker, firmware, client code, production database, main, deployment, paid resource or physical device changed.
+
+**Next:** A4.4 — define authenticated device message protocol, replay protection, acknowledgements and firmware safeguards once exact prototype hardware and transport constraints are available. Keep A2.7S/A2.7T/A3.1 validation active.
