@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. Agritech A4.11 governance schema/API design and A4.12 system-schema security audit are complete; production `system` has 42 RLS-disabled tables with full anon/authenticated CRUD grants.  
+**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. A4.13 system-schema client-access hardening is corrected and statically checked on `Assistant_workspace`, but not applied; fresh read-only production preflight confirms 42 RLS-disabled + 20 RLS-enabled internal tables with full client CRUD, 12 already-secured tables, and four catalog tables with one SELECT policy each. The user's initial approval was paused after a final-source defect was found; fresh approval is required for the corrected SQL. 
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -1694,3 +1694,13 @@ $function$
 - User's production-first preference is respected by preparing a narrow transactional migration with exact fail-closed preflight and postflight rather than requiring a paid staging resource; this does not grant blanket production approval.
 
 **Next:** Review and explicitly approve or decline production execution of A4.13. If approved, apply the migration once through the normal Supabase migration process and immediately run postflight/catalog/RPC verification. If declined, leave it staged and continue hosted API configuration confirmation and governance API design.
+
+
+## 17 December 2026 — Agritech A4.13 corrected migration source
+
+- Final pre-execution review caught an undeclared preflight variable and duplicated SQL after COMMIT in `20261217120000_system_schema_client_access_hardening.sql`. No production SQL was executed.
+- Corrected the migration in commit `686bf8875c7d4950be1b9821836dd8efcefb16d6`.
+- Static checks now confirm one transaction COMMIT, one postflight block, one catalog-write revoke block, 42 RLS-enable statements, and no undeclared preflight reference.
+- Fresh read-only production preflight: system schema has 78 base tables; 42 RLS-disabled tables with full client CRUD; 20 RLS-enabled internal tables with zero policies and full client CRUD; 12 already-secured tables with no client CRUD grants. Four approved catalogs each have one policy and current client write grants.
+- Migration version `20261217120000` remains unapplied. Runtime SQL contract test is not run. The initial approval does not cover the corrected SQL contents; request fresh explicit approval before production application.
+- Exact report: `docs/assistant_workspace/reports/agritech-a413-system-schema-client-access-hardening-2026-12-17.md`.
