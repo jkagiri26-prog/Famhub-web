@@ -160,3 +160,11 @@ The read-only inventory established the table/function/policy/grant posture and 
 - A2.7S table-by-table classification and A2.7T genuine non-production Auth-session validation.
 
 No data, schema, grants, credentials, Edge Functions, storage policies or production configuration were changed.
+
+## Repository migration-file correction — 17 December 2026
+
+A subsequent cross-branch search found `main:supabase/migrations/20261210000002_agri_tech_lab_registry_governance.sql`. It defines the registry, capability, installation, authority, sharing and data-governance foundation represented in the live schema. That file was not present at the same path on `Assistant_workspace` when fetched. Therefore, the earlier statement that the repository had no Agritech foundation migration was too broad: the migration exists on `main`, but is missing from the active assistant branch.
+
+There is a serious migration-version collision: the live Supabase migration history records version `20261210000002` as `agri_connect_discussion_soft_delete`, while the repository's `main` file assigns the same version to `agri_tech_lab_registry_governance`. The live Agritech objects exist despite that history entry. Do not apply, rename-and-replay, or otherwise execute either migration as a shortcut. The version collision must be resolved by a reviewed migration-history reconciliation and a safe baseline/capture strategy. The active assistant branch must first recover the source migration and associated tests/docs from Git history without changing live schema.
+
+This correction supersedes the sentence above implying no Agritech foundation migration file exists anywhere in Git. The confirmed facts are: (1) the source migration exists on `main`; (2) it is missing from `Assistant_workspace`; (3) the live database already has the corresponding objects; and (4) live migration history assigns the same version to an AgriConnect migration, so the source file cannot be replayed against this project under its current version.
