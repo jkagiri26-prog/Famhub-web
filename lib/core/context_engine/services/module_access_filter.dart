@@ -1,5 +1,6 @@
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
 import 'package:famhub_app/core/modules/domain/models/system_module.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// MODULE ACCESS FILTER (CONTEXT ENGINE)
@@ -37,10 +38,11 @@ class ModuleAccessFilter {
   /// ============================================================
   static List<SystemModule> filterAccessibleModules(
     List<SystemModule> modules,
-    EntityContext context,
-  ) {
+    EntityContext context, {
+    SubscriptionEntitlements? entitlements,
+  }) {
     return modules.where((module) {
-      return _isModuleAccessible(module, context);
+      return _isModuleAccessible(module, context, entitlements);
     }).toList();
   }
 
@@ -61,6 +63,7 @@ class ModuleAccessFilter {
   static bool _isModuleAccessible(
     SystemModule module,
     EntityContext context,
+    SubscriptionEntitlements? entitlements,
   ) {
     // ── Guard: disabled modules ──
     if (!module.isEnabled) return false;
@@ -74,13 +77,13 @@ class ModuleAccessFilter {
       // When SystemModule supportsGuest metadata is available, check it here.
       // For now, we allow all non-premium, enabled modules to be visible
       // to guests, as per the Vunio Home ecosystem showcase design.
-      return !module.premiumOnly;
+      return !(module.premiumOnly || module.requiresSubscription);
     }
 
     // ── Guard: premium check ──
-    if (module.premiumOnly) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') return false;
+    if ((module.premiumOnly || module.requiresSubscription) &&
+        !(entitlements?.allowsModuleForEntity(context.entityId, module.moduleKey) ?? false)) {
+      return false;
     }
 
     // Module is accessible
@@ -100,10 +103,11 @@ class ModuleAccessFilter {
     bool forSidebar = false,
     bool forBottomNav = false,
     bool forDashboard = false,
+    SubscriptionEntitlements? entitlements,
   }) {
     return modules.where((module) {
       // First check generic access
-      if (!_isModuleAccessible(module, context)) return false;
+      if (!_isModuleAccessible(module, context, entitlements)) return false;
 
       // Then check visibility flags
       if (forSidebar && !module.sidebarVisible) return false;
