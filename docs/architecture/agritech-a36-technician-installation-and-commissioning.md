@@ -308,3 +308,27 @@ A read-only inspection of the live `installation_episodes` constraints confirmed
 
 Therefore the implementation must not invent new lifecycle values on `installation_episodes`. Work-order-only states hold the more detailed progress. Add a concurrency-safe active-episode invariant before enabling episode creation.
 
+
+
+## 17. Live identity and technician relationship findings
+
+Read-only production inspection on 17 December 2026 found reusable identity foundations:
+
+- `users.profiles` contains profile ID, active/deleted/account status fields and the Auth user link.
+- `core.entity_members` links a profile to an Entity and records active membership, membership status and flags including `can_manage`.
+- `core.entities` identifies the Entity and its active status.
+- `agri_tech_lab.role_assignments` is a separate accepted role-grant workflow: it binds an Entity, recipient profile and one of the nine allowed Agritech roles; records owner-rooted grant provenance, offered terms and SHA-256 terms digest, recipient acceptance, expiry, suspension/revocation, and idempotency. Its checks require accepted terms for active/suspended status and restrict grant provenance to Entity-owner root assignments.
+- The existing `Agritech Installation Coordinator` role is present. Its description concerns coordination of device installation, lifecycle and authorized relocation.
+
+### Design consequences
+
+1. Do not create a parallel user or provider identity system. A technician must resolve to an active `users.profiles` row and an active membership/engagement relationship with the stated provider Entity. Confirm exact membership status and revocation semantics in implementation preflight.
+2. The existing Installation Coordinator role is a possible coordination qualification within an Entity, not proof that a person is a competent physical installer. Do not infer electrical, plumbing, calibration, radio, or other professional competence from this role.
+3. The existing `role_assignments` is not a substitute for the per-work-order appointment. It is an Entity-scoped role grant with root-only grant provenance and an acceptance lifecycle, not a temporary device/site/task appointment. It may be used as one input to verify that an actor is permitted to coordinate installation, but the work-order appointment and technician's personal acceptance remain separate records.
+4. The work-order must not grant the technician a persistent `Agritech Device Operator` or `Agritech Device Custodian` role. Physical installation work does not require either role.
+5. Host and device-owner consent signatories must be checked against active `core.entity_members` rows and the canonical owner/manager rules; a role assignment in a different Entity cannot substitute for membership or signatory authority.
+6. No live table found in this inspection establishes a structured, device-specific technician trade qualification/certification registry. If qualifications are needed for a device class, define a narrowly scoped verified-credential reference and expiry/revocation model before launch. Do not store full identity documents or sensitive certificates in the work-order rows.
+7. A sole technician may use their Personal Entity only if the existing Entity membership/authority model supports it; do not special-case or infer a provider relationship from a personal profile alone.
+
+This keeps three separate questions distinct: **who the person is**, **which Entity they are authorized to represent**, and **whether they are technically qualified for the specific physical work**.
+
