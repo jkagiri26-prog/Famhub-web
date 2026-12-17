@@ -18,7 +18,7 @@ Contract test: `supabase/tests/agri_device_catalog_review_workflow_contract_test
 - Adds `review_device_model`, `review_device_model_revision` and `review_device_model_revision_capability` transaction functions.
 - Model approval requires an active, verified manufacturer and a submitted model; submitters cannot review their own submission.
 - Revision approval requires its parent model approved and manufacturer still active/verified.
-- Capability verification is a separate decision; approval of a model/revision does not silently verify all declared capabilities.
+- Capability verification is a separate decision; only existing published monitoring capabilities can be verified for the initial passive pilot. Control/combined capabilities are excluded and require later safety governance.
 - Each transaction locks the target and parent records, updates status and writes its immutable review event atomically.
 - Review evidence must be a bounded JSON object.
 - New event table has RLS enabled, no policies and explicit direct table-access revocations.
