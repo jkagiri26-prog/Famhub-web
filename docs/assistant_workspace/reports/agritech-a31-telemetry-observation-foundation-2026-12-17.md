@@ -100,3 +100,63 @@ Do not invent calibration, probe depth, placement, soil characteristics or agron
 ## Immediate next action
 
 Connect the Supabase integration and perform a read-only inventory of the actual target project. Reconcile that evidence with the Git branch, then revise this document into the authoritative implementation design and capture any existing backend-only work in versioned repository artifacts. Only after review should A3.1 migrations or code be implemented. Production changes and deployment remain separately gated by explicit approval.
+
+## Live Supabase reconciliation — read-only inspection, 17 December 2026
+
+**Confirmed target:** Supabase project `erbxiqdfjmqnoeyjupru`, active, PostgreSQL 17.6.1, region `eu-central-1`. The user confirmed this is the Agritech Lab backend. Inspection was read-only; no SQL mutations were issued.
+
+### Existing Agritech foundation found
+
+The live `agri_tech_lab` schema contains **34 tables**, not an empty schema. All inspected table estimates are zero except `dataset_classification_catalog` (4 rows). Existing objects already cover substantial A2 architecture:
+
+- Device/resource identity: `device_registry`, `device_identifiers`, `resource_registry`, `resource_relations`, `device_resource_links`.
+- Capabilities: `capability_definitions`, `capability_versions`, `device_capabilities`.
+- Installation/location: `operational_locations`, `location_canonical_links`, `resource_canonical_links`, `installation_episodes`.
+- Authority and sharing: `authority_assignments`, `authority_assignment_scopes`, `role_assignments`, `role_assignment_events`, `sharing_agreements`, `sharing_agreement_scopes`, `sharing_agreement_versions`, `sharing_agreement_version_scopes`, `sharing_agreement_acceptances`, `sharing_agreement_events`.
+- Dataset governance: `dataset_registry`, `dataset_provenance_references`, `dataset_data_rights_assertions`, `dataset_access_grants`, `dataset_retention_controls`, `dataset_deletion_requests`, classification catalog/audit.
+- Audit/authorization: `audit_events`, `authorization_decisions`.
+
+Existing triggers enforce audit capture, identity protection, immutable closed installation episodes, immutable published capability versions, and append-only governance histories. There are 60 Agritech functions and 124 triggers in the inspected schema. Existing sharing lifecycle RPCs are SECURITY DEFINER and authenticated-executable; `evaluate_authorization` and `record_authorization_decision` are not executable by authenticated or anon roles. Their function definitions use an empty search path. This is inventory evidence, not a complete security sign-off.
+
+### Telemetry gap confirmed
+
+No live Agritech table or function was found for sensor observations, telemetry ingestion, device credentials, ingestion receipts, or a device-event stream. Existing `audit_events` and `role_assignment_events` are governance/audit events, not sensor readings. Existing capability and installation records can be reused; do not duplicate device identity, capability catalogue, installation history, Entity authority, sharing or dataset governance.
+
+### Security posture — material blocker
+
+Of the 34 Agritech tables:
+- 17 have RLS enabled, but **none of those 17 has an RLS policy**.
+- 17 have RLS disabled.
+- 0 have FORCE ROW LEVEL SECURITY enabled.
+- No policies were returned for the schema.
+- The inspected effective privileges show no anon/authenticated table SELECT/INSERT/UPDATE/DELETE privileges on these tables, and no anon/authenticated/service_role USAGE on the schema. The postgres owner has schema usage/create.
+- Existing authenticated SECURITY DEFINER sharing RPCs are callable despite the schema itself not being exposed for direct table access; their narrow execution paths need to be retained and tested.
+
+This is consistent with the prior controlled-hardening plan: the tables are not ready for direct client access. The Supabase security advisor reported 106 total RLS-enabled-no-policy findings across the project; its first Agritech findings include the 17 RLS-enabled Agritech tables. Do not blindly add policies to every table. Classify each table and retain private/server-only boundaries where appropriate. The 17 RLS-disabled tables must also be classified and hardened or explicitly documented as server-only before any relevant exposure.
+
+### Migration/repository reconciliation
+
+The Supabase migration history does not contain named A2.1–A2.7 Agritech migrations corresponding to this 34-table foundation. The history includes an unnamed version `20261210000001` followed by named Agriconnect migrations, but no explicit Agritech foundation migration sequence. This supports the user's recollection that Agritech backend work was performed directly in Supabase and not fully captured in Git.
+
+Do not manufacture a migration that recreates existing objects. The next repository task is to capture the live definitions as a reviewed baseline/forward-only migration strategy, including dependency ordering and exact ACL/policy/trigger/function definitions, without replaying them against production. A schema diff/export is needed before that capture can be considered complete.
+
+### Revised A3.1 implementation direction
+
+A3.1 should add only the missing telemetry data plane, reusing:
+- `device_registry` and `device_identifiers` for physical device identity;
+- `capability_definitions` / `capability_versions` / `device_capabilities` for registered sensor channels and supported units/ranges where the current definition model permits;
+- `installation_episodes` and canonical location/resource links for time-bounded installation association;
+- existing Entity authority, sharing and dataset governance for authorization and data rights.
+
+Before schema design, inspect the full definitions and constraints of these reuse points and `dataset_registry`/provenance. Then design the minimum additive telemetry objects (observation storage, ingestion receipts/idempotency and device credentials only if no secure credential store already exists elsewhere), plus narrow ingestion and farmer-read gateways. Do not add a second device or installation registry.
+
+### Remaining inspection/validation work
+
+The read-only inventory established the table/function/policy/grant posture and the migration-history gap. Before writing A3.1 SQL, still inspect:
+- full definitions, constraints and indexes for the reuse tables and dataset provenance;
+- all Agritech function definitions and effective ACLs, especially authorization and dataset access paths;
+- database extensions, storage buckets/policies and Edge Functions relevant to device ingestion;
+- existing schema dumps/branch artifacts to reconcile exact live DDL against Git;
+- A2.7S table-by-table classification and A2.7T genuine non-production Auth-session validation.
+
+No data, schema, grants, credentials, Edge Functions, storage policies or production configuration were changed.
