@@ -1,0 +1,42 @@
+# Agritech A3.4 — Device Catalogue Review Workflow Implementation Report
+
+**Date:** 17 December 2026  
+**Repository:** `jkagiri26-prog/Famhub-web`  
+**Branch:** `Assistant_workspace`
+
+## Implemented
+
+- Migration: `supabase/migrations/20261217170000_agri_device_catalog_review_workflow.sql`
+- Contract test: `supabase/tests/agri_device_catalog_review_workflow_contract_test.sql`
+- Architecture: `docs/architecture/agritech-a34-device-catalogue-review-workflow.md`
+
+The migration adds a dedicated module-scoped permission, an append-only review-event ledger, and three atomic reviewer transactions for model approval/rejection, revision approval/rejection, and declared-capability verification/rejection.
+
+The workflow requires an active and verified manufacturer; revision review additionally requires an approved parent model. Submitters cannot review their own model/revision. Each state change and evidence event occurs in one transaction. Capability verification remains independent of model/revision approval.
+
+## Fail-closed controls
+
+- Permission `agritech.device_catalog.review` is created but not mapped to any role. The migration stops if an active mapping already exists.
+- Reviewer gate requires `auth.uid()`, an active profile, an active workspace context whose stored session ID matches the Auth JWT `session_id`, and `core.has_permission('agritech.device_catalog.review')`.
+- The A2.7T session ID column is currently a known prerequisite that is not deployed/populated. Therefore review RPC calls are intentionally denied until that work is completed.
+- All new event table access is revoked from PUBLIC/anon/authenticated/service_role; RLS enabled with no policies.
+- RPCs are SECURITY DEFINER with empty search_path, direct EXECUTE revoked from PUBLIC/anon/service_role and granted only to authenticated. The Agritech schema remains unexposed and has no Data API role USAGE grants.
+- No role mapping, API exposure or client UI was created.
+
+## Validation status
+
+The SQL contract test was authored but not run. No disposable PostgreSQL runner is available. The migration was not applied to production or any database. Static source review is not a runtime PASS.
+
+The test covers RLS/no policies/no direct grants, unassigned permission, immutable review events, target constraints, RPC EXECUTE ACLs, pinned search_path and the session-bound permission gate. Runtime behavior, concurrency, rollback and real Auth context still need isolated validation.
+
+## Next
+
+1. Complete A2.7T and validate session-bound context.
+2. Inspect existing Agritech role catalogue and approve designated reviewer roles before mapping the permission.
+3. Run positive and negative disposable tests.
+4. Reconcile existing device serial identifiers and duplicate risks.
+5. Implement physical-unit registration, then custody/ownership acceptance, as separate workflows.
+
+## Change boundary
+
+Only `Assistant_workspace` was changed. No production DDL, role mapping, manufacturer/device rows, credentials, secrets, Data API exposure, deployment, main merge, purchase or supplier agreement was made.
