@@ -1420,3 +1420,15 @@ $function$
 
 - Latest GitHub comparison after the three report/handover commits: `Assistant_workspace` is 117 commits ahead and 49 behind `main`; latest observed `main` tip remains `d13edc908e36531e527659e054eaf928b33cd0e8`.
 - Branches remain diverged. No merge, force update, main push or deployment was performed.
+
+
+## 17 December 2026 — A3.1/A2.7S remote recheck and source correction
+
+- Fresh remote fetch confirmed all four A3.1/A2.7S migration and contract-test files are present on `Assistant_workspace`. Copilot's test report incorrectly said they were missing; its local checkout did not reflect the remote files. The cause of that mismatch is not established.
+- The report `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md` was corrected to distinguish remote source availability from blocked PostgreSQL runtime tests.
+- Source review found that the original A3.1 credential trigger allowed expiry changes and reactivation of revoked/expired credentials. Corrected the trigger so credential expiry is immutable, lifecycle transitions are one-way from active to terminal, terminal credentials cannot be rewritten, and last-used time cannot move backwards.
+- Updated the A3.1 contract test with source-contract assertions for the lifecycle guard. These assertions do not replace runtime attempts to perform forbidden updates.
+- Commits: migration `310830bde1bc6fae43f41dbc5580c472475b2e99`; A3.1 contract test `00f1789b65e126af13ed7f920bb7f6b552644f61`; corrected test report `77d079c84c39e903d3a5084c2b5b126bfba51966`.
+- Production Supabase read-only recheck: 34 Agritech tables; 17 currently RLS-enabled; none of the three telemetry tables exist; migration versions `20261217000001` and `20261217000002` are absent from migration history. No production DDL/data/ACL/policy/deployment changes.
+- Runtime SQL testing remains blocked because the disposable native stack was unavailable and no hosted disposable branch has been approved/created. Do not apply either migration to production.
+- Next: complete A2.7S and A3.1 static review; then obtain disposable PostgreSQL execution and verify lifecycle trigger behavior, RLS/grants, sharing RPCs, and PostgREST denial paths. Main remains untouched.
