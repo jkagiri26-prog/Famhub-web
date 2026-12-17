@@ -81,6 +81,7 @@ class RuntimeDecisionEngine {
 
   /// Runtime flags snapshot (read-only map of flag key → enabled)
   final Map<String, bool> _runtimeFlags;
+  final bool _hasPaidEntitlement;
 
   const RuntimeDecisionEngine({
     required CapabilityEngine? capabilityEngine,
@@ -88,11 +89,13 @@ class RuntimeDecisionEngine {
     required AccessDecisionEngine? accessEngine,
     required EntityContext context,
     required Map<String, bool> runtimeFlags,
+    bool hasPaidEntitlement = false,
   })  : _capabilityEngine = capabilityEngine,
         _policyEngine = policyEngine,
         _accessEngine = accessEngine,
         _context = context,
-        _runtimeFlags = runtimeFlags;
+        _runtimeFlags = runtimeFlags,
+        _hasPaidEntitlement = hasPaidEntitlement;
 
   // ============================================================
   // PUBLIC API
@@ -499,7 +502,8 @@ class RuntimeDecisionEngine {
       featureKey: request.module,
       permission: request.permission!,
       role: _context.role ?? 'guest',
-      userTier: _resolveTier(),
+      userTier: SubscriptionTier.free,
+      checkTier: false,
     );
   }
 
@@ -536,7 +540,7 @@ class RuntimeDecisionEngine {
     }
 
     // Tier check for premium features
-    if (_context.tier == 'free' && flagKey.contains('premium')) {
+    if (!_hasPaidEntitlement && flagKey.contains('premium')) {
       return const _FeatureFlagEvalResult(
         allowed: false,
         reason: RuntimeReasons.premiumRequired,
@@ -551,18 +555,6 @@ class RuntimeDecisionEngine {
     );
   }
 
-  /// Resolve subscription tier from context
-  SubscriptionTier _resolveTier() {
-    // Map the context tier string to the SubscriptionTier enum.
-    // Default to free when the tier is missing or unrecognized.
-    final raw = _context.tier;
-    if (raw == null || raw.isEmpty) return SubscriptionTier.free;
-    final normalized = raw.toLowerCase();
-    for (final tier in SubscriptionTier.values) {
-      if (tier.name == normalized) return tier;
-    }
-    return SubscriptionTier.free;
-  }
 }
 
 /// ============================================================

@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:famhub_app/core/dashboard_engine/application/validation/dashboard_runtime_validator.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/core/module_runtime_sync/application/providers/module_runtime_sync_provider.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 /// Provider for the dashboard runtime validator.
 /// Injects user role, tier, and maintenance module state.
@@ -26,10 +27,12 @@ import 'package:famhub_app/core/module_runtime_sync/application/providers/module
 final dashboardRuntimeValidatorProvider = Provider<DashboardRuntimeValidator>((ref) {
   final context = ref.watch(contextProvider);
   final runtimeState = ref.watch(moduleRuntimeSyncProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   return DashboardRuntimeValidator(
     userRole: context.role,
-    userTier: context.tier,
+    entityId: context.entityId,
+    entitlements: entitlements,
     maintenanceModules: runtimeState.maintenanceModules,
   );
 });

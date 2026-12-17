@@ -33,6 +33,8 @@ import 'package:famhub_app/core/navigation/nav_item.dart';
 import 'package:famhub_app/core/navigation/unified_nav_builder.dart';
 import 'package:famhub_app/core/feature_flags/application/services/runtime_feature_flags.dart';
 import 'package:famhub_app/core/workspace/application/workspace_dashboard_provider.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// WORKSPACE-AWARE NAVIGATION SCOPE
@@ -108,12 +110,13 @@ List<NavItem> _excludeWorkspaceDashboard(
 final sidebarNavItemsProvider = Provider<List<NavItem>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
   final workspaceType = ref.watch(activeWorkspaceTypeProvider);
 
   return modulesAsync.when(
     data: (modules) => _excludeWorkspaceDashboard(
       _scopeToWorkspace(
-        _buildNavItems(modules, context, forSidebar: true),
+        _buildNavItems(modules, context, entitlements: entitlements, forSidebar: true),
         workspaceType,
       ),
       workspaceType,
@@ -137,7 +140,7 @@ final bottomNavItemsProvider = Provider<List<NavItem>>((ref) {
 
   return modulesAsync.when(
     data: (modules) => _scopeToWorkspace(
-        _buildNavItems(modules, context, forSidebar: false),
+        _buildNavItems(modules, context, entitlements: entitlements, forSidebar: false),
         workspaceType),
     loading: () => [],
     error: (_, __) => [],
@@ -158,7 +161,7 @@ final dashboardNavItemsProvider = Provider<List<NavItem>>((ref) {
 
   return modulesAsync.when(
     data: (modules) => _scopeToWorkspace(
-        _buildNavItems(modules, context, forDashboard: true),
+        _buildNavItems(modules, context, entitlements: entitlements, forDashboard: true),
         workspaceType),
     loading: () => [],
     error: (_, __) => [],
@@ -179,7 +182,7 @@ final quickActionItemsProvider = Provider<List<NavItem>>((ref) {
 
   return modulesAsync.when(
     data: (modules) => _scopeToWorkspace(
-        _buildNavItems(modules, context, forQuickAction: true),
+        _buildNavItems(modules, context, entitlements: entitlements, forQuickAction: true),
         workspaceType),
     loading: () => [],
     error: (_, __) => [],
@@ -199,7 +202,7 @@ final pinnedNavItemsProvider = Provider<List<NavItem>>((ref) {
 
   return modulesAsync.when(
     data: (modules) => _scopeToWorkspace(
-        _buildNavItems(modules, context, onlyPinned: true),
+        _buildNavItems(modules, context, entitlements: entitlements, onlyPinned: true),
         workspaceType),
     loading: () => [],
     error: (_, __) => [],
@@ -219,6 +222,7 @@ final pinnedNavItemsProvider = Provider<List<NavItem>>((ref) {
 List<NavItem> _buildNavItems(
   List<SystemModule> modules,
   EntityContext context, {
+  SubscriptionEntitlements? entitlements,
   bool forSidebar = false,
   bool forDashboard = false,
   bool forQuickAction = false,
@@ -240,6 +244,10 @@ List<NavItem> _buildNavItems(
     final featureResult = RuntimeFeatureFlags.evaluateModule(
       module: module,
       context: context,
+      hasPaidEntitlement: entitlements?.allowsModuleForEntity(
+            context.entityId,
+            module.moduleKey,
+          ) ?? false,
     );
     if (!featureResult.isAllowed) continue;
 
