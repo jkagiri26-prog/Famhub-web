@@ -135,6 +135,18 @@ BEGIN
        OR position('A revoked or expired device credential is terminal'
                IN pg_get_functiondef(
                    'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0
+       OR position('OLD.lifecycle_status = ''active'''
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0
+       OR position('NEW.lifecycle_status = ''expired'''
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
+               )) = 0
+       OR position('OLD.expires_at > clock_timestamp()'
+               IN pg_get_functiondef(
+                   'agri_tech_lab.protect_device_credential_identity()'::regprocedure
                )) = 0 THEN
         RAISE EXCEPTION 'Credential expiry/lifecycle immutability guard is incomplete';
     END IF;
