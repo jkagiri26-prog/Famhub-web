@@ -251,3 +251,14 @@ The existing receipt-to-observation FK requires receipts to be purged before obs
 **Design:** `docs/architecture/agritech-a31-telemetry-retention-and-deletion-design.md`.
 
 No purge function, migration, grant, policy, schedule, Edge Function, retention-policy change or production deletion has been implemented or authorised. A3.1 remains blocked from live ingestion pending runtime validation and approved retention/deletion implementation.
+## Agritech A3.1 — device credential lifecycle and trust
+
+**Status:** Architecture design documented; not implemented. Required before real-device provisioning and live ingestion.
+
+Every device must receive a unique independently revocable credential. Credential authentication proves possession of a device secret/key only; it does not grant ownership, operator, farm, dataset, installation or physical actuation authority. The first passive pilot design uses high-entropy per-device bearer credentials over TLS, keyed HMAC-SHA-256 verifiers, server-managed pepper/key versions, one-time secret delivery, constant-time verification and no shared fleet secrets. Rotation creates a new credential; compromise requires immediate revocation and possible device quarantine. Offline devices cannot be assumed rotated or revoked locally.
+
+The live credential table lacks explicit verifier-key-version metadata and revocation actor evidence; no verifier/ingestion handler exists and no credential rows were found. A maximum-active-credential rule and bounded rotation overlap must be designed. All authentication, replay, rotation, revocation, concurrency, offline and secret-leakage tests must run in a disposable environment.
+
+**Design:** `docs/architecture/agritech-a31-device-credential-lifecycle.md`.
+
+No credential, secret, migration, schema change, function, grant, Edge Function, device or production deployment was created or authorised. A3.2 remains blocked pending design reconciliation, approval and runtime validation.
