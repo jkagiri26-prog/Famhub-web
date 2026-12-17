@@ -160,3 +160,20 @@ Once those facts are available, A4.6 can compare realistic transport/security op
 ## 10. Status and exclusions
 
 A4.5 establishes an evidence inventory and field verification plan only. No board, sensor, SIM, power supply or enclosure was purchased; no transport or cryptographic algorithm was selected; no firmware, gateway, API, SQL, credential, production database, deployment or physical device changed. The first prototype remains monitoring-only.
+
+
+## 13. User confirmation and platform-wide direction (17 December 2026)
+
+The user has explicitly confirmed that **no devices have yet been purchased**. There is no physical prototype to inspect or test. All board, sensor, power and connectivity entries above are candidates or planning assumptions only.
+
+The user further clarified that Agritech must be designed as a broader platform that supports different devices, users with different financial capabilities and future innovations/upgrades. A4.6 captures that strategic direction in detail: `docs/architecture/agritech-a46-extensible-device-platform-and-inclusive-access.md`.
+
+Consequences for hardware selection:
+- Do not purchase the first ESP32-C3 kit until the platform-neutral capability, compatibility, ownership, service and upgrade requirements are defined.
+- Select the first device as an affordable pilot profile that proves the platform, not as a permanent hardware standard.
+- Ensure the chosen pilot can be integrated through a replaceable adapter and versioned capability contract.
+- Compare total lifecycle cost (purchase, installation, power, connectivity, maintenance, replacement and service) rather than board price alone.
+- Future devices from other manufacturers and different connectivity classes must be able to coexist.
+- No user should be required to own a device to benefit from the platform; shared, sponsored, rental and service-based access models must remain possible.
+
+This confirmation supersedes any wording that might imply an acquired or assembled prototype. No physical hardware exists yet.
