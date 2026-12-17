@@ -115,3 +115,85 @@ Reuse those existing governance, authorization, audit and command contracts. Do 
 ## 11. Verification boundary
 
 This is a product and architecture specification only. No device, firmware, code editor, runtime, sandbox, API, database object, migration, policy, grant, client feature, integration, hardware purchase, production setting, main-branch change or deployment was created or changed. No user program is currently executable on a device by virtue of this document.
+
+
+## 12. Outcome-driven farmer experience
+
+The Studio should help users achieve understandable farm outcomes, not require them to begin by learning programming. Entry points should be expressed as goals and tasks, then mapped to capabilities verified for the installed device.
+
+Examples of supported future workflows include:
+- Monitor soil or growing conditions and explain changes over time.
+- Track water availability, flow or usage where compatible sensors exist.
+- Receive clear alerts when a measured condition crosses a farmer-configured, validated threshold.
+- Review equipment/device health and maintenance needs.
+- Prepare advisory recommendations that leave consequential decisions with an authorized person.
+
+A goal must not imply that the farm has the sensors, connectivity, authority or device capability required to deliver it. The Studio should show what is available, what is missing, expected limitations and any additional cost before a user commits to a design.
+
+## 13. Six connected Studio areas
+
+The product should organize the experience into six connected areas. These are product/navigation concepts, not six separate execution or permission systems.
+
+1. **Device Manager:** registered devices, ownership/custody, installation, operator, sharing, verified and enabled capabilities, firmware/compatibility, connectivity, battery/health, current approved configuration and maintenance history.
+2. **Automation Studio:** visual rules, templates, bounded settings and inspectable AI-generated drafts. Start with passive sensing, alerts and advisory workflows.
+3. **Simulation Lab:** virtual devices, synthetic data, scenario testing, failure injection, expected outcomes, resource/cost estimates and version comparisons. Simulation results must be labelled as simulated evidence, not proof of real-world safety.
+4. **AI Farm Technology Assistant:** natural-language and voice guidance to explain devices, diagnose common issues, help design a draft and explain risks, assumptions and alternatives. It cannot grant authority, certify safety or deploy.
+5. **Innovation Hub:** reviewed learning material, reusable templates, developer/manufacturer integrations, technician services, demonstrations and community learning. Listing, sharing, popularity or payment does not constitute technical or safety approval.
+6. **Governance and Safety Centre:** permissions and scopes, compatibility status, risk tier, review evidence, approval status and expiry, deployment authorization, audit history, incidents, suspension and revocation. Present understandable reasons when an action is blocked.
+
+## 14. AI assistant and diagnostics
+
+The assistant should translate farmer intent into a structured proposal using only the registered device's verified capabilities and the caller's authorized farm/device/data scope. It should:
+- Ask a focused clarification when a missing fact changes safety, scope or feasibility.
+- Explain the proposed rule in ordinary language, including triggers, conditions, actions, limits, assumptions and failure behavior.
+- Identify unsupported capabilities, conflicting rules, excessive frequency, implausible sensor values and potential chained effects.
+- Estimate connectivity, power, data and service requirements where evidence exists; distinguish estimates from measured facts.
+- Offer safe alternatives when a request is unsupported or prohibited.
+- Diagnose stale readings, lost connectivity, low battery, sensor disconnection, incompatible firmware and repeated failures without concealing or bypassing safety controls.
+
+AI output remains an untrusted draft. The assistant must not silently change a live program, approve its own proposal, expand access, override device-local protections or dispatch physical commands.
+
+## 15. Simulation, farm-wide intelligence and resilience
+
+- Provide virtual/simulated devices before requiring hardware purchases. Users should be able to learn the workflow and explore templates with synthetic data.
+- Support explicit test scenarios for missing, delayed, duplicated, out-of-range and contradictory observations, connectivity loss, power loss and device restart.
+- Show the difference between a single-device rule and a multi-device or farm-wide workflow. Chained effects must be assessed at the highest credible risk tier.
+- Integrate future Studio outputs with authoritative farm activities, weather, crop observations, water records, equipment maintenance and other approved Agritech services through documented contracts. Do not create duplicate farm, weather, identity, permissions, audit or Finance sources of truth.
+- Support offline/low-bandwidth drafting and queued synchronization only where conflict handling, stale approval checks and safe failure behavior are explicit. Never deploy an out-of-date draft or approval after reconnecting.
+- Provide clear history and understandable explanations of why an alert or rule ran, did not run, was suspended or requires attention.
+
+## 16. Inclusive access and ecosystem economics
+
+- Design for low-cost devices, older smartphones, low bandwidth and intermittent connectivity. Prefer lightweight screens, progressive disclosure, clear icons with text, accessible language and useful defaults.
+- Plan for English and Kiswahili, voice guidance where practical, and beginner-to-advanced learning paths. Do not make voice or continuous connectivity mandatory.
+- Support different legitimate acquisition and operating models: farmer-owned, shared/cooperative, rented, sponsored, manufacturer-provided or technician-managed devices. Asset title, custody, operator authority, data rights and financial obligations remain distinct.
+- Allow users and approved partners to contribute templates, integrations, training and technical services. Future licensing, service fees and marketplace transactions must use existing Finance and Marketplace authorities; no parallel ledger or implied guaranteed income.
+- Provide transparent compatibility, review status, support expectations, version history and known limitations for shared ecosystem contributions.
+
+## 17. Phased product delivery
+
+The Studio's intended product direction is approved, but implementation remains separately sequenced and gated:
+
+1. **Foundation and visibility:** reconcile existing device records; build secure Device Manager profiles, capability/installation/authority views and passive health/telemetry monitoring after A2.7S/A2.7T/A3.1 security and runtime gates.
+2. **Safe configuration:** bounded visual rules and reviewed templates for passive monitoring, alerts and advisory use.
+3. **AI-assisted drafting:** natural-language/voice assistance that produces inspectable, versioned drafts and explains limits; no direct execution.
+4. **Simulation Lab:** virtual devices, synthetic data, failure scenarios and test evidence.
+5. **Advanced developer tools:** SDK/code authoring only after isolated execution, artifact provenance/integrity, network and resource controls, compatibility checks, independent review and runtime enforcement are proven.
+6. **Innovation ecosystem:** governed template/integration discovery, training, technician and developer participation.
+7. **Physical automation:** a separate future R4 safety programme; not part of the initial pilot and not enabled by completion of earlier phases.
+
+The immediate engineering priority remains secure device ingestion and validation/reconciliation of the existing A3.1 foundation, not a broad Studio UI or arbitrary-code runtime. The first farmer-facing Studio slice should be secure device visibility and passive monitoring, followed by bounded visual-rule drafts using simulated devices.
+
+## 18. Additional acceptance criteria
+
+- [ ] Farmers can start from an outcome/task and see only capabilities supported by the exact device, firmware and installation.
+- [ ] Device Manager separates owner, custodian, operator, physical access, farm authority, data rights and payment responsibility.
+- [ ] Every Studio area uses the same authorization, versioning, governance, audit and Finance authorities.
+- [ ] AI proposals disclose assumptions, limits, costs/requirements where known and why a request is blocked.
+- [ ] Simulation clearly distinguishes synthetic/test evidence from field evidence and cannot grant production approval.
+- [ ] Multi-device chains are assessed for aggregate and indirect effects.
+- [ ] Diagnostics never bypass local safety controls or conceal stale/failed sensors.
+- [ ] Low-bandwidth and offline workflows fail safely and revalidate approvals before any later deployment.
+- [ ] Shared templates/integrations retain provenance, compatibility, review status and exact approval scope.
+- [ ] First release remains passive/monitoring-only; no physical actuation is enabled.
+
