@@ -1,6 +1,7 @@
 import 'package:famhub_app/core/composition/domain/models/runtime_module.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
 import 'package:famhub_app/core/composition/domain/models/composition_metrics.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// MODULE ACCESS FILTER (COMPOSITION ENGINE)
@@ -55,11 +56,12 @@ class ModuleAccessFilter {
     required List<RuntimeModule> modules,
     required EntityContext context,
     CompositionMetricsCollector? metrics,
+    SubscriptionEntitlements? entitlements,
   }) {
     final result = <RuntimeModule>[];
 
     for (final module in modules) {
-      final reason = _checkAccess(module, context);
+      final reason = _checkAccess(module, context, entitlements);
 
       if (reason == null) {
         // Module passed all checks
@@ -84,7 +86,11 @@ class ModuleAccessFilter {
   ///
   /// Returns null if accessible, or a string denial reason.
   /// ============================================================
-  String? _checkAccess(RuntimeModule module, EntityContext context) {
+  String? _checkAccess(
+    RuntimeModule module,
+    EntityContext context,
+    SubscriptionEntitlements? entitlements,
+  ) {
     // ── 1. Module enabled check ──
     if (!module.isEnabled) {
       return 'module_disabled';
@@ -101,19 +107,9 @@ class ModuleAccessFilter {
     }
 
     // ── 4. Premium check ──
-    if (module.premiumOnly) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
-        return 'premium_required';
-      }
-    }
-
-    // ── 5. Subscription check ──
-    if (module.requiresSubscription) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
-        return 'subscription_required';
-      }
+    if ((module.premiumOnly || module.requiresSubscription) &&
+        !(entitlements?.allowsModuleForEntity(context.entityId, module.moduleId) ?? false)) {
+      return 'subscription_required';
     }
 
     // ── 6. Entity check ──
@@ -157,12 +153,14 @@ class ModuleAccessFilter {
     bool forQuickAction = false,
     bool onlyPinned = false,
     CompositionMetricsCollector? metrics,
+    SubscriptionEntitlements? entitlements,
   }) {
     // First apply access filtering
     final accessible = filterModules(
       modules: modules,
       context: context,
       metrics: metrics,
+      entitlements: entitlements,
     );
 
     // Then apply visibility+pin filtering

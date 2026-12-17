@@ -89,6 +89,7 @@ class RuntimeFeatureFlags {
     required SystemModule module,
     required EntityContext context,
     String? deviceType,
+    bool hasPaidEntitlement = false,
   }) {
     final passedChecks = <String>[];
     final denied = <String>[];
@@ -118,15 +119,13 @@ class RuntimeFeatureFlags {
 
     // ── 4. Subscription/tier ──
     if (module.premiumOnly || module.requiresSubscription) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
-        denied.add('premium_required');
+      if (!hasPaidEntitlement) {
+        denied.add('subscription_required');
         return FeatureFlagResult.denied(
-            'Module "${module.moduleKey}" requires premium subscription');
+            'Module "${module.moduleKey}" requires an active Entity entitlement');
       }
-      passedChecks.add('subscription_ok');
+      passedChecks.add('entity_entitlement_ok');
     }
-    passedChecks.add('tier_check_ok');
 
     // ── 5. Entity requirement ──
     if (module.requiresEntity || module.requiresFarm || module.requiresBusiness) {
@@ -171,6 +170,7 @@ class RuntimeFeatureFlags {
     required DashboardWidgetDefinition widget,
     required EntityContext context,
     String? deviceType,
+    bool hasPaidEntitlement = false,
   }) {
     final passedChecks = <String>[];
 
@@ -192,12 +192,11 @@ class RuntimeFeatureFlags {
 
     // ── 3. Subscription requirement ──
     if (widget.requiresSubscription) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
+      if (!hasPaidEntitlement) {
         return FeatureFlagResult.denied(
-            'Widget "${widget.widgetKey}" requires subscription');
+            'Widget "${widget.widgetKey}" requires an active Entity entitlement');
       }
-      passedChecks.add('subscription_ok');
+      passedChecks.add('entity_entitlement_ok');
     }
 
     // ── 4. Entity requirement ──

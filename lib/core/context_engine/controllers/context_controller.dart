@@ -15,6 +15,7 @@ class ContextController extends Notifier<EntityContext> {
   late final ContextStorageService storage;
   late final ContextSyncService sync;
   int _refreshGeneration = 0;
+  String? _selectionAuthSessionId;
 
   @override
   EntityContext build() {
@@ -68,11 +69,7 @@ class ContextController extends Notifier<EntityContext> {
     });
     ref.onDispose(authSub.cancel);
 
-    // The context engine is first created while the app may already be in
-    // anonymous exploration. Do not leave guests in the default loading state:
-    // there is no remote context to restore until a user signs in.
-    final authenticated = ref.read(isAuthenticatedProvider);
-    return EntityContext(isGuest: !authenticated, isLoading: authenticated);
+    return const EntityContext();
   }
 
   /// Initialize from the authenticated user's real profile/entity context.
@@ -86,6 +83,7 @@ class ContextController extends Notifier<EntityContext> {
     final generation = ++_refreshGeneration;
     final isAuthenticated = ref.read(isAuthenticatedProvider);
     final initiatingUserId = SupabaseService.instance.currentUserId;
+    final initiatingAuthSessionId = sync.currentAuthSessionId;
     final initiatingSession = ref.read(sessionProvider);
     String? initiatingProfileId;
     if (initiatingSession is AuthenticatedSession) {
@@ -99,7 +97,9 @@ class ContextController extends Notifier<EntityContext> {
           initiatingUserId == null ||
           initiatingProfileId == null ||
           initiatingProfileId.isEmpty ||
-          SupabaseService.instance.currentUserId != initiatingUserId) {
+          SupabaseService.instance.currentUserId != initiatingUserId ||
+          initiatingAuthSessionId == null ||
+          sync.currentAuthSessionId != initiatingAuthSessionId) {
         return false;
       }
       final session = ref.read(sessionProvider);
@@ -121,7 +121,9 @@ class ContextController extends Notifier<EntityContext> {
             ref.read(sessionProvider) is! AuthenticatedSession;
       }
       if (initiatingUserId == null ||
-          SupabaseService.instance.currentUserId != initiatingUserId) {
+          SupabaseService.instance.currentUserId != initiatingUserId ||
+          initiatingAuthSessionId == null ||
+          sync.currentAuthSessionId != initiatingAuthSessionId) {
         return false;
       }
       final session = ref.read(sessionProvider);
@@ -136,15 +138,15 @@ class ContextController extends Notifier<EntityContext> {
           profileId != initiatingProfileId) {
         return false;
       }
-      return expectedProfileId == null ||
-          currentProfileId == expectedProfileId;
+      return expectedProfileId == null || currentProfileId == expectedProfileId;
     }
 
     if (isAuthenticated &&
         (initiatingUserId == null ||
             initiatingUserId.isEmpty ||
             initiatingProfileId == null ||
-            initiatingProfileId.isEmpty)) {
+            initiatingProfileId.isEmpty ||
+            initiatingAuthSessionId == null)) {
       state = const EntityContext(isGuest: false, isLoading: false);
       return;
     }
@@ -207,8 +209,7 @@ class ContextController extends Notifier<EntityContext> {
       }
       return;
     }
-    if (initiatingUserId != userId ||
-        !isCurrentRefresh(profileId: profileId)) {
+    if (initiatingUserId != userId || !isCurrentRefresh(profileId: profileId)) {
       if (isCurrentUserRequest()) {
         await ref
             .read(activeWorkspaceProvider.notifier)
@@ -255,7 +256,6 @@ class ContextController extends Notifier<EntityContext> {
       roleId: roleId,
       businessProfileId: remote['businessProfileId']?.toString(),
       role: role,
-      tier: (remote['tier']?.toString()) ?? 'free',
       isGuest: false,
       isLoading: false,
     );
@@ -272,7 +272,13 @@ class ContextController extends Notifier<EntityContext> {
     required String userId,
     required String profileId,
   }) {
-    if (!_matchesAuthenticatedIdentity(userId, profileId)) return -1;
+    final authSessionId = sync.currentAuthSessionId;
+    if (authSessionId == null ||
+        !_matchesAuthenticatedIdentity(userId, profileId)) {
+      _selectionAuthSessionId = null;
+      return -1;
+    }
+    _selectionAuthSessionId = authSessionId;
     return ++_refreshGeneration;
   }
 
@@ -280,10 +286,14 @@ class ContextController extends Notifier<EntityContext> {
     required int generation,
     required String userId,
     required String profileId,
-  }) =>
-      generation >= 0 &&
-      generation == _refreshGeneration &&
-      _matchesAuthenticatedIdentity(userId, profileId);
+  }) {
+    final capturedAuthSessionId = _selectionAuthSessionId;
+    return generation >= 0 &&
+        generation == _refreshGeneration &&
+        capturedAuthSessionId != null &&
+        capturedAuthSessionId == sync.currentAuthSessionId &&
+        _matchesAuthenticatedIdentity(userId, profileId);
+  }
 
   bool markSelectionPending({
     required int generation,
@@ -311,7 +321,9 @@ class ContextController extends Notifier<EntityContext> {
     String? businessProfileId,
     int? expectedGeneration,
   }) async {
-    if (!_matchesAuthenticatedIdentity(userId, profileId) ||
+    final initiatingAuthSessionId = sync.currentAuthSessionId;
+    if (initiatingAuthSessionId == null ||
+        !_matchesAuthenticatedIdentity(userId, profileId) ||
         (expectedGeneration != null &&
             !selectionOperationIsCurrent(
               generation: expectedGeneration,
@@ -320,7 +332,8 @@ class ContextController extends Notifier<EntityContext> {
             ))) {
       return false;
     }
-    _refreshGeneration++;
+    final applyGeneration = ++_refreshGeneration;
+    _selectionAuthSessionId = initiatingAuthSessionId;
     state = EntityContext(
       userId: userId,
       profileId: profileId,
@@ -334,6 +347,11 @@ class ContextController extends Notifier<EntityContext> {
     );
 
     await _persist();
+    if (applyGeneration != _refreshGeneration ||
+        sync.currentAuthSessionId != initiatingAuthSessionId ||
+        !_matchesAuthenticatedIdentity(userId, profileId)) {
+      return false;
+    }
     return true;
   }
 
@@ -370,11 +388,9 @@ class ContextController extends Notifier<EntityContext> {
         profileId.isEmpty) {
       return null;
     }
-    final generation = expectedGeneration ??
-        beginSelectionOperation(
-          userId: userId,
-          profileId: profileId,
-        );
+    final generation =
+        expectedGeneration ??
+        beginSelectionOperation(userId: userId, profileId: profileId);
     if (generation < 0 ||
         !selectionOperationIsCurrent(
           generation: generation,
@@ -423,10 +439,10 @@ class ContextController extends Notifier<EntityContext> {
       }
     }
     if (!selectionOperationIsCurrent(
-          generation: generation,
-          userId: userId,
-          profileId: profileId,
-        )) {
+      generation: generation,
+      userId: userId,
+      profileId: profileId,
+    )) {
       return null;
     }
     if (authoritative == null) {
@@ -440,19 +456,24 @@ class ContextController extends Notifier<EntityContext> {
       return null;
     }
 
-    final activeWorkspaceId = authoritative['workspace_id']?.toString() ??
+    final activeWorkspaceId =
+        authoritative['workspace_id']?.toString() ??
         authoritative['workspaceId']?.toString();
-    final activeProfileId = authoritative['profile_id']?.toString() ??
+    final activeProfileId =
+        authoritative['profile_id']?.toString() ??
         authoritative['profileId']?.toString();
-    final activeEntityId = authoritative['entity_id']?.toString() ??
+    final activeEntityId =
+        authoritative['entity_id']?.toString() ??
         authoritative['entityId']?.toString();
-    final activeRoleId = authoritative['role_id']?.toString() ??
+    final activeRoleId =
+        authoritative['role_id']?.toString() ??
         authoritative['roleId']?.toString();
-    final resolvedActiveMode = authoritative['active_mode']?.toString() ??
+    final resolvedActiveMode =
+        authoritative['active_mode']?.toString() ??
         authoritative['role']?.toString();
     final activeBusinessProfileId =
         authoritative['business_profile_id']?.toString() ??
-            authoritative['businessProfileId']?.toString();
+        authoritative['businessProfileId']?.toString();
     if (activeWorkspaceId == null ||
         activeWorkspaceId.isEmpty ||
         activeProfileId == null ||
@@ -468,11 +489,13 @@ class ContextController extends Notifier<EntityContext> {
         resolvedActiveMode.isEmpty ||
         resolvedActiveMode != activeMode ||
         activeBusinessProfileId != businessProfileId) {
-      debugPrint('[ContextActivate] mismatch — expected workspace=$workspaceId '
-          'entity=$entityId role=$roleId mode=$activeMode '
-          'businessProfile=$businessProfileId, got workspace=$activeWorkspaceId '
-          'entity=$activeEntityId role=$activeRoleId mode=$resolvedActiveMode '
-          'businessProfile=$activeBusinessProfileId');
+      debugPrint(
+        '[ContextActivate] mismatch — expected workspace=$workspaceId '
+        'entity=$entityId role=$roleId mode=$activeMode '
+        'businessProfile=$businessProfileId, got workspace=$activeWorkspaceId '
+        'entity=$activeEntityId role=$activeRoleId mode=$resolvedActiveMode '
+        'businessProfile=$activeBusinessProfileId',
+      );
       if (selectionOperationIsCurrent(
         generation: generation,
         userId: userId,
@@ -542,13 +565,15 @@ class ContextController extends Notifier<EntityContext> {
 
   bool _matchesAuthenticatedIdentity(String userId, String profileId) {
     final session = ref.read(sessionProvider);
-    return session is AuthenticatedSession &&
+    return sync.currentAuthSessionId != null &&
+        session is AuthenticatedSession &&
         session.userId == userId &&
         session.profile?['id']?.toString() == profileId &&
         SupabaseService.instance.currentUserId == userId;
   }
 
   Future<void> switchRole(String role) async {
+    _selectionAuthSessionId = null;
     _refreshGeneration++;
     state = state.copyWith(
       role: role,
@@ -559,6 +584,7 @@ class ContextController extends Notifier<EntityContext> {
   }
 
   Future<void> switchEntity(String entityId) async {
+    _selectionAuthSessionId = null;
     _refreshGeneration++;
     state = state.copyWith(
       entityId: entityId,
@@ -569,6 +595,7 @@ class ContextController extends Notifier<EntityContext> {
   }
 
   Future<void> logout() async {
+    _selectionAuthSessionId = null;
     final generation = ++_refreshGeneration;
     await storage.clear();
     if (generation != _refreshGeneration ||
@@ -580,11 +607,11 @@ class ContextController extends Notifier<EntityContext> {
     await ref
         .read(activeWorkspaceProvider.notifier)
         .reconcileWithActiveContext(
-      isCurrent: () =>
-          generation == _refreshGeneration &&
-          !ref.read(isAuthenticatedProvider) &&
-          SupabaseService.instance.currentUserId == null,
-    );
+          isCurrent: () =>
+              generation == _refreshGeneration &&
+              !ref.read(isAuthenticatedProvider) &&
+              SupabaseService.instance.currentUserId == null,
+        );
   }
 
   Future<void> _persist() async {
@@ -595,7 +622,6 @@ class ContextController extends Notifier<EntityContext> {
       roleId: state.roleId,
       entityId: state.entityId,
       businessProfileId: state.businessProfileId,
-      tier: state.tier,
     );
   }
 }

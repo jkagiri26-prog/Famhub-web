@@ -20,6 +20,7 @@ import 'package:famhub_app/core/composition/engine/runtime_composition_engine.da
 import 'package:famhub_app/core/composition/navigation/composition_nav_builder.dart';
 import 'package:famhub_app/core/composition/dashboard/dashboard_composer.dart';
 import 'package:famhub_app/core/navigation/runtime_refresh_provider.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 /// ============================================================
 /// COMPOSITION PROVIDERS (RIVERPOD 3)
@@ -54,12 +55,14 @@ final runtimeModuleRegistryProvider =
     Provider<List<RuntimeModule>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   return modulesAsync.when(
     data: (modules) {
       return runtimeCompositionEngine.buildRegistry(
         modules: modules,
         context: context,
+        entitlements: entitlements,
       );
     },
     loading: () => [],

@@ -102,8 +102,9 @@ class SystemModule {
       desktopOnly: map['desktop_only'] ?? false,
       mobileOnly: map['mobile_only'] ?? false,
       tabletOnly: map['tablet_only'] ?? false,
-      premiumOnly: map['premium_only'] ?? false,
-      requiresSubscription: map['requires_subscription'] ?? false,
+      premiumOnly: map['is_premium'] == true || map['premium_only'] == true,
+      requiresSubscription: map['requires_subscription'] == true ||
+          (map['required_subscription']?.toString().trim().isNotEmpty ?? false),
       requiresEntity: map['requires_entity'] ?? false,
       requiresFarm: map['requires_farm'] ?? false,
       requiresBusiness: map['requires_business'] ?? false,
