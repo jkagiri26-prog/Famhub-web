@@ -1,4 +1,4 @@
- # Current Assistant Handover
+# Current Assistant Handover
 
 **Status:** A3.1 telemetry foundation draft under isolated SQL validation; migration history and security gates remain open  
 **Last updated:** 2026-12-09  
