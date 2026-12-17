@@ -65,6 +65,7 @@ import 'package:famhub_app/core/feature_flags/application/services/runtime_featu
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
 import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 import 'package:famhub_app/core/subscription/domain/models/subscription_tier.dart';
+import 'package:famhub_app/core/modules/domain/models/system_module.dart';
 
 /// ============================================================
 /// RUNTIME DECISION ENGINE
@@ -83,6 +84,7 @@ class RuntimeDecisionEngine {
   /// Runtime flags snapshot (read-only map of flag key → enabled)
   final Map<String, bool> _runtimeFlags;
   final SubscriptionEntitlements? _entitlements;
+  final Map<String, SystemModule> _modules;
 
   const RuntimeDecisionEngine({
     required CapabilityEngine? capabilityEngine,
@@ -91,12 +93,14 @@ class RuntimeDecisionEngine {
     required EntityContext context,
     required Map<String, bool> runtimeFlags,
     SubscriptionEntitlements? entitlements,
+    required Map<String, SystemModule> modules,
   })  : _capabilityEngine = capabilityEngine,
         _policyEngine = policyEngine,
         _accessEngine = accessEngine,
         _context = context,
         _runtimeFlags = runtimeFlags,
-        _entitlements = entitlements;
+        _entitlements = entitlements,
+        _modules = Map.unmodifiable(modules);
 
   // ============================================================
   // PUBLIC API
@@ -119,6 +123,29 @@ class RuntimeDecisionEngine {
   /// Returns a complete RuntimeDecision with explanation.
   /// ============================================================
   RuntimeDecision evaluate(RuntimeRequest request) {
+    // Subscription requirements come from backend module metadata, never
+    // from a naming convention in the feature-flag key.
+    final module = _modules[request.module];
+    if (module == null) {
+      return const RuntimeDecision.denied(
+        reason: RuntimeReasons.engineNotAvailable,
+        source: RuntimeSources.runtimeDecision,
+        failedChecks: [RuntimeCheckCodes.ENGINE_NOT_AVAILABLE],
+      );
+    }
+    if ((module.premiumOnly || module.requiresSubscription) &&
+        !(_entitlements?.allowsModuleForEntity(
+              _context.entityId,
+              request.module,
+            ) ??
+            false)) {
+      return const RuntimeDecision.denied(
+        reason: RuntimeReasons.premiumRequired,
+        source: RuntimeSources.featureFlags,
+        failedChecks: [RuntimeCheckCodes.PREMIUM_REQUIRED],
+      );
+    }
+
     // ── PHASE 1: Capability Engine ──
     if (request.capability != null && _capabilityEngine != null) {
       if (!_capabilityEngine.hasCapability(request.capability!)) {
@@ -144,7 +171,7 @@ class RuntimeDecisionEngine {
     }
 
     // ── PHASE 3: Access Engine ──
-    if (request.permission != null && _accessEngine != null) {
+    if (request.permission != null) {
       final accessDecision = _evaluateAccess(request);
       if (!accessDecision.allowed) {
         final failedCheck = accessDecision.type ==
@@ -495,7 +522,8 @@ class RuntimeDecisionEngine {
   AccessDecision _evaluateAccess(RuntimeRequest request) {
     if (_accessEngine == null) {
       return const AccessDecision(
-        type: AccessDecisionType.allow,
+        type: AccessDecisionType.deny,
+        reason: RuntimeReasons.accessPolicyNotLoaded,
       );
     }
 
@@ -537,16 +565,6 @@ class RuntimeDecisionEngine {
         allowed: false,
         reason: RuntimeReasons.entityRequired,
         failedChecks: [RuntimeCheckCodes.ENTITY_REQUIRED],
-      );
-    }
-
-    // Tier check for premium features
-    if (flagKey.contains('premium') &&
-        !(_entitlements?.allowsModuleForEntity(_context.entityId, request.module) ?? false)) {
-      return const _FeatureFlagEvalResult(
-        allowed: false,
-        reason: RuntimeReasons.premiumRequired,
-        failedChecks: [RuntimeCheckCodes.PREMIUM_REQUIRED],
       );
     }
 
