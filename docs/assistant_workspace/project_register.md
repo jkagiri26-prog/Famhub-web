@@ -132,3 +132,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Completed A4.5 hardware/connectivity evidence inventory. ESP32-C3 soil-monitor concept and KSh 1,000–2,500 target remain proposals; exact board, sensor, power, enclosure and farm connectivity measurements are unverified. Added evidence collection and field test gates. No hardware, transport or firmware selected. | docs/architecture/agritech-a45-hardware-connectivity-evidence-inventory.md; report docs/assistant_workspace/reports/agritech-a45-hardware-connectivity-evidence-inventory-2026-12-17.md |
+
+
+| 2026-12-17 | Agritech Lab | User confirmed no devices have been purchased and expanded the product direction: multi-device/vendor support, financial inclusion through owned/shared/rental/sponsored/service models, and upgradeability for future innovation. A4.5 corrected to state no physical prototype exists; A4.6 strategic architecture added. First procurement deferred. | docs/architecture/agritech-a46-extensible-device-platform-and-inclusive-access.md; report docs/assistant_workspace/reports/agritech-a46-extensible-device-platform-inclusive-access-2026-12-17.md |
