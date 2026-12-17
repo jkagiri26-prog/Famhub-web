@@ -1577,3 +1577,20 @@ $function$
 - No hardware purchase, supplier commitment, pricing decision, paid connectivity, implementation, SQL, production database, main branch or deployment changed.
 
 **Next:** A4.7 — reconcile the extensible device platform domain model with existing Agritech schema and governance tables. Produce device-model/capability/adapter/installation/funding/entitlement/data-access compatibility matrix before proposing any migration. No procurement yet.
+
+
+## 17 December 2026 — Agritech A4.7 device platform domain/schema reconciliation
+
+- Completed read-only production schema reconciliation and design-only A4.7 at docs/architecture/agritech-a47-device-platform-domain-schema-reconciliation.md.
+- Read-only inspected Supabase production project erbxiqdfjmqnoeyjupru. Existing reusable foundations include device_registry/device_identifiers, capability_definitions/versions/device_capabilities, installation_episodes/operational_locations, resource_registry/relations/device_resource_links, authority and role assignments, sharing agreements/versions/scopes/acceptances/events, data_stewardship_links, dataset_registry/access grants, A3.1 device_credentials/telemetry_observations/device_ingestion_receipts, core Entity/member identity, system subscription contracts/plans/entitlements/usage, and Finance obligations/payments/settlements/subscription cycles.
+- No dedicated Agritech manufacturer/model catalogue or adapter/protocol/firmware compatibility registry was found. Existing device_registry manufacturer/model fields are text on individual instances. A model-level capability catalogue is needed in addition to per-device device_capabilities.
+- farm_management.assets has 12 existing rows and represents farm asset inventory; it must not be assumed to contain smart devices or replace device registry. No device_registry/capability/installation/resource/dataset/telemetry rows were found in selected live counts (all zero), consistent with user's confirmation that no devices have been bought.
+- Identified future need for explicit asset title/custody/lease/rental/sponsorship agreements linked to Finance obligations/payments, without a parallel ledger; separate from subscription entitlements and farm data access.
+- A3.1 telemetry_observations is numeric scalar storage; do not overload it for images/video/audio/complex events. Add typed event/media references only when a concrete use case is selected.
+- Recommend evaluating OGC SensorThings API 2.0 concepts (Thing, Sensor, ObservedProperty, Datastream, Observation, FeatureOfInterest, Location) as an interoperability mapping, not replacing Vunio identity/governance or immediately exposing a public API.
+- Critical live Supabase security finding: get_issues reports 76 exposed-schema tables with RLS disabled and 11 SECURITY DEFINER views as critical; catalog inspection shows 17 RLS-disabled tables in agri_tech_lab. A2.7S remains unapplied pending disposable runtime validation and explicit approval. This must be surfaced before any client/API exposure. No auto-remediation.
+- Report: docs/assistant_workspace/reports/agritech-a47-device-platform-domain-schema-reconciliation-2026-12-17.md.
+- Architecture commit: caf7d5a47698223bd9d6027aecea49d18f7a3532; report commit: 94eef56de52b234364fa6af183332b1e2ad85976; project register commit: aae40cc91068b401ee47cd8d0a0d289fcb0940af.
+- No DDL, migration, grant, policy, function, API, firmware, gateway, device provisioning, hardware purchase, production data mutation, main branch or deployment changed.
+
+**Next:** A4.8 — define the minimum logical contracts and lifecycle/versioning rules for device model catalogue, model-level capabilities, adapter compatibility and asset ownership/custody/financing agreements. Reconcile with existing tables and app usage before drafting any migration. Procurement remains deferred.
