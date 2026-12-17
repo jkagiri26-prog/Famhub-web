@@ -1478,3 +1478,17 @@ $function$
 - No production database, main branch, deployment or physical device changed.
 
 **Next:** Review A4.0, then define A4.1 candidate operations and hardware-specific safety cases as a design-only task. Keep the A2.7S/A2.7T/A3.1 runtime validation workstream active and do not expose command APIs before those gates pass.
+
+
+## 17 December 2026 — Agritech A4.1 operation catalogue and safety cases
+
+- Added design-only catalogue at `docs/architecture/agritech-a41-device-operation-catalogue.md`.
+- Defined monitoring candidates: measurement reporting, heartbeat, health and bounded diagnostics. Future read-status and non-actuating configuration are separately gated; irrigation, valve, automation and firmware operations are explicitly deferred.
+- Added operation-specific hazards, required controls, evidence and safe outcomes. No hardware models, actuator capabilities, pump durations, pressure/flow limits or moisture thresholds were assumed.
+- Exact prototype hardware inventory remains unknown. Any future actuation requires model-specific electrical/hydraulic review, local interlocks, manual stop, watchdog, bench tests and separately approved supervised field trial.
+- First prototype remains monitoring-only. No command API, SQL, firmware, client UI, device provisioning, production DB, `main`, Cloudflare deployment or physical device changed.
+- A2.7S disposable PostgreSQL validation, A2.7T genuine Auth-session validation, A3.1 runtime tests and API-level authorization checks remain separate rollout gates.
+- Report: `docs/assistant_workspace/reports/agritech-a41-operation-catalogue-2026-12-17.md`.
+- Architecture commit: `c3ea3d934e6d39810198754446dc60710799ccbf`; report commit: `bde4ab6971659a7949a9f7af644f7709a6c199a6`.
+
+**Next:** A4.2 — design the logical command data model and API contract, reconciled against live backend objects. Separately obtain the exact prototype hardware inventory before specifying sensor-specific limits or any actuator safety envelope.
