@@ -175,3 +175,13 @@ Users are to be able to shape supported device behavior through three paths: vis
 **Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
 
 **Not yet built:** No code editor, visual builder, AI program generator, simulator, sandbox, execution runtime, device firmware workflow or real-device deployment path has been implemented. No hardware has been purchased. This is not a claim that users can currently program installed devices.
+
+
+## 17 December 2026 — Agritech automation opportunity register
+
+- Added an opportunity register to A50 to ensure future Studio planning captures a wide range of farm work, not only irrigation or crop sensing.
+- Candidate domains include water/irrigation/drainage; livestock feeding, watering and care; farm security and safety; spraying/crop application; soil/crop/growing environment; equipment/energy/infrastructure; post-harvest/storage/logistics; and inclusive farm-operation workflows.
+- Added an automation maturity ladder: record, observe, alert, advise, farmer-confirmed assist, supervised automation, and autonomous operation only where specifically justified and approved.
+- Added opportunity-intake fields covering farmer problem, affordability, device/connectivity requirements, authority and data rights, failure modes, safe state, override, risk/legal requirements, evidence, accessibility, support and manual alternatives.
+- These are future discovery candidates, not promises of current support. Spraying, feed dispensing, pumps/valves, motors, gates and other physical mechanisms require individual hazard analysis. R4 remains disabled by default; R5 prohibited by default; first pilot monitoring-only. No AI-generated program can authorize or deploy itself.
+- Documentation only. No application, firmware, runtime, API, database, hardware or production changes.
