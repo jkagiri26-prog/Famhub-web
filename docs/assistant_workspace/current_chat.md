@@ -1442,3 +1442,15 @@ $function$
 - Workflow is committed but not yet dispatched; runtime status remains BLOCKED until the user or authorized operator runs it against branch `Assistant_workspace` and reviews the result.
 - Run path: GitHub → Actions → “Supabase DB Contract Tests” → Run workflow → choose `Assistant_workspace`.
 - No production database, Supabase configuration, `main`, or deployment was changed.
+
+
+## 17 December 2026 — A3.1 telemetry foundation applied to production
+
+- User explicitly approved applying the corrected A3.1 migration directly to production Supabase project `erbxiqdfjmqnoeyjupru`.
+- Read-only preflight confirmed project `ACTIVE_HEALTHY`; migration version `20261217000001` absent; all 34 Agritech base tables present; no telemetry tables existed.
+- Applied `agri_tech_lab_telemetry_foundation` successfully. Supabase migration history records version `20261217064338` (server-assigned) and name `agri_tech_lab_telemetry_foundation`.
+- Before apply, corrected credential lifecycle logic: `active -> expired` is rejected unless `expires_at` is non-null and has passed at `clock_timestamp()`. Credential expiry remains immutable; terminal states cannot be rewritten.
+- Post-apply catalog verification: all three telemetry tables exist; RLS enabled on all three; no policies; no direct table grants to PUBLIC/anon/authenticated/service_role; three expected triggers exist; expected FKs, uniqueness constraints and indexes exist; deployed trigger definition includes the expiry-time guard.
+- No data rows were written. No device gateway, provisioning endpoint, farmer read API/RPC, Edge Function or client access was added. These tables remain private.
+- Disposable PostgreSQL runtime/contract tests remain blocked; catalog verification is not a runtime PASS. A2.7S remains unapplied and requires separate approval after final review. No main merge or Cloudflare deployment.
+- Updated report: `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md`.
