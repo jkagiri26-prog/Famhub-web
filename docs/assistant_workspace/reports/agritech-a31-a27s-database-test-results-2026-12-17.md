@@ -9,6 +9,8 @@
 
 ## Summary
 
+> **Historical snapshot:** The pre-sync local report from commit `78062fd` is preserved verbatim in [`agritech-a31-a27s-database-test-results-2026-12-17-pre-sync-78062fd.md`](agritech-a31-a27s-database-test-results-2026-12-17-pre-sync-78062fd.md). It records the earlier test state; where it differs from this updated report, this report is the later record.
+
 The four requested migration/test files are present on the remote `Assistant_workspace` branch. The earlier local test report's claim that they were missing is contradicted by the remote GitHub tree and file contents. The local checkout used for the test attempt did not reflect the verified remote branch state; the exact cause is not established.
 
 The initial disposable-runtime test remains **BLOCKED** (not PASS or FAIL). However, after explicit user approval, the corrected A3.1 migration was applied to production and its migration-history entry, tables, constraints, indexes, RLS state, grants, policies, triggers and credential guard definition were verified. This is a production schema deployment, not a runtime contract-test pass.
