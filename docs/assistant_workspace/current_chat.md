@@ -1492,3 +1492,20 @@ $function$
 - Architecture commit: `c3ea3d934e6d39810198754446dc60710799ccbf`; report commit: `bde4ab6971659a7949a9f7af644f7709a6c199a6`.
 
 **Next:** A4.2 — design the logical command data model and API contract, reconciled against live backend objects. Separately obtain the exact prototype hardware inventory before specifying sensor-specific limits or any actuator safety envelope.
+
+
+## 17 December 2026 — Agritech A4.2 command data model and API contract
+
+- Read production Supabase catalog in read-only mode and reconciled A4.2 against existing `agri_tech_lab` objects.
+- Confirmed existing sources for device registry/identifiers, capabilities/versions, installation episodes, resources/locations, authority assignments/scopes, sharing agreements/scopes, data stewardship, `authorization_decisions`, `audit_events`, and A3.1 credential/receipt/telemetry tables.
+- No existing command ledger, command queue or command execution event table was found in the inspected schema.
+- Proposed one future narrow `device_commands` aggregate; reuse existing authorization-decision and audit sources rather than duplicating governance or generic audit logs.
+- Defined logical fields, lifecycle, request/status/cancel API shapes, dispatch-time reauthorization, idempotency, transactional outbox, stable error codes and negative/positive acceptance tests.
+- `core.get_effective_context()` and `core.has_permission(text)` exist, but neither alone proves command authority. Require verified session, current Entity context, device/install/capability, authority assignment, sharing/action scope and dedicated operation permission.
+- No SQL DDL/DML, migration, RPC, Edge Function, grant, RLS policy, worker, firmware, client code, production data, `main`, deployment, paid resource or physical device changed.
+- First prototype remains monitoring-only. A2.7S, A2.7T, A3.1 runtime tests and API authorization gates remain blockers; exact hardware and transport remain unselected.
+- Architecture: `docs/architecture/agritech-a42-command-data-model-and-api-contract.md`.
+- Report: `docs/assistant_workspace/reports/agritech-a42-command-data-model-api-contract-2026-12-17.md`.
+- Architecture commit: `283abce47bbb225f2a93d342544404bb6bf40ad7`; report commit: `e895aa15d3f9b5f5b8354836eb0e5c6953d3643a`.
+
+**Next:** A4.3 — command authorization decision matrix plus revocation, concurrency and negative-test scenarios. Keep implementation blocked until A2.7S/A2.7T/A3.1 and hardware-specific safety gates pass.
