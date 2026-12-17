@@ -1,0 +1,63 @@
+# Agritech A3.4 — Device Catalogue Review Workflow
+
+**Status:** Permission-checked review transaction foundation committed to `Assistant_workspace`; not runtime-tested or applied to a database. It intentionally fails closed until session-bound workspace context and reviewer-role mapping are in place.
+
+## 1. Purpose
+
+Provide an independent review path for manufacturer-declared models, model revisions and declared capabilities. Manufacturer submission is not approval, and a model/revision approval does not automatically verify every capability.
+
+## 2. Implemented
+
+Migration: `supabase/migrations/20261217170000_agri_device_catalog_review_workflow.sql`
+
+Contract test: `supabase/tests/agri_device_catalog_review_workflow_contract_test.sql`
+
+- Adds the module-scoped permission `agritech.device_catalog.review` under `agri_tech_lab`.
+- Deliberately does **not** map this permission to any role. The migration fails if an existing active role mapping is found; reviewer role assignment requires separate review.
+- Adds append-only `device_catalog_review_events` evidence with exactly one target per decision.
+- Adds `review_device_model`, `review_device_model_revision` and `review_device_model_revision_capability` transaction functions.
+- Model approval requires an active, verified manufacturer and a submitted model; submitters cannot review their own submission.
+- Revision approval requires its parent model approved and manufacturer still active/verified.
+- Capability verification is a separate decision; approval of a model/revision does not silently verify all declared capabilities.
+- Each transaction locks the target and parent records, updates status and writes its immutable review event atomically.
+- Review evidence must be a bounded JSON object.
+- New event table has RLS enabled, no policies and explicit direct table-access revocations.
+- RPCs use SECURITY DEFINER with empty search_path, are executable only by authenticated, and use the existing `core.has_permission` resolver.
+
+## 3. Deliberate fail-closed session guard
+
+The shared reviewer gate also requires the active `core.entity_context_sessions` row to carry the same `session_id` as the caller's Auth JWT. It uses JSON extraction so the migration can be authored against the current schema without statically referencing a column that is not yet present.
+
+The live/repository status recorded for A2.7T is that `core.entity_context_sessions.session_id` is not yet deployed/populated. Therefore the review functions will deny every call until that prerequisite is completed. This is intentional: a stale active context from another Auth session must not authorize a catalogue decision.
+
+The permission is also unassigned. Even after A2.7T, calls remain denied until an approved reviewer role is explicitly mapped to `agritech.device_catalog.review` and the caller's active module scope is correct.
+
+## 4. Access boundary
+
+- No direct table grants to PUBLIC, anon, authenticated or service_role.
+- No policies on the review-event table.
+- No schema USAGE grant, Data API exposure, Edge Function, portal or client UI added.
+- RPC EXECUTE is granted to authenticated only, but the schema remains unexposed and inaccessible through the Data API under the current access posture.
+- Internal reviewer helper is not directly executable by API roles.
+- No manufacturer can approve its own model/revision/capabilities.
+
+## 5. Not implemented yet
+
+- Reviewer-role mapping and reviewer appointment/competence records.
+- Manufacturer submission UI/API.
+- Evidence file storage, reviewer queues, comments, appeal/resubmission and expiry workflows.
+- Emergency model/revision suspension and downstream device impact handling.
+- Physical-unit registration, serial-number deduplication, ownership acceptance and technician commissioning.
+- Runtime tests and live API invocation.
+
+## 6. Required next gates
+
+1. Complete and validate A2.7T session-bound context before enabling any reviewer RPC.
+2. Reconcile the existing Agritech role catalogue and map the review permission only to designated reviewer roles after explicit role-design approval.
+3. Run positive/negative runtime tests in a disposable database: unauthenticated, anon, ordinary member, wrong module scope, missing/stale session, self-review, unverified manufacturer, unapproved parent model, concurrent duplicate decisions, event immutability and transaction rollback.
+4. Inspect existing `device_identifiers` rows and uniqueness before designing physical-unit registration. Do not create a parallel serial registry.
+5. Only then implement controlled unit registration and custody/ownership acceptance as separate operations.
+
+## 7. Change boundary
+
+Repository-only on `Assistant_workspace`. No production migration, role mapping, manufacturer, model, device, credential, secret, test row, API exposure, deployment, main merge, purchase or supplier contract was created or authorized.
