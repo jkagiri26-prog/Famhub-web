@@ -12,8 +12,15 @@ import '../pages/product_details_page.dart';
 /// Used in marketplace_page, seller_profile_page, and anywhere listings render.
 class ListingTile extends ConsumerWidget {
   final Listing listing;
+  final bool compact;
+  final bool showPromotedBadge;
 
-  const ListingTile({super.key, required this.listing});
+  const ListingTile({
+    super.key,
+    required this.listing,
+    this.compact = false,
+    this.showPromotedBadge = true,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +47,8 @@ class ListingTile extends ConsumerWidget {
             'Location unavailable',
         sellerName: listing.sellerName,
         imageUrl: resolvedImages.isEmpty ? null : resolvedImages.first,
-        badge: listing.isPromoted ? 'PROMOTED' : null,
+        badge: showPromotedBadge && listing.isPromoted ? 'PROMOTED' : null,
+        compact: compact,
         trailing: showBadge ? ListingStatusBadge(status: listing.status) : null,
       ),
     );

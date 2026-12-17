@@ -746,7 +746,7 @@ class FamhubHomePage extends ConsumerWidget {
     ColorScheme colorScheme,
     bool isMobile,
   ) {
-    final promotedListings = ref.watch(homepagePromotedListingsProvider);
+    final marketplaceListings = ref.watch(homepagePromotedListingsProvider);
 
     return Container(
       width: double.infinity,
@@ -774,7 +774,7 @@ class FamhubHomePage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Promoted Marketplace Listings',
+                      'Marketplace',
                       style: TextStyle(
                         fontSize: isMobile ? 20 : 28,
                         fontWeight: FontWeight.w700,
@@ -783,7 +783,7 @@ class FamhubHomePage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Discover products currently promoted by sellers',
+                      'Farm products, inputs, equipment, services, land and labour — all in one place.',
                       style: TextStyle(
                         fontSize: isMobile ? 13 : 15,
                         color: colorScheme.onSurfaceVariant,
@@ -816,7 +816,7 @@ class FamhubHomePage extends ConsumerWidget {
             ],
           ),
           SizedBox(height: isMobile ? 16 : 24),
-          promotedListings.when(
+          marketplaceListings.when(
             loading: () => const SizedBox(
               height: 180,
               child: Center(child: CircularProgressIndicator()),
@@ -824,7 +824,7 @@ class FamhubHomePage extends ConsumerWidget {
             error: (error, stackTrace) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'Promoted listings are temporarily unavailable.',
+                'Marketplace listings are temporarily unavailable.',
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
             ),
@@ -832,7 +832,7 @@ class FamhubHomePage extends ConsumerWidget {
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Text(
-                      'No promoted listings are available right now.',
+                      'No marketplace listings are available right now.',
                       style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),
                   )

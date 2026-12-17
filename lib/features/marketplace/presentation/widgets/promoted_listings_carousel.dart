@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/listing.dart';
 import 'listing_tile.dart';
 
-/// Center-focused promoted listings carousel.
+/// Compact, center-focused marketplace preview carousel.
 ///
 /// The active listing is slightly enlarged, adjacent listings remain visible,
 /// and autoplay pauses while the user is touching or swiping the carousel.
@@ -36,7 +36,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.34);
+    _pageController = PageController(viewportFraction: 0.30);
   }
 
   @override
@@ -132,7 +132,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 254,
+          height: 194,
           child: Listener(
             onPointerDown: _onPointerDown,
             onPointerUp: _onPointerUp,
@@ -150,7 +150,11 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                       horizontal: 5,
                       vertical: 4,
                     ),
-                    child: ListingTile(listing: widget.listings[index]),
+                    child: ListingTile(
+                      listing: widget.listings[index],
+                      compact: true,
+                      showPromotedBadge: false,
+                    ),
                   ),
                   builder: (context, child) {
                     var distance = 1.0;
@@ -160,7 +164,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                           _pageController.initialPage.toDouble();
                       distance = (page - index).abs().clamp(0.0, 1.0).toDouble();
                     }
-                    final scale = 1.10 - (distance * 0.22);
+                    final scale = 1.04 - (distance * 0.12);
                     return Transform.scale(
                       scale: scale,
                       alignment: Alignment.bottomCenter,
