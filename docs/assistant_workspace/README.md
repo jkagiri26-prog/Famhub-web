@@ -22,13 +22,13 @@ A lightweight shared handover space for the human, ChatGPT, and coding assistant
 
 ## Roles and audit responsibility
 
-- **ChatGPT:** Plans work, defines requirements, coordinates assistants, reviews reports, and independently audits repository code and architecture wherever the relevant source is accessible.
-- **Coding assistants:** Implement assigned changes, investigate areas that require their local environment, and run tests or checks that ChatGPT cannot execute or verify directly.
-- **User:** Retains approval authority for production, database, financial, legal, irreversible, and other sensitive changes.
+- **ChatGPT:** Plans, coordinates, reviews and directly implements repository changes whenever connected GitHub/backend tools are sufficient. It maintains reports, handovers and the module register, and independently verifies source and live read-only evidence.
+- **Coding assistants:** Handle local/uncommitted files, device/runtime tests, unavailable toolchains, and other environment-dependent work ChatGPT cannot execute or verify. They should not be given routine repository implementation or rediscovery tasks that ChatGPT can complete directly.
+- **User:** Retains approval authority for production database changes, main-branch pushes/merges, deployments, financial/legal actions, irreversible changes and other high-impact decisions.
 
-Do not create a separate audit request by default when ChatGPT can perform the audit directly from the repository. ChatGPT should inspect the actual code and relevant changes, not rely only on an implementer's summary. Ask a coding assistant for audit-specific work only when it requires local/uncommitted files, environment-dependent execution, specialist access, or another capability unavailable to ChatGPT. Coding assistants should still provide test evidence and results for checks they run.
+Preserve the established shared-workspace, branch, reporting and review process. Faster direct execution does not authorize abandoning `Assistant_workspace`, bulk-merging its divergent history, or bypassing release approval. ChatGPT should inspect actual source and changes rather than rely only on implementation summaries. Request coding-assistant work only when the required local/runtime capability or evidence is unavailable through connected tools.
 
-Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. Clearly identify those limits and request targeted evidence or execution when needed.
+Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. Clearly identify those limits and request targeted evidence or execution when necessary.
 
 ## Project documentation and reporting
 
