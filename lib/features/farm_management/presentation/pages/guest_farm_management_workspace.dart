@@ -138,7 +138,7 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
           context,
           title: 'Farm selector',
           child: Column(
-            children: const [
+            children: [
               _FarmRow(name: 'Kijani Demonstration Farm', location: 'Nyeri · 1.9 acres', selected: true, onTap: () => _promptSignIn(context, 'open your farm workspace')),
               Divider(height: 1),
               _FarmRow(name: 'Riverbend Demo Plot', location: 'Kirinyaga · 0.8 acres', onTap: () => _promptSignIn(context, 'switch farms')),
@@ -171,12 +171,12 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
       children: [
         _sectionTitle(context, 'My Farms', 'Switch between farms and explore their structure.'),
         const SizedBox(height: 12),
-        _panel(context, title: 'Registered farms', child: const Column(children: [
-          _FarmRow(name: 'Kijani Demonstration Farm', location: 'Nyeri · 1.9 acres', selected: true),
-          Divider(height: 1),
-          _FarmRow(name: 'Riverbend Demo Plot', location: 'Kirinyaga · 0.8 acres'),
-          Divider(height: 1),
-          _FarmRow(name: 'Greenview Sample Farm', location: 'Murang’a · 2.4 acres'),
+        _panel(context, title: 'Registered farms', child: Column(children: [
+          _FarmRow(name: 'Kijani Demonstration Farm', location: 'Nyeri · 1.9 acres', selected: true, onTap: () => _promptSignIn(context, 'open your farm workspace')),
+          const Divider(height: 1),
+          _FarmRow(name: 'Riverbend Demo Plot', location: 'Kirinyaga · 0.8 acres', onTap: () => _promptSignIn(context, 'switch farms')),
+          const Divider(height: 1),
+          _FarmRow(name: 'Greenview Sample Farm', location: 'Murang’a · 2.4 acres', onTap: () => _promptSignIn(context, 'switch farms')),
         ])),
         const SizedBox(height: 14),
         _panel(context, title: 'Selected farm structure', child: const Column(children: [
