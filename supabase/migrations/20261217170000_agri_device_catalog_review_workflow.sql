@@ -15,6 +15,7 @@ BEGIN
        OR to_regclass('agri_tech_lab.device_model_revisions') IS NULL
        OR to_regclass('agri_tech_lab.device_model_revision_capabilities') IS NULL
        OR to_regclass('core.permissions') IS NULL
+       OR to_regclass('core.role_permissions') IS NULL
        OR to_regprocedure('core.has_permission(text)') IS NULL
        OR to_regclass('core.entity_context_sessions') IS NULL
        OR to_regclass('users.profiles') IS NULL THEN
@@ -88,6 +89,9 @@ CREATE TABLE agri_tech_lab.device_catalog_review_events (
             AND decision IN ('capability_verified', 'capability_rejected'))
     )
 );
+
+REVOKE ALL ON TABLE agri_tech_lab.device_catalog_review_events
+    FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE INDEX device_catalog_review_events_model_time_idx
     ON agri_tech_lab.device_catalog_review_events (model_id, decided_at DESC)
