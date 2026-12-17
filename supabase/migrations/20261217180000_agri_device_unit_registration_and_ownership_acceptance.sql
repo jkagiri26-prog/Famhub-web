@@ -14,6 +14,9 @@ BEGIN
        OR to_regclass('agri_tech_lab.manufacturer_partners') IS NULL
        OR to_regclass('agri_tech_lab.device_model_catalog') IS NULL
        OR to_regclass('agri_tech_lab.device_model_revisions') IS NULL
+       OR to_regclass('agri_tech_lab.capability_versions') IS NULL
+       OR to_regclass('agri_tech_lab.device_capabilities') IS NULL
+       OR to_regclass('agri_tech_lab.device_model_revision_capabilities') IS NULL
        OR to_regclass('agri_tech_lab.device_custody_events') IS NULL
        OR to_regclass('agri_tech_lab.device_catalog_review_events') IS NULL
        OR to_regclass('core.permissions') IS NULL
@@ -754,6 +757,21 @@ BEGIN
         v_device_id, v_request.identifier_namespace, 'serial_number',
         v_request.identifier_value, true
     );
+
+    -- Only independently verified, published monitoring capabilities enter
+    -- the physical unit. Control/combined capabilities remain excluded from
+    -- the initial passive pilot and require later safety governance.
+    INSERT INTO agri_tech_lab.device_capabilities (
+        device_id, capability_version_id, runtime_status
+    )
+    SELECT v_device_id, mrc.capability_version_id, 'unknown'
+      FROM agri_tech_lab.device_model_revision_capabilities AS mrc
+      JOIN agri_tech_lab.capability_versions AS cv
+        ON cv.id = mrc.capability_version_id
+     WHERE mrc.model_revision_id = v_request.model_revision_id
+       AND mrc.support_status = 'verified'
+       AND cv.governance_status = 'published'
+       AND cv.interaction_kind = 'monitoring';
 
     INSERT INTO agri_tech_lab.device_custody_events (
         device_id, event_type, from_entity_id, to_entity_id,
