@@ -47,6 +47,7 @@ import 'package:famhub_app/features/weather/presentation/widgets/weather_card.da
 
 // Module page imports for direct navigation from Vunio Home
 import 'package:famhub_app/features/farm_management/presentation/pages/farm_management_page.dart';
+import 'package:famhub_app/features/farm_management/presentation/pages/guest_farm_management_workspace.dart';
 import 'package:famhub_app/features/business_hub/presentation/pages/trader_workspace_gate.dart';
 import 'package:famhub_app/features/marketplace/presentation/pages/marketplace_page.dart';
 import 'package:famhub_app/features/knowledge_link/presentation/pages/knowledge_link_page.dart';
@@ -1378,7 +1379,16 @@ class FamhubHomePage extends ConsumerWidget {
   ) async {
     switch (card.id) {
       case 'farm_management':
-        _pushModule(context, 'Farm Management', const FarmManagementPage());
+        // Keep anonymous visitors out of the authenticated page lifecycle.
+        // The standalone workspace is local sample data and needs no account
+        // providers, router history restoration, or farm bootstrap.
+        _pushModule(
+          context,
+          'Farm Management',
+          ref.read(isAuthenticatedProvider)
+              ? const FarmManagementPage()
+              : const GuestFarmManagementWorkspace(),
+        );
         break;
 
       case 'marketplace':
