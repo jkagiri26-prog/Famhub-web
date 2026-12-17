@@ -1,0 +1,273 @@
+-- System schema client-access hardening
+-- Prepared from the read-only A4.12 production catalog audit.
+-- IMPORTANT: this migration is not approved for production execution yet.
+-- It changes privileges and RLS flags only; it does not change data, functions,
+-- schema exposure, policies, or service_role grants.
+
+begin;
+
+do $preflight$
+declare
+  v_name text;
+  v_expected text[] := array[
+    'ai_agents','ai_decision_logs','ai_escalation_rules','ai_feedback_loops',
+    'ai_guardrails','ai_models_registry','ai_prompt_templates','ai_recommendations',
+    'ai_task_executions','ai_tasks','analytics_events','anomaly_detection_flags',
+    'background_workers','cleanup_policies','dashboard_metrics','delayed_actions',
+    'entity_performance_scores','escalation_rules','executive_summary_cache',
+    'job_executions','kpi_definitions','kpi_snapshots','lifecycle_policies',
+    'maintenance_windows','module_audit_logs','module_dependencies',
+    'module_health_scores','module_zone_mappings','report_exports','retry_queue',
+    'roles','scheduled_jobs','scheduled_reports','scheduler_locks',
+    'workflow_actions','workflow_assignments','workflow_definitions',
+    'workflow_escalations','workflow_instances','workflow_notifications',
+    'workflow_rules','workflow_steps'
+  ];
+  v_count integer;
+  v_oid oid;
+begin
+  -- Fail closed if the audited object inventory or ACL/RLS state has drifted.
+  foreach v_name in array v_expected loop
+    select c.oid, c.relrowsecurity into v_oid, v_count
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'system' and c.relname = v_name and c.relkind = 'r';
+
+    if v_oid is null then
+      raise exception 'A4.13 preflight: expected system.% table is missing', v_name;
+    end if;
+    if v_count::boolean then
+      raise exception 'A4.13 preflight: system.% RLS state changed; expected disabled', v_name;
+    end if;
+    if exists (
+      select 1 from pg_policies p
+      where p.schemaname = 'system' and p.tablename = v_name
+    ) then
+      raise exception 'A4.13 preflight: system.% unexpectedly has policies', v_name;
+    end if;
+    if not (
+      has_table_privilege('anon', v_oid, 'SELECT')
+      and has_table_privilege('anon', v_oid, 'INSERT')
+      and has_table_privilege('anon', v_oid, 'UPDATE')
+      and has_table_privilege('anon', v_oid, 'DELETE')
+      and has_table_privilege('authenticated', v_oid, 'SELECT')
+      and has_table_privilege('authenticated', v_oid, 'INSERT')
+      and has_table_privilege('authenticated', v_oid, 'UPDATE')
+      and has_table_privilege('authenticated', v_oid, 'DELETE')
+    ) then
+      raise exception 'A4.13 preflight: system.% client ACL differs from audited full CRUD state', v_name;
+    end if;
+  end loop;
+
+  if cardinality(v_expected) <> 42 then
+    raise exception 'A4.13 preflight: migration target inventory is not 42 tables';
+  end if;
+
+  -- The twelve billing-ledger tables are already RLS-enabled and policy-free.
+  -- Their unexpected client grants are removed without changing server grants.
+  foreach v_name in array array[
+    'active_subscriptions','billing_accounts','invoices','invoice_items',
+    'payment_attempts','transaction_reconciliation','revenue_ledger',
+    'wallet_balances','payout_requests','payout_disbursements',
+    'commission_rules','module_access_rules'
+  ] loop
+    select c.oid into v_oid
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'system' and c.relname = v_name
+      and c.relkind = 'r' and c.relrowsecurity;
+
+    if v_oid is null then
+      raise exception 'A4.13 preflight: expected RLS-enabled billing table system.% is missing or changed', v_name;
+    end if;
+    if exists (
+      select 1 from pg_policies p
+      where p.schemaname = 'system' and p.tablename = v_name
+    ) then
+      raise exception 'A4.13 preflight: billing table system.% unexpectedly has a policy', v_name;
+    end if;
+    if not (
+      has_table_privilege('anon', v_oid, 'SELECT')
+      and has_table_privilege('anon', v_oid, 'INSERT')
+      and has_table_privilege('anon', v_oid, 'UPDATE')
+      and has_table_privilege('anon', v_oid, 'DELETE')
+      and has_table_privilege('authenticated', v_oid, 'SELECT')
+      and has_table_privilege('authenticated', v_oid, 'INSERT')
+      and has_table_privilege('authenticated', v_oid, 'UPDATE')
+      and has_table_privilege('authenticated', v_oid, 'DELETE')
+    ) then
+      raise exception 'A4.13 preflight: billing table system.% client ACL differs from audited state', v_name;
+    end if;
+  end loop;
+
+  -- Preserve exactly the four currently approved direct catalog read policies.
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='system' and tablename='modules'
+      and policyname='modules_read_catalog' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[] and qual='true'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='system' and tablename='feature_flags'
+      and policyname='feature_flags_read_catalog' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[] and qual='true'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='system' and tablename='subscription_plans'
+      and policyname='subscription_plans_read_catalog' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[] and qual='true'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='system' and tablename='workspaces'
+      and policyname='Authenticated can read workspace catalog'
+      and cmd='SELECT' and roles @> array['authenticated']::name[] and qual='true'
+  ) then
+    raise exception 'A4.13 preflight: an approved catalog SELECT policy is missing or changed';
+  end if;
+
+  foreach v_name in array array['modules','feature_flags','subscription_plans','workspaces'] loop
+    select c.oid into v_oid
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name
+      and c.relkind='r' and c.relrowsecurity;
+    if v_oid is null then
+      raise exception 'A4.13 preflight: catalog table system.% missing or RLS disabled', v_name;
+    end if;
+  end loop;
+
+  if not has_table_privilege('anon','system.modules','SELECT')
+     or not has_table_privilege('authenticated','system.modules','SELECT')
+     or not has_table_privilege('anon','system.feature_flags','SELECT')
+     or not has_table_privilege('authenticated','system.feature_flags','SELECT')
+     or not has_table_privilege('anon','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.workspaces','SELECT') then
+    raise exception 'A4.13 preflight: a required catalog SELECT grant is missing';
+  end if;
+end
+$preflight$;
+
+-- 42 internal/planned tables: revoke all direct client table privileges and
+-- enable RLS with no policies. The table owner and service_role are untouched.
+revoke all privileges on table
+  system.ai_agents, system.ai_decision_logs, system.ai_escalation_rules,
+  system.ai_feedback_loops, system.ai_guardrails, system.ai_models_registry,
+  system.ai_prompt_templates, system.ai_recommendations, system.ai_task_executions,
+  system.ai_tasks, system.analytics_events, system.anomaly_detection_flags,
+  system.background_workers, system.cleanup_policies, system.dashboard_metrics,
+  system.delayed_actions, system.entity_performance_scores, system.escalation_rules,
+  system.executive_summary_cache, system.job_executions, system.kpi_definitions,
+  system.kpi_snapshots, system.lifecycle_policies, system.maintenance_windows,
+  system.module_audit_logs, system.module_dependencies, system.module_health_scores,
+  system.module_zone_mappings, system.report_exports, system.retry_queue,
+  system.roles, system.scheduled_jobs, system.scheduled_reports, system.scheduler_locks,
+  system.workflow_actions, system.workflow_assignments, system.workflow_definitions,
+  system.workflow_escalations, system.workflow_instances, system.workflow_notifications,
+  system.workflow_rules, system.workflow_steps
+from anon, authenticated;
+
+alter table
+  system.ai_agents, system.ai_decision_logs, system.ai_escalation_rules,
+  system.ai_feedback_loops, system.ai_guardrails, system.ai_models_registry,
+  system.ai_prompt_templates, system.ai_recommendations, system.ai_task_executions,
+  system.ai_tasks, system.analytics_events, system.anomaly_detection_flags,
+  system.background_workers, system.cleanup_policies, system.dashboard_metrics,
+  system.delayed_actions, system.entity_performance_scores, system.escalation_rules,
+  system.executive_summary_cache, system.job_executions, system.kpi_definitions,
+  system.kpi_snapshots, system.lifecycle_policies, system.maintenance_windows,
+  system.module_audit_logs, system.module_dependencies, system.module_health_scores,
+  system.module_zone_mappings, system.report_exports, system.retry_queue,
+  system.roles, system.scheduled_jobs, system.scheduled_reports, system.scheduler_locks,
+  system.workflow_actions, system.workflow_assignments, system.workflow_definitions,
+  system.workflow_escalations, system.workflow_instances, system.workflow_notifications,
+  system.workflow_rules, system.workflow_steps
+enable row level security;
+
+-- Restore the original migration's intended least-privilege state for billing.
+revoke all privileges on table
+  system.active_subscriptions, system.billing_accounts, system.invoices,
+  system.invoice_items, system.payment_attempts, system.transaction_reconciliation,
+  system.revenue_ledger, system.wallet_balances, system.payout_requests,
+  system.payout_disbursements, system.commission_rules, system.module_access_rules
+from anon, authenticated;
+
+-- The four catalogs retain SELECT and their existing RLS policies, but lose
+-- all client write/DDL-adjacent table privileges.
+revoke insert, update, delete, truncate, references, trigger
+  on table system.modules, system.feature_flags, system.subscription_plans,
+  system.workspaces
+from anon, authenticated;
+
+do $postflight$
+declare
+  v_name text;
+  v_oid oid;
+  v_internal text[] := array[
+    'ai_agents','ai_decision_logs','ai_escalation_rules','ai_feedback_loops',
+    'ai_guardrails','ai_models_registry','ai_prompt_templates','ai_recommendations',
+    'ai_task_executions','ai_tasks','analytics_events','anomaly_detection_flags',
+    'background_workers','cleanup_policies','dashboard_metrics','delayed_actions',
+    'entity_performance_scores','escalation_rules','executive_summary_cache',
+    'job_executions','kpi_definitions','kpi_snapshots','lifecycle_policies',
+    'maintenance_windows','module_audit_logs','module_dependencies',
+    'module_health_scores','module_zone_mappings','report_exports','retry_queue',
+    'roles','scheduled_jobs','scheduled_reports','scheduler_locks',
+    'workflow_actions','workflow_assignments','workflow_definitions',
+    'workflow_escalations','workflow_instances','workflow_notifications',
+    'workflow_rules','workflow_steps'
+  ];
+  v_billing text[] := array[
+    'active_subscriptions','billing_accounts','invoices','invoice_items',
+    'payment_attempts','transaction_reconciliation','revenue_ledger',
+    'wallet_balances','payout_requests','payout_disbursements',
+    'commission_rules','module_access_rules'
+  ];
+begin
+  foreach v_name in array v_internal || v_billing loop
+    select c.oid into v_oid
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name and c.relkind='r';
+    if v_oid is null or not (select relrowsecurity from pg_class where oid=v_oid) then
+      raise exception 'A4.13 postflight: system.% missing or RLS disabled', v_name;
+    end if;
+    if has_table_privilege('anon',v_oid,'SELECT')
+       or has_table_privilege('anon',v_oid,'INSERT')
+       or has_table_privilege('anon',v_oid,'UPDATE')
+       or has_table_privilege('anon',v_oid,'DELETE')
+       or has_table_privilege('authenticated',v_oid,'SELECT')
+       or has_table_privilege('authenticated',v_oid,'INSERT')
+       or has_table_privilege('authenticated',v_oid,'UPDATE')
+       or has_table_privilege('authenticated',v_oid,'DELETE') then
+      raise exception 'A4.13 postflight: direct client table privilege remains on system.%', v_name;
+    end if;
+  end loop;
+
+  foreach v_name in array array['modules','feature_flags','subscription_plans','workspaces'] loop
+    select c.oid into v_oid
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name and c.relkind='r';
+    if v_oid is null or not (select relrowsecurity from pg_class where oid=v_oid) then
+      raise exception 'A4.13 postflight: catalog system.% missing or RLS disabled', v_name;
+    end if;
+    if has_table_privilege('anon',v_oid,'INSERT')
+       or has_table_privilege('anon',v_oid,'UPDATE')
+       or has_table_privilege('anon',v_oid,'DELETE')
+       or has_table_privilege('authenticated',v_oid,'INSERT')
+       or has_table_privilege('authenticated',v_oid,'UPDATE')
+       or has_table_privilege('authenticated',v_oid,'DELETE') then
+      raise exception 'A4.13 postflight: client write privilege remains on catalog system.%', v_name;
+    end if;
+  end loop;
+
+  if not has_table_privilege('anon','system.modules','SELECT')
+     or not has_table_privilege('authenticated','system.modules','SELECT')
+     or not has_table_privilege('anon','system.feature_flags','SELECT')
+     or not has_table_privilege('authenticated','system.feature_flags','SELECT')
+     or not has_table_privilege('anon','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.workspaces','SELECT') then
+    raise exception 'A4.13 postflight: approved catalog SELECT grant was not preserved';
+  end if;
+end
+$postflight$;
+
+commit;
