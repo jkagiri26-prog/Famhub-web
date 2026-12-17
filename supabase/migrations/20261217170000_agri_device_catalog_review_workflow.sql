@@ -38,6 +38,14 @@ BEGIN
            OR v_existing.scope_type IS DISTINCT FROM 'module' THEN
             RAISE EXCEPTION 'Existing agritech.device_catalog.review permission has an unexpected scope';
         END IF;
+        IF EXISTS (
+            SELECT 1
+              FROM core.role_permissions AS rp
+             WHERE rp.permission_id = v_existing.id
+               AND rp.is_active = true
+        ) THEN
+            RAISE EXCEPTION 'Device catalogue review permission is already assigned; reconcile reviewer roles before applying';
+        END IF;
     ELSE
         INSERT INTO core.permissions (code, description, module, scope_type)
         VALUES (
@@ -192,7 +200,7 @@ DECLARE
 BEGIN
     v_actor := agri_tech_lab._require_device_catalog_reviewer();
 
-    IF p_model_id IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
+    IF p_model_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
         RAISE EXCEPTION 'A model and approve/reject decision are required'
             USING ERRCODE = '22023';
     END IF;
@@ -277,7 +285,7 @@ DECLARE
 BEGIN
     v_actor := agri_tech_lab._require_device_catalog_reviewer();
 
-    IF p_model_revision_id IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
+    IF p_model_revision_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
         RAISE EXCEPTION 'A model revision and approve/reject decision are required'
             USING ERRCODE = '22023';
     END IF;
