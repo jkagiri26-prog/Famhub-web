@@ -4,14 +4,14 @@
 **Repository:** `jkagiri26-prog/Famhub-web`
 **Branch:** `Assistant_workspace`
 **Supabase project reference:** `erbxiqdfjmqnoeyjupru`
-**Testing mode:** Read-only source inspection; no PostgreSQL migration execution
-**Production changed:** No
+**Testing mode:** Live read-only preflight and post-apply catalog verification; no disposable runtime contract execution
+**Production changed:** Yes — A3.1 telemetry foundation only; A2.7S not applied
 
 ## Summary
 
 The four requested migration/test files are present on the remote `Assistant_workspace` branch. The earlier local test report's claim that they were missing is contradicted by the remote GitHub tree and file contents. The local checkout used for the test attempt did not reflect the verified remote branch state; the exact cause is not established.
 
-The result remains **BLOCKED for runtime testing**, not PASS or FAIL. Source-level inspection is now possible and has identified and corrected one credential-lifecycle defect (see below). No PostgreSQL migration execution or deployment recommendation is supported yet.
+The initial disposable-runtime test remains **BLOCKED** (not PASS or FAIL). However, after explicit user approval, the corrected A3.1 migration was applied to production and its migration-history entry, tables, constraints, indexes, RLS state, grants, policies, triggers and credential guard definition were verified. This is a production schema deployment, not a runtime contract-test pass.
 
 ## Files requested
 
@@ -140,3 +140,16 @@ No production database was accessed for migration or test execution, no migratio
 - This provides a no-hosted-branch/no-production route for runtime SQL tests. The workflow has been added but **has not yet been dispatched**; no test result is claimed.
 - To run: GitHub repository → Actions → “Supabase DB Contract Tests” → Run workflow → select `Assistant_workspace` → Run workflow. Inspect the run summary and logs. Any migration or contract failure must be corrected on the branch and rerun.
 - Production database, `main`, deployment and Supabase project configuration remain unchanged.
+
+
+## 17 December 2026 — Approved A3.1 production application and verification
+
+- User explicitly approved applying the corrected A3.1 telemetry foundation migration to production project `erbxiqdfjmqnoeyjupru`.
+- Read-only preflight reconfirmed the project was `ACTIVE_HEALTHY`, migration version `20261217000001` was absent, all 34 Agritech prerequisites were present, and the three telemetry tables did not yet exist.
+- Applied migration as `agri_tech_lab_telemetry_foundation`; Supabase returned success. The live migration history now records version `20261217064338` with that name (the platform assigned the timestamp at application).
+- Before applying, corrected the credential trigger so an active credential cannot be marked `expired` until its non-null `expires_at` has passed according to `clock_timestamp()`. The migration also keeps credential expiry immutable and terminal credential states non-reversible.
+- Post-apply verification passed: all three tables exist; RLS is enabled on each; no policies or direct table grants to PUBLIC/anon/authenticated/service_role exist; three expected immutability/identity triggers exist; all expected constraints and indexes are present; the deployed credential trigger definition contains the expiry-time guard.
+- No rows were inserted, updated or deleted. No ingestion gateway, credential provisioning endpoint, farmer read RPC, client access, Edge Function or deployment was created. The telemetry tables remain private and are not ready for device ingestion or farmer-facing reads.
+- Runtime trigger behavior, idempotency behavior and full SQL contract tests remain untested because no disposable PostgreSQL runtime is available. Do not report these as PASS.
+- A2.7S remains unapplied. Its 34-table RLS and function ACL changes require a separate review/approval step.
+- Production schema change only: no data changes, no main-branch merge, no Cloudflare deployment.
