@@ -68,6 +68,9 @@ begin
     where n.nspname='system' and c.relname=v_name and c.relkind='r'
       and c.relrowsecurity;
     if v_oid is null then raise exception 'Catalog RLS missing: system.%',v_name; end if;
+    if (select count(*) from pg_policies p where p.schemaname='system' and p.tablename=v_name) <> 1 then
+      raise exception 'Catalog policy count differs from one: system.%',v_name;
+    end if;
     if has_table_privilege('anon',v_oid,'INSERT')
        or has_table_privilege('anon',v_oid,'UPDATE')
        or has_table_privilege('anon',v_oid,'DELETE')
@@ -92,6 +95,13 @@ begin
      or not has_table_privilege('authenticated','system.subscription_plans','SELECT')
      or not has_table_privilege('authenticated','system.workspaces','SELECT') then
     raise exception 'Approved catalog SELECT grants are missing';
+  end if;
+
+  if (select count(*) from pg_policies where schemaname='system' and tablename='modules') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='feature_flags') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='subscription_plans') <> 1
+     or (select count(*) from pg_policies where schemaname='system' and tablename='workspaces') <> 1 then
+    raise exception 'Catalog policy inventory differs from audited state';
   end if;
 
   if not exists(select 1 from pg_policies where schemaname='system' and tablename='modules' and policyname='modules_read_catalog' and cmd='SELECT')
