@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. Agritech A4.11 governance schema/API design is complete; the generic system workflow engine has a newly identified RLS/ACL exposure risk.  
+**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. Agritech A4.11 governance schema/API design and A4.12 system-schema security audit are complete; production `system` has 42 RLS-disabled tables with full anon/authenticated CRUD grants.  
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -1663,3 +1663,20 @@ $function$
 - Architecture commit: de903a91730ee52a2332a2aa4da74a20f6472580; report commit: 63270bb7b8daf957af557633505f21d07db3ce36.
 
 **Next:** A4.12 — focused system schema workflow security remediation plan and private server-side workflow path audit. Reconfirm hosted PostgREST exposure, exact ACLs, all system objects/functions and application callers; classify intended server/client use and prepare a narrow remediation sequence. Do not alter production until the findings and exact remediation are reviewed and explicitly approved.
+
+
+## 17 December 2026 — Agritech A4.12 system schema security audit
+
+- Completed read-only audit and remediation plan: architecture `docs/architecture/agritech-a412-system-schema-security-remediation-plan.md`; report `docs/assistant_workspace/reports/agritech-a412-system-schema-security-remediation-plan-2026-12-17.md`.
+- Production `system` schema has 78 tables: 36 RLS enabled, **42 RLS disabled**. All 42 RLS-disabled tables currently have full SELECT/INSERT/UPDATE/DELETE privileges for both anon and authenticated. 66/78 tables overall have those full client grants.
+- Only four tables have policies: SELECT-only on `feature_flags`, `modules`, `subscription_plans`, and authenticated SELECT on `workspaces`. The twelve newer subscription capability/contract tables are RLS-enabled and have no anon/authenticated SELECT grants.
+- Repository `supabase/config.toml` declares `system` API-exposed. Current hosted Data API schema list could not be fetched using connected Supabase tools or SQL-session settings; treat system as exposed pending dashboard/Management API confirmation. Do not remove the schema wholesale because live clients use workspace/module/feature-flag reads, module Realtime, and reputation/referral/subscription RPCs.
+- Migration history includes `20261014000001_secure_system_billing_ledger` and `20261014000002_secure_system_public_catalogs`, but live ACLs show intended anon/authenticated revocations have drifted/reappeared on the twelve billing tables and three catalog tables. RLS currently blocks client access where no policy exists; no default ACL entries explain the grants. Root cause not established.
+- 85 system functions: 82 SECURITY DEFINER, 41 callable by authenticated, five callable by anon; all 82 have pinned search_path. Review callable functions individually; no blanket EXECUTE revocation. One system view `current_subscription_contracts` has no client grants and is not security_invoker; one invoice sequence is owner-only.
+- No database workflow runtime/function or client/Edge Function caller of `system.workflow_*` found. Workflow tables are empty. Flutter WorkflowEngine/WorkflowSdk are in-memory client orchestration, not a durable or secure approval service. No Agritech workflow should be registered in them.
+- 16 live Edge Functions were inventoried; no workflow table references were found. `reputation-processing-worker` uses approved `system.*` RPC gateways.
+- Remediation plan: preserve system schema exposure for narrow approved catalog/RPC paths; revoke anon/authenticated access and enable RLS deny-by-default on 42 tables; restore internal billing-table revocations; revoke client write privileges on catalogs/workspaces; preserve new subscription tables' no-grant posture; individually review 41 authenticated and five public SECURITY DEFINER RPCs; keep view ungranted and sequence owner-only.
+- No production DDL, ACL, RLS, policies, function, view, sequence, data, API, Edge Function, app, workflow, main branch or deployment changed. No production table contents were read. No API runtime request was attempted.
+- A4.12 architecture commit: `d337cee04fbbaef162f39c879df2306061bc2b5e`; report commit: `e0f6c50d0fd510ef1913e54494f0946dc64da2a3`.
+
+**Next:** A4.13 — prepare the exact preflight-guarded production security migration and postflight verification queries on `Assistant_workspace`. Use explicit object lists and preserve catalog/RPC paths. Do not apply until user explicitly approves production execution.
