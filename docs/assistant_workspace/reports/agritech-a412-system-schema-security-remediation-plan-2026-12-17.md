@@ -78,3 +78,8 @@ A narrow, explicit-object production migration is likely preferable to prolonged
 ## Next step
 
 **A4.13 — prepare the exact, preflight-guarded production security migration** for the 42 unprotected tables and the ACL drift on the billing/catalog tables. Produce a migration and postflight verification queries on `Assistant_workspace`, review every explicit target and preserve catalog/RPC paths. Do not apply it until the user approves production execution.
+
+
+## A4.13 correction to billing and table inventory
+
+A fresh full catalog pass corrected the A4.12 billing-table count. Only ten historical billing tables currently exist in `system`; `finance.payment_attempts` is separate and already has RLS/no anon-authenticated SELECT, while `transaction_reconciliation` was not found in the live catalog. Ten further RLS-enabled internal tables with full client CRUD and no policies were also identified. The corrected 78-table inventory and exact 62-table remediation are documented in A4.13. This supersedes the earlier A4.12 statement that all twelve historical billing tables were present in `system`.
