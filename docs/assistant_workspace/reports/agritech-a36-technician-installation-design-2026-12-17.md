@@ -107,3 +107,12 @@ The design now explicitly distinguishes:
 The existing coordinator role does not prove electrical/plumbing/calibration or other technical competence. The existing role-assignment workflow is not a per-job appointment and must not grant persistent Device Operator or Device Custodian rights to a technician. No structured device-specific qualification registry was found in the inspected tables; define a narrow verified qualification reference only if required, with expiry/revocation and private evidence handling.
 
 Specification updated in `docs/architecture/agritech-a36-technician-installation-and-commissioning.md` Section 17. No production or repository implementation was made beyond documentation.
+
+
+## 10. A3.6 migration preflight checklist — 17 December 2026
+
+Prepared `docs/architecture/agritech-a36-migration-preflight-checklist.md` as a design/readiness checklist. It inventories the live-schema objects that must be re-inspected, the five proposed normalized workflow records, transaction/RPC contracts, constraints and concurrency controls, RLS/ACL/permission/API-exposure gates, disposable PostgreSQL positive/negative/concurrency tests, and the future execution/postflight evidence required before any separately approved production release.
+
+**Current decision: NO-GO for A3.6 migration implementation or execution.** A2.7T session-bound context remains absent/unvalidated; A3.3–A3.5 runtime validation remains blocked; A3.1 credential/retention/ingestion dependencies remain open; technician/provider and signatory authority contracts require exact preflight confirmation; and the existing installation episode table lacks a one-active-episode-per-device invariant. GitHub Actions startup failures have not run any SQL tests and must not be represented as test results.
+
+This is documentation only. No migration, SQL function, permission mapping, grant, policy, production write, API exposure, UI, deployment, hardware purchase, supplier engagement, main-branch change or merge was made.
