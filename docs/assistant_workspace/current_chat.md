@@ -1615,3 +1615,21 @@ $function$
 - No SQL/DDL, migration, production database, grants/policies, API, client, worker, firmware, device, hardware purchase, paid resource, `main` branch or deployment changed.
 
 **Next:** A4.9 — define the governance operating model and approval evidence workflow (who reviews, how risk tier is assigned, what evidence is mandatory, how exceptions/incidents/revocations are handled) without implementing production workflows. Keep RLS/Auth/telemetry validation blockers visible.
+
+
+## 17 December 2026 — Agritech A4.9 innovation governance and incident workflow
+
+- Completed design-only A4.9 at docs/architecture/agritech-a49-innovation-governance-review-and-incident-workflow.md.
+- Defined governance roles and separation of duties: submitter, integration owner, technical/security/privacy/domain-safety reviewers, pilot owner, risk approver, incident responder and independent appeal reviewer. Submitters cannot self-approve material-risk work; competent reviewers must be appointed before high-risk approval.
+- Retained A4.8 R0–R5 risk tiers and established risk-based decision authority. R4 physical actuation remains disabled by default and requires independent competent safety review, device-specific hazard analysis, bench evidence, supervised pilot and separate production approval. R5 remains prohibited by default.
+- Defined workflow from submission and quarantine through triage, technical/security/privacy/safety review, limited scoped approval, named pilot, separate production decision, monitoring/renewal and deprecation. Material changes trigger reassessment.
+- Defined a versioned evidence dossier for identity/provenance, compatibility, tests, threat model, dependencies, credential lifecycle, sandbox/network boundaries, privacy/data flows, hazards, safe-state/interlocks, monitoring, incident readiness and pilot results.
+- Approval records bind immutable artifact digests and exact model/revision/firmware/protocol/schema/capability, operations, data, destinations, cohort, geography, environment, limits, reviewers and expiry. Approval does not grant device ownership, farm authority, data rights or Finance entitlements.
+- Added strict exception/appeal rules, emergency security-change safeguards, SEV-1 to SEV-4 incident categories, containment, evidence preservation, notifications as required, offline-device limitations, suspension triggers and independent reinstatement.
+- Added user transparency and future implementation acceptance checklist. No 24/7 or response-time SLA is promised before staffing and coverage are established.
+- Critical dependencies unchanged: A2.7S unapplied pending disposable PostgreSQL validation and explicit approval; A2.7T genuine Auth-session tests and A3.1 runtime credential/receipt/telemetry tests outstanding. A4.7 recorded 76 exposed-schema RLS-disabled tables (17 in agri_tech_lab) and 11 SECURITY DEFINER views flagged critical; reverify and remediate before client/API exposure.
+- No devices have been purchased and no physical prototype exists. First pilot remains monitoring-only. No SQL/DDL, migration, production DB, grants/policies, API, client, worker, firmware, sandbox, integration, credential, hardware purchase, paid resource, main branch or deployment changed.
+- Report: docs/assistant_workspace/reports/agritech-a49-innovation-governance-review-and-incident-workflow-2026-12-17.md.
+- Architecture commit: a2427ce04eaf7f5152d5a35ccd0d62050a895230; report commit: 80d6c7b22dad24333f1281c2042a436ceab52273.
+
+**Next:** A4.10 — perform a fresh read-only app/backend/RLS/permission reference audit for the A4.8/A4.9 governance contracts, identify what can reuse existing records, and produce a minimum additive no-DDL implementation plan. Do not implement or alter production without explicit approval.
