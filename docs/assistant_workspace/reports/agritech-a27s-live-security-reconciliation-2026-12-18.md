@@ -51,3 +51,29 @@ The six business RPCs use an empty/pinned search_path and delegate to `agri_tech
 ## Approval boundary
 
 This report is read-only evidence and a proposed sequence. It does not authorize production DDL, policy/grant changes, permission mappings, API exposure, deployment, device activation or hardware procurement. Obtain explicit approval for any such production action after the migration and tests have been reviewed.
+
+
+## Preliminary data-domain classification (schema-shape review only)
+
+All 37 tables are private by default until a narrower access contract is approved. This is a preliminary classification from live column names and foreign keys, not a final RLS policy specification.
+
+| Domain | Tables | Initial handling classification |
+|---|---|---|
+| Reference catalogue | `capability_definitions`, `capability_versions`, `dataset_classification_catalog` | Internal governance metadata. A later public/read-only subset may be considered only for published capability versions and approved catalogue fields; draft definitions and reviewer identity remain private. |
+| Device identity and credentials | `device_registry`, `device_identifiers`, `device_capabilities`, `device_credentials` | Owner/provider-scoped. Credentials and verifier hashes are highly restricted; never expose direct client table access. |
+| Resource and installation graph | `resource_registry`, `resource_canonical_links`, `resource_relations`, `operational_locations`, `location_canonical_links`, `device_resource_links`, `installation_episodes` | Owner/host-operation scoped; access may differ between device owner, host Entity, installer and operational operator. Canonical farm/field/infrastructure links must be resolved server-side. |
+| Role and authority governance | `role_assignments`, `role_assignment_events`, `authority_assignments`, `authority_assignment_scopes`, `authorization_decisions`, `audit_events` | Private, append-only or tightly controlled governance records. Granting Entity, recipient, actor and evidence scopes must be checked; never use generic membership-only policies. |
+| Sharing agreements | `sharing_agreements`, `sharing_agreement_scopes`, `sharing_agreement_versions`, `sharing_agreement_version_scopes`, `sharing_agreement_acceptances`, `sharing_agreement_events` | Bilateral, versioned legal/operational evidence. Grantor and recipient may have distinct read rights; mutation only through guarded transactional RPCs. Acceptance evidence and history must remain immutable. |
+| Dataset rights and stewardship | `data_stewardship_links`, `dataset_registry`, `dataset_access_grants`, `dataset_agreement_version_scopes`, `dataset_data_rights_assertions`, `dataset_deletion_requests`, `dataset_provenance_references`, `dataset_retention_controls`, `dataset_classification_catalog_audit` | Highly restricted rights, provenance, retention and deletion governance. Rights holder, origin Entity, stewardship participants and approved recipient are not interchangeable. Dataset reads must honor active, unrevoked, purpose/action-scoped grants. |
+| Telemetry and ingestion | `telemetry_observations`, `device_ingestion_receipts` | Device- and dataset-scoped. Separate trusted ingestion identity from human farmer read access; farmer access must derive from active host/data rights/sharing grants and retention status. |
+
+### Classification decisions still required
+
+- Identify which published capability fields, if any, are safe for anonymous discovery; do not expose the underlying governance tables by default.
+- Define distinct access for manufacturer/provider device owners, farm/host operators, delegated operators, technicians, data stewards, rights holders and recipients.
+- Decide whether raw telemetry is readable by device owner, host Entity, or only through dataset rights; account for multi-farm sharing and revocation.
+- Define how append-only audit/event rows are visible to participants without exposing the other party's private evidence.
+- Separate direct human read APIs from device-ingestion writes and administrative review RPCs.
+- Treat `device_credentials`, `authorization_decisions`, acceptance evidence and deletion/retention evidence as restricted even where a parent Entity can read ordinary device or dataset metadata.
+
+No policy SQL should be generated from this classification alone. Each table needs a declared owner/subject, permitted actions, scope predicate, lifecycle condition, RPC/direct-read choice and negative tests before an RLS/ACL migration is drafted.
