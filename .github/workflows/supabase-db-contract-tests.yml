@@ -1,6 +1,12 @@
 name: Supabase DB Contract Tests
 
 on:
+  push:
+    branches:
+      - Assistant_workspace
+    paths:
+      - '.github/workflows/supabase-db-contract-tests.yml'
+      - 'supabase/**'
   workflow_dispatch:
 
 permissions:
