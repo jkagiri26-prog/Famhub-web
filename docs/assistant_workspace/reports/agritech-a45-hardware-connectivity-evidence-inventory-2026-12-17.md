@@ -36,3 +36,8 @@ No hardware was bought, no paid connectivity or SIM was activated, no transport 
 ### Next
 
 A4.6 should not guess at board-specific choices. First obtain the actual board front/back photos and printed model/revision plus sensor details, or explicitly record that no hardware has yet been acquired. Then assess measured connectivity at the intended farm installation point and compare transport/security options against the verified hardware.
+
+
+## User confirmation / correction
+
+The user confirmed that no devices have yet been purchased; no physical prototype exists. All board, sensor, power and connectivity choices in A4.5 are proposals only. The user also clarified that the long-term platform must support multiple device types, different financial capabilities and future innovation/upgrades. This is now specified in A4.6: `docs/architecture/agritech-a46-extensible-device-platform-and-inclusive-access.md`. First hardware procurement is deferred until the platform-neutral architecture and affordable pilot comparison are ready.
