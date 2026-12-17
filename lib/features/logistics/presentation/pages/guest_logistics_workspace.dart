@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:famhub_app/shared/layouts/adaptive_content_grid.dart';
-import 'package:famhub_app/shared/widgets/cards/info_tile_widget.dart;
+import 'package:famhub_app/shared/widgets/cards/info_tile_widget.dart';
 import 'package:famhub_app/shared/widgets/headers/section_header_widget.dart';
 import 'package:famhub_app/shared/widgets/cards/kpi_card.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
