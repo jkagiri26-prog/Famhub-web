@@ -324,3 +324,8 @@ Existing generic authority-role labels are not treated as consent evidence. New 
 **Report:** `docs/assistant_workspace/reports/agritech-a36-technician-installation-design-2026-12-17.md`
 
 No migration, API, UI, permission mapping, production change, deployment or hardware purchase was made.
+
+
+### A3.6 transaction contract refinement
+
+Detailed the work-order and consent transaction contract in the A3.6 architecture specification Sections 13–16. Separate owner/host consent decisions, technician appointment/acceptance, final locked authorization, episode creation, commissioning and removal/relocation. Existing episode states must remain unchanged; add a concurrency-safe one-active-episode-per-device invariant before release. Commissioning does not provision the device. No implementation has begun.
