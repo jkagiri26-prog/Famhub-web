@@ -64,12 +64,13 @@ begin
   end if;
   if cardinality(array[
     'active_subscriptions','billing_accounts','commission_rules',
+    'invoice_items','invoices','module_access_rules',
     'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
     'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
     'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
     'widget_registry','workspace_business_types','workspace_specializations'
   ]) <> 17 then
-    raise exception 'A4.13 preflight: RLS-enabled internal target inventory is not 17 tables';
+    raise exception 'A4.13 preflight: RLS-enabled internal target inventory is not 20 tables';
   end if;
 
   -- These 20 additional internal tables are already RLS-enabled and have no
@@ -196,6 +197,7 @@ enable row level security;
 revoke all privileges on table
   system.active_subscriptions, system.billing_accounts, system.commission_rules,
   system.dashboard_blocks, system.dashboard_descriptors, system.dashboard_layout_settings,
+  system.invoice_items, system.invoices, system.module_access_rules,
   system.organization_policies, system.policy_audit_logs, system.policy_profiles,
   system.policy_rules, system.payout_disbursements, system.payout_requests,
   system.revenue_ledger, system.wallet_balances, system.widget_registry,
