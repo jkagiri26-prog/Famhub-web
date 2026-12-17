@@ -206,6 +206,14 @@ BEGIN
 
     -- Lifecycle is one-way: active may become revoked or expired, but a
     -- terminal credential can never be reactivated or otherwise rewritten.
+    -- Expiry is a real time boundary, not an operator-selected status.
+    IF OLD.lifecycle_status = 'active'
+       AND NEW.lifecycle_status = 'expired'
+       AND (OLD.expires_at IS NULL OR OLD.expires_at > clock_timestamp()) THEN
+        RAISE EXCEPTION 'A device credential cannot be marked expired before its expiry time'
+            USING ERRCODE = '55000';
+    END IF;
+
     IF OLD.lifecycle_status <> 'active'
        AND (
            NEW.lifecycle_status IS DISTINCT FROM OLD.lifecycle_status
