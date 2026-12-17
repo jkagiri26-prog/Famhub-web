@@ -240,3 +240,14 @@ The gateway must have a narrowly scoped server-only execute path, with no direct
 **Design:** `docs/architecture/agritech-a32-secure-device-ingestion-contract.md`.
 
 No Edge Function, RPC, migration, grant, credential, simulator, hardware or production change was made.
+## Agritech A3.1 — telemetry retention and controlled deletion
+
+**Status:** Architecture design documented; not implemented. Required before live telemetry ingestion.
+
+The design separates immutable telemetry content, dataset retention/governance and minimal deletion evidence. Dataset-specific versioned retention policies must define their authoritative start event and duration; holds override expiry; approval must be scoped and independently reviewed; the executor rechecks eligibility and authority immediately before each bounded batch. Ordinary users, devices, technicians, AI and ingestion handlers receive no deletion authority.
+
+The existing receipt-to-observation FK requires receipts to be purged before observations. Existing immutability triggers and accepted-receipt constraints prevent an ad hoc tombstone update. A narrowly controlled, auditable and idempotent executor is the preferred first-pilot pattern to validate in a disposable environment; partitioned retention is deferred unless measured volume justifies it. Required tests cover denied callers, holds, approval, scope tampering, concurrency, partial failure, rollback, audit minimisation and backup/restore.
+
+**Design:** `docs/architecture/agritech-a31-telemetry-retention-and-deletion-design.md`.
+
+No purge function, migration, grant, policy, schedule, Edge Function, retention-policy change or production deletion has been implemented or authorised. A3.1 remains blocked from live ingestion pending runtime validation and approved retention/deletion implementation.
