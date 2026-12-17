@@ -274,8 +274,7 @@ AS $function$
     'entityId', ecs.entity_id,
     'roleId', ecs.active_role_id,
     'businessProfileId', ecs.business_profile_id,
-    'role', ecs.active_mode,
-    'tier', 'free'
+    'role', ecs.active_mode
   )
   FROM users.profiles AS p
   JOIN core.entity_context_sessions AS ecs

@@ -55,11 +55,12 @@ class ModuleAccessFilter {
     required List<RuntimeModule> modules,
     required EntityContext context,
     CompositionMetricsCollector? metrics,
+    bool hasPaidEntitlement = false,
   }) {
     final result = <RuntimeModule>[];
 
     for (final module in modules) {
-      final reason = _checkAccess(module, context);
+      final reason = _checkAccess(module, context, hasPaidEntitlement);
 
       if (reason == null) {
         // Module passed all checks
@@ -84,7 +85,11 @@ class ModuleAccessFilter {
   ///
   /// Returns null if accessible, or a string denial reason.
   /// ============================================================
-  String? _checkAccess(RuntimeModule module, EntityContext context) {
+  String? _checkAccess(
+    RuntimeModule module,
+    EntityContext context,
+    bool hasPaidEntitlement,
+  ) {
     // ── 1. Module enabled check ──
     if (!module.isEnabled) {
       return 'module_disabled';
@@ -101,19 +106,9 @@ class ModuleAccessFilter {
     }
 
     // ── 4. Premium check ──
-    if (module.premiumOnly) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
-        return 'premium_required';
-      }
-    }
-
-    // ── 5. Subscription check ──
-    if (module.requiresSubscription) {
-      final tier = context.tier ?? 'free';
-      if (tier == 'free') {
-        return 'subscription_required';
-      }
+    if ((module.premiumOnly || module.requiresSubscription) &&
+        !hasPaidEntitlement) {
+      return 'subscription_required';
     }
 
     // ── 6. Entity check ──
@@ -157,12 +152,14 @@ class ModuleAccessFilter {
     bool forQuickAction = false,
     bool onlyPinned = false,
     CompositionMetricsCollector? metrics,
+    bool hasPaidEntitlement = false,
   }) {
     // First apply access filtering
     final accessible = filterModules(
       modules: modules,
       context: context,
       metrics: metrics,
+      hasPaidEntitlement: hasPaidEntitlement,
     );
 
     // Then apply visibility+pin filtering

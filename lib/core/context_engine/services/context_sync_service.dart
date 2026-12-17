@@ -97,7 +97,6 @@ class ContextSyncService {
       'roleId': roleId,
       'businessProfileId': _nonEmptyString(context['businessProfileId']),
       'role': role,
-      'tier': _nonEmptyString(context['tier']) ?? 'free',
     };
   }
 

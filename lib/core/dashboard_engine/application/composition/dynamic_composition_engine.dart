@@ -73,6 +73,7 @@ class DynamicCompositionEngine {
     required List<DashboardWidgetDefinition> widgetDefinitions,
     required EntityContext context,
     required LayoutContext layoutContext,
+    bool hasPaidEntitlement = false,
   }) {
     final deviceType = _deviceTypeToString(layoutContext.device);
     final composedSections = <ComposedSection>[];
@@ -96,6 +97,7 @@ class DynamicCompositionEngine {
               widget: w,
               context: context,
               deviceType: deviceType,
+              hasPaidEntitlement: hasPaidEntitlement,
             );
             return widgetResult.isAllowed;
           })

@@ -83,6 +83,7 @@ class RuntimeCompositionEngine {
   List<RuntimeModule> buildRegistry({
     required List<SystemModule> modules,
     required EntityContext context,
+    bool hasPaidEntitlement = false,
   }) {
     final stopwatch = Stopwatch()..start();
 
@@ -97,6 +98,7 @@ class RuntimeCompositionEngine {
       modules: runtimeModules,
       context: context,
       metrics: _metrics,
+      hasPaidEntitlement: hasPaidEntitlement,
     );
 
     // ── 3. Resolve dependencies ──

@@ -256,7 +256,6 @@ class ContextController extends Notifier<EntityContext> {
       roleId: roleId,
       businessProfileId: remote['businessProfileId']?.toString(),
       role: role,
-      tier: (remote['tier']?.toString()) ?? 'free',
       isGuest: false,
       isLoading: false,
     );
@@ -623,7 +622,6 @@ class ContextController extends Notifier<EntityContext> {
       roleId: state.roleId,
       entityId: state.entityId,
       businessProfileId: state.businessProfileId,
-      tier: state.tier,
     );
   }
 }
