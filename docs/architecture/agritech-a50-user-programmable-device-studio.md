@@ -197,3 +197,79 @@ The immediate engineering priority remains secure device ingestion and validatio
 - [ ] Shared templates/integrations retain provenance, compatibility, review status and exact approval scope.
 - [ ] First release remains passive/monitoring-only; no physical actuation is enabled.
 
+
+
+## 19. Agricultural automation opportunity register
+
+This register captures the breadth of farm work the Studio should be designed to accommodate over time. These are **candidate opportunities for discovery, research and staged product planning**, not commitments that Vunio currently supports every task or that every task should be automated. A capability becomes a product feature only after user research, device compatibility, affordability, authority, data rights, safety and operational feasibility are established.
+
+### 19.1 Water, irrigation and drainage
+- Monitor water source levels, storage tanks, boreholes, dams, rainwater harvesting and troughs.
+- Monitor flow, pressure, leakage, abnormal consumption and pump/device health.
+- Provide irrigation timing and quantity recommendations using crop, soil, weather and water-availability context.
+- Support farmer-approved irrigation routines and, only after separate R4 approval, bounded valve/pump automation with local interlocks and manual override.
+- Monitor drainage, waterlogging, flood risk and water conservation.
+
+### 19.2 Livestock care and feeding
+- Monitor feed and water availability, trough levels and consumption patterns where suitable sensors exist.
+- Remind or assist with feeding schedules, ration records and stock replenishment.
+- Explore controlled feed dispensing only with animal-safe mechanical design, portion limits, obstruction detection, manual override and supervised validation.
+- Support livestock location/zone alerts, environmental conditions in housing, and unusual inactivity or access patterns as advisory signals.
+- Track routine care, cleaning and equipment maintenance without presenting sensor inference as a veterinary diagnosis.
+
+### 19.3 Farm security and safety
+- Monitor gates, doors, fences, selected zones, power and device tampering.
+- Provide configurable intrusion, movement, fire/smoke, flood and abnormal-condition alerts where compatible sensors are installed.
+- Support authorized access logs and shared-farm/cooperative security roles.
+- Consider lighting or other deterrent actions only after risk review; avoid unsafe traps, harmful devices, unlawful surveillance or automatic confrontation.
+- Provide offline-aware alert escalation and clearly show when connectivity or a sensor is unavailable.
+
+### 19.4 Crop care, spraying and application
+- Record and monitor spraying plans, equipment readiness, weather conditions and application history.
+- Provide advisory checks for label instructions, crop stage, wind/rain conditions, buffer zones, re-entry intervals and protective equipment, using authoritative and locally applicable information.
+- Support calibration assistance and operator checklists for manual spraying.
+- Explore precision or variable-rate spraying only as a high-risk, separately governed capability with qualified oversight, geofencing, drift controls, emergency stop, operator presence and legal compliance.
+- Do not allow user-generated code or AI to invent chemical mixtures, exceed label directions, spray people/animals/waterways, or bypass safeguards.
+
+### 19.5 Soil, crops and growing environment
+- Monitor soil moisture, temperature, pH/EC where supported, ambient temperature, humidity, rainfall, light and growing-environment conditions.
+- Provide crop-stage-aware alerts and recommendations, with uncertainty and source transparency.
+- Support greenhouse/shade-house ventilation and environmental monitoring; any physical control remains separately risk-tiered.
+- Track planting, germination, growth observations, pest/disease scouting and harvest readiness without claiming sensor-only diagnosis is definitive.
+
+### 19.6 Farm equipment, energy and infrastructure
+- Monitor pumps, motors, tanks, solar/battery systems, cold storage, fencing and other equipment health.
+- Detect abnormal power use, low battery, overheating, vibration or maintenance conditions where validated.
+- Support maintenance reminders, fault logs, energy/water-use summaries and shared-equipment booking/status.
+- Consider remote switching only through the established R4 path and device-local safety protections.
+
+### 19.7 Post-harvest, storage and logistics
+- Monitor produce/storage temperature, humidity, ventilation, stock levels and cold-chain conditions.
+- Alert on spoilage-risk conditions and equipment failure; recommendations must state limits and uncertainty.
+- Support drying, curing, storage and handling records, plus cooperative collection and traceability workflows.
+- Explore automated handling or sorting only after machinery and worker-safety review.
+
+### 19.8 Farm operations and inclusive service workflows
+- Provide reminders and checklists for daily tasks, animal care, irrigation rounds, spraying records, equipment inspection and harvest activities.
+- Support shared devices across family farms, groups, cooperatives, service providers and demonstration farms with revocable, farm-scoped roles.
+- Allow low-cost manual inputs and assisted workflows where sensors are unaffordable or unavailable; automation must not become a condition for using core farm services.
+- Offer accessible summaries, voice/visual guidance where practical, English/Kiswahili support, low-bandwidth operation and transparent ongoing costs.
+
+### 19.9 Automation maturity and safety classification
+
+Each opportunity should be evaluated through a progression rather than labelled simply “automated”:
+1. **Record:** manual entry and history.
+2. **Observe:** passive sensing and status.
+3. **Alert:** threshold/event notifications.
+4. **Advise:** recommendations with explanations and uncertainty.
+5. **Assist:** farmer-confirmed actions or guided checklists.
+6. **Supervise:** bounded automation with active human oversight, where risk permits.
+7. **Autonomous operation:** only where the applicable risk tier, local safety controls, evidence, legal requirements and separate approval explicitly permit it.
+
+The maturity level is not a substitute for R0–R5 classification. Spraying, feeding machinery, pumps/valves, motors, gates and other physical mechanisms may create material hazards and must be assessed individually. R4 remains disabled by default; R5 remains prohibited by default. The initial pilot is monitoring-only.
+
+### 19.10 Opportunity intake fields
+
+For each candidate workflow, capture: farmer problem and intended outcome; farm type/scale and user group; current manual alternative; affordability and lifecycle cost; required sensors/actuators and connectivity; data sources and quality; device/vendor compatibility; owner/operator/beneficiary authority; privacy and data rights; failure modes and safe state; human override; risk tier and legal/sector requirements; expected benefit and measurable evidence; accessibility/offline needs; support and maintenance model; and whether a no-hardware/manual option is available.
+
+Prioritize opportunities by farmer value, affordability, inclusivity, feasibility, safety and ability to validate—not by novelty alone.
