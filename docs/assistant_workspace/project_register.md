@@ -262,3 +262,20 @@ The live credential table lacks explicit verifier-key-version metadata and revoc
 **Design:** `docs/architecture/agritech-a31-device-credential-lifecycle.md`.
 
 No credential, secret, migration, schema change, function, grant, Edge Function, device or production deployment was created or authorised. A3.2 remains blocked pending design reconciliation, approval and runtime validation.
+
+## Agritech A3.3 — Manufacturer and device onboarding foundation
+
+**Status:** Initial repository implementation committed to `Assistant_workspace`; not runtime-tested and not applied to any database.
+
+Implemented additive schema for manufacturer partners (linked to existing Vunio Entities), manufacturer-declared model catalogue, versioned hardware/firmware/protocol revisions, capability proposals linked to existing capability versions, nullable model/manufacturer links on the existing physical `device_registry`, and append-only custody evidence. Reuses existing physical-device and identifier registries rather than creating a parallel serial/device identity.
+
+All five new tables have RLS enabled, no policies or Data API grants/exposure. No RPC, Edge Function, onboarding UI, credential issuance or ingestion path was created. Custody evidence does not change legal ownership or grant operational/data/actuation authority. Manufacturer claims are not Vunio safety certification.
+
+- Migration: `supabase/migrations/20261217150000_agri_device_manufacturer_onboarding_foundation.sql`
+- Contract test (not run): `supabase/tests/agri_device_manufacturer_onboarding_contract_test.sql`
+- Architecture: `docs/architecture/agritech-a33-device-manufacturer-onboarding.md`
+- Report: `docs/assistant_workspace/reports/agritech-a33-manufacturer-onboarding-implementation-2026-12-17.md`
+
+**Validation blocker:** no disposable PostgreSQL runner; previous GitHub Actions DB workflow failed at startup before creating jobs. Production was not used for testing. Before any application, run contract and runtime tests in a disposable database.
+
+**Next:** reconcile existing serial identifiers; implement reviewer-controlled model/revision approval; implement unit registration and custody/ownership acceptance; implement technician installation/commissioning against existing authority and installation contracts. No main merge, production migration, deployment, paid resource, supplier contract or hardware purchase authorized.
