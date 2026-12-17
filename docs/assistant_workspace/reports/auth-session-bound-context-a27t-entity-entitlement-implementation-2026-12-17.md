@@ -2,7 +2,7 @@
 
 **Date:** 17 December 2026  
 **Branch:** `Assistant_workspace`  
-**Implementation commits:** `63df8cdaf2db48b4fc6a6c4ce2233a75f163ce37` and follow-up JWT UUID validation `69f8373b7a59b7aa3b2f2c0ade865ea8f79fffd2`  
+**Implementation commits:** `63df8cdaf2db48b4fc6a6c4ce2233a75f163ce37` and final JWT UUID parser correction `4cfe042c825801bc4ce4dc8a7094b2c4d97b190c`  
 **Status:** Repository implementation committed; validation not yet run; production migration remains unapplied.
 
 ## Scope
