@@ -33,6 +33,7 @@ import 'package:famhub_app/system/registry/feature_registry.dart';
 import 'package:famhub_app/system/registry/access_registry.dart';
 import 'package:famhub_app/system/registry/dependency_registry.dart';
 import 'package:famhub_app/system/registry/route_registry.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// Result of validating a single node
 class NodeValidationResult {
@@ -87,7 +88,8 @@ class DashboardValidationResult {
 /// ============================================================
 class DashboardRuntimeValidator {
   final String? userRole;
-  final String? userTier;
+  final String? entityId;
+  final SubscriptionEntitlements? entitlements;
 
   /// Maintenance module IDs (modules currently in maintenance mode).
   /// Provided by ModuleRuntimeState or external maintenance service.
@@ -95,7 +97,8 @@ class DashboardRuntimeValidator {
 
   const DashboardRuntimeValidator({
     this.userRole,
-    this.userTier,
+    this.entityId,
+    this.entitlements,
     this.maintenanceModules = const {},
   });
 
@@ -208,24 +211,18 @@ class DashboardRuntimeValidator {
     }
 
     // ── 7. SUBSCRIPTION ALLOWED ──
-    if (userTier != null && feature != null) {
-      // Compare tiers — this is a simplified check
-      // Full subscription validation is handled by the billing service
-      final tierOrder = ['free', 'basic', 'premium', 'enterprise'];
-      final userTierIndex = tierOrder.indexOf(userTier!);
-      final requiredTierIndex = tierOrder.indexOf(feature.requiredTier);
-      if (userTierIndex >= 0 && requiredTierIndex >= 0 && userTierIndex < requiredTierIndex) {
-        return NodeValidationResult.invalid(
-          node,
-          RuntimeValidationFailure(
-            nodeId: node.id,
-            moduleKey: moduleKey,
-            widgetKey: widgetKey,
-            type: ValidationFailureType.subscriptionNotAllowed,
-            message: 'Tier "$userTier" insufficient for feature "$widgetKey" (requires ${feature.requiredTier})',
-          ),
-        );
-      }
+    if (feature != null && feature.requiredTier != 'free' &&
+        !(entitlements?.allowsModuleForEntity(entityId, moduleKey) ?? false)) {
+      return NodeValidationResult.invalid(
+        node,
+        RuntimeValidationFailure(
+          nodeId: node.id,
+          moduleKey: moduleKey,
+          widgetKey: widgetKey,
+          type: ValidationFailureType.subscriptionNotAllowed,
+          message: 'An active Entity entitlement is required for feature "$widgetKey"',
+        ),
+      );
     }
 
     // ── 8. MAINTENANCE MODE OFF ──
