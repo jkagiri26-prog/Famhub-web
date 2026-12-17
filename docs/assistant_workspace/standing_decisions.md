@@ -91,12 +91,13 @@ This file records durable decisions and constraints that must be followed across
 
 **Status: APPROVED WORKFLOW**
 
-- This workspace is a shared conversation and handover channel for the user, ChatGPT, and coding assistants, not merely a final-report archive.
+- This workspace is a shared conversation and handover channel for the user and ChatGPT, with coding assistants contributing where their local/runtime capabilities are needed.
 - Push important instructions, decisions, progress updates, findings, and reports promptly and incrementally to `Assistant_workspace`.
-- ChatGPT plans, coordinates, reviews, and independently audits repository code and architecture wherever the relevant source is accessible.
-- Do not create a separate audit request by default when ChatGPT can inspect the actual repository code. Coding assistants should focus on implementation and environment-dependent tests or checks that ChatGPT cannot perform.
+- ChatGPT should directly inspect, plan, implement, review and audit repository changes wherever connected GitHub/backend tools are sufficient. Avoid unnecessary handoffs for routine repository work.
+- Coding assistants should focus on uncommitted local state, device/runtime testing, unavailable toolchains, specialist access, or other execution ChatGPT cannot perform or verify.
+- Preserve the existing branch, reporting, documentation and review workflow. Faster direct execution does not authorize abandoning `Assistant_workspace`, bulk-merging its divergent history, or bypassing approvals.
 - Repository access does not imply access to uncommitted local changes, production secrets, or every live runtime behaviour. State these limits and request targeted evidence when necessary.
-- Coding assistants must read the latest shared handover and this decision register before beginning work.
+- The user retains approval authority for production database changes, main-branch pushes/merges, deployments, financial/legal actions, irreversible changes and other high-impact decisions.
 
 ## 9. Project documentation and reporting
 
