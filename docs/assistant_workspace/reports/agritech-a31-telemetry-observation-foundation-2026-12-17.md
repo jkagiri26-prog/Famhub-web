@@ -2,7 +2,7 @@
 
 **Date:** 17 December 2026  
 **Working branch:** `Assistant_workspace`  
-**Status:** Discovery/design in progress; live backend reconciliation required before schema or implementation decisions.
+**Status:** Additive schema draft committed on Assistant_workspace; migration-history, baseline, SQL runtime and security-gate validation remain open. No production changes.
 
 ## Purpose
 
@@ -228,3 +228,38 @@ All three tables enable RLS and intentionally have no policies or direct table g
 The contract test checks RLS, absence of policies/direct SELECT grants, immutability triggers and idempotency/verifier uniqueness constraints.
 
 **Validation status:** files were reviewed for expected object counts and key patterns, but the SQL migration and contract test have NOT been executed. No disposable PostgreSQL environment is available in this workflow. The branch also still lacks the A2 registry source migration and the live migration history has the `20261210000002` collision described above. Therefore this A3.1 migration is a draft and must not be pushed/applied to production. The next step is to restore/reconcile the baseline migration history and validate this SQL in a disposable database, then implement the ingestion gateway and its replay/credential tests.
+
+
+## A3.1 continuation — 17 December 2026
+
+### Recovered baseline source and migration collision
+
+- Preserved the main-branch source migration as a non-executable archive at docs/assistant_workspace/recovered_sources/agri-tech-lab-registry-governance-main-2026-12-17.sql.
+- The archive includes its original path, branch and blob SHA in its header. It is not under supabase/migrations and must never be applied.
+- Live migration history confirms version 20261210000002 is already recorded as agri_connect_discussion_soft_delete. The source migration uses the same version. Do not replay or rename-and-replay it.
+- The live Agritech baseline is not reproducible from the source migration alone: the source contains 34 table definitions and no functions, triggers, RLS, policies, grants or revokes, while the live schema contains 60 functions and 124 triggers.
+- Current Assistant_workspace vs main comparison remains diverged: 75 commits ahead and 49 behind (merge base 46b041e8089829582e64c89797af3bc20c87897f). No merge or main push attempted.
+
+### A3.1 relational integrity refinement
+
+- Updated the telemetry draft with composite uniqueness and foreign-key relationships that bind each observation's device to its installation episode and registered device capability, and bind its dataset to the same originating device and installation.
+- Added a composite receipt-to-observation foreign key requiring matching device, source message ID and payload hash.
+- Updated the SQL contract test to assert these relationships.
+- Commits: recovered baseline archive 7d7a1f77042d28c56458178eff9c80e81ccc89b3; telemetry integrity migration update ed27fb62bb1d36d4e66812097235f4aadbd889aa; contract test update ec2ec76dde646e75aa5f6d6be868633c1a0dd194.
+- These SQL changes remain unexecuted. Composite constraints have only been statically inspected; runtime validation is still required.
+
+### Rechecked live security posture and Edge Functions
+
+- Supabase advisors report 17 Agritech RLS-disabled tables and 17 RLS-enabled/no-policy tables.
+- Fresh direct catalog checks confirm agri_tech_lab schema USAGE is granted only to postgres; anon, authenticated and service_role have no schema USAGE and no direct table SELECT/INSERT/UPDATE/DELETE privileges. Table ACLs are owner-only.
+- Therefore the advisor's generic RLS-disabled exposure wording is not consistent with the effective direct table/schema grants currently inspected. This does not make the design ready for client exposure: RLS remains a required defence-in-depth gate and every table still needs classification.
+- The schema contains 60 functions, 42 SECURITY DEFINER. Thirteen SECURITY DEFINER functions are executable by authenticated and six by anon; the anon-executable set includes trigger functions that should not be callable as RPC endpoints. Existing lifecycle RPCs have narrow authenticated execution ACLs; preserve them only after reviewing wrappers and authorization checks.
+- Existing trigger inventory includes SECURITY DEFINER trigger functions across authority, role assignment, sharing and dataset governance tables. These are not necessarily RPC exposure, but their owner, search path and call context need exact review.
+- No Agritech/device/telemetry-named Edge Function was found. No device ingestion or farmer telemetry read gateway exists yet.
+- Project-wide advisor findings (including mutable function search paths and SECURITY DEFINER exposure) must not be remediated wholesale as part of A3.1.
+
+### Validation and next gates
+
+- No local psql, Supabase CLI, pg_ctl, PostgreSQL server, Docker or Podman executable is available in this execution environment. No disposable PostgreSQL test was run.
+- Supabase live inspection remained read-only. No migration was applied; no table, policy, grant, credential, Edge Function or production setting was changed.
+- Next: capture complete live function/trigger/ACL DDL into a reviewed baseline artifact; resolve migration history without replay; complete A2.7S table classification and A2.7T real non-production Auth-session tests; then validate the A3.1 migration and SQL contract test against disposable PostgreSQL before implementing the device-authenticated ingestion gateway.
