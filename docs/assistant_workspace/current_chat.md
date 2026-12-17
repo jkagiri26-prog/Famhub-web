@@ -1355,3 +1355,14 @@ $function$
 - Migration history: 20261210000001 has blank name, 20261210000002 is agri_connect_discussion_soft_delete, 20261210000003 is agri_connect_discussion_delete_guard. Recovered Agritech table migration collides with the recorded 20261210000002 version.
 - Captures are reference only. No DDL, grants, policies, production changes or deployments made.
 - Next: compare recovered source migration against live table/constraint/index manifest; document migration-history baseline reconciliation without replay; resolve effective PostgREST reachability discrepancy; complete A2.7S/A2.7T; then validate A3.1 SQL in disposable PostgreSQL.
+
+
+### A3.1/A2.7S continuation — source comparison and RLS hardening draft
+
+- Source/live comparison: recovered migration and live inventory both have 34 tables; all 34 column-name sets match. Foreign keys: 115 source / 115 live. Primary keys: 34 / 34. CHECKs: 108 source / 166 live. UNIQUEs: 4 source / 19 live. Source has no explicit CREATE INDEX statements; live has 104 indexes, including 51 standalone indexes. Thus the source is not a complete live baseline.
+- Read-only effective-role tests: `SET ROLE anon` and `SET ROLE authenticated` selecting from `agri_tech_lab.role_assignments` each fail with `permission denied for schema agri_tech_lab`. Historical hosted PostgREST config includes the schema, while direct schema/table grants are absent. Supabase's table-inspection advisor still claims full exposure; keep this as a critical discrepancy until HTTP/API reachability is tested.
+- Added classification report `docs/assistant_workspace/reports/agritech-a27s-table-security-classification-2026-12-17.md`.
+- Added branch-only A2.7S migration `supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql`: ENABLE RLS across all 34 tables, no policies, no FORCE RLS, revoke PUBLIC/client EXECUTE from six trigger-returning functions, preserve seven authenticated-only sharing RPCs.
+- Added contract test `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql`.
+- Static lexical checks passed for both migrations and both SQL contract tests. No PostgreSQL execution. Trigger execution after function EXECUTE revocation still needs disposable-runtime validation.
+- No live database changes, deployment, or main push.
