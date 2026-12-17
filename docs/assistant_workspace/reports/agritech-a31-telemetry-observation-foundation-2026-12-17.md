@@ -330,3 +330,11 @@ The reference captures now make a precise live inventory available. Next work is
 - No local PostgreSQL server/client or SQL parser package is available in this execution environment.
 - Creating a Supabase development branch may incur charges and requires a separate organization/cost decision. No branch was created. Do not use the production main database as a substitute test target.
 - Therefore the A3.1 and A2.7S migration/test files remain branch-only, statically inspected drafts.
+
+
+### Foreign-key definition comparison refinement
+
+- A structural comparison of all 115 repository-source foreign keys against all 115 live foreign keys found exact parity for referencing table/columns and referenced table/columns.
+- The live definitions all add `ON DELETE RESTRICT`, while the recovered source migration omits explicit delete actions (defaulting to PostgreSQL's NO ACTION behavior). This is a behavioral difference that must be retained in any accurate live baseline.
+- Source/live differences remain: 108 vs 166 CHECK constraints; 4 vs 19 UNIQUE constraints; no explicit indexes in source vs 104 live indexes (53 constraint-backed, 51 standalone).
+- A fresh Supabase security issues check reports 76 project-wide tables under the critical RLS-disabled-in-exposed-schemas check and 11 SECURITY DEFINER views. This is project-wide, not an Agritech-only count; do not scope-creep into unrelated schemas during A3.1.
