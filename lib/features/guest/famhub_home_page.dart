@@ -44,6 +44,8 @@ import 'package:famhub_app/shared/demo/demo_banner_widget.dart';
 import 'package:famhub_app/features/auth/presentation/widgets/split_screen_hero.dart';
 import 'package:famhub_app/features/weather/application/providers/weather_location_provider.dart';
 import 'package:famhub_app/features/weather/presentation/widgets/weather_card.dart';
+import 'package:famhub_app/features/guest/application/homepage_promoted_listings_provider.dart';
+import 'package:famhub_app/features/marketplace/presentation/widgets/promoted_listings_carousel.dart';
 
 // Module page imports for direct navigation from Vunio Home
 import 'package:famhub_app/features/farm_management/presentation/pages/farm_management_page.dart';
@@ -96,21 +98,6 @@ class _ImpactStat {
     required this.label,
     required this.icon,
     required this.color,
-  });
-}
-
-/// Marketplace listing preview data
-class _MarketplacePreviewItem {
-  final String title;
-  final String price;
-  final String location;
-  final IconData icon;
-
-  const _MarketplacePreviewItem({
-    required this.title,
-    required this.price,
-    required this.location,
-    required this.icon,
   });
 }
 
@@ -315,28 +302,6 @@ const List<_ImpactStat> _impactStats = [
     label: 'Counties',
     icon: Icons.location_on_outlined,
     color: FamhubBrandTokens.orange,
-  ),
-];
-
-/// Marketplace listings preview
-const List<_MarketplacePreviewItem> _marketplacePreviews = [
-  _MarketplacePreviewItem(
-    title: 'Fresh Maize',
-    price: 'Ksh.3,500/bag',
-    location: 'Nakuru',
-    icon: Icons.eco_outlined,
-  ),
-  _MarketplacePreviewItem(
-    title: 'Organic Tomatoes',
-    price: 'Ksh.1,500/crate',
-    location: 'Kisumu',
-    icon: Icons.spa_outlined,
-  ),
-  _MarketplacePreviewItem(
-    title: 'Watermelon',
-    price: 'Ksh.100/unit',
-    location: 'Machakos',
-    icon: Icons.water_drop_outlined,
   ),
 ];
 
@@ -781,6 +746,8 @@ class FamhubHomePage extends ConsumerWidget {
     ColorScheme colorScheme,
     bool isMobile,
   ) {
+    final promotedListings = ref.watch(homepagePromotedListingsProvider);
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
@@ -800,7 +767,6 @@ class FamhubHomePage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section header with action
           Row(
             children: [
               Expanded(
@@ -808,7 +774,7 @@ class FamhubHomePage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Marketplace Listings',
+                      'Promoted Marketplace Listings',
                       style: TextStyle(
                         fontSize: isMobile ? 20 : 28,
                         fontWeight: FontWeight.w700,
@@ -817,7 +783,7 @@ class FamhubHomePage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Fresh produce, verified sellers, fair prices',
+                      'Discover products currently promoted by sellers',
                       style: TextStyle(
                         fontSize: isMobile ? 13 : 15,
                         color: colorScheme.onSurfaceVariant,
@@ -850,27 +816,27 @@ class FamhubHomePage extends ConsumerWidget {
             ],
           ),
           SizedBox(height: isMobile ? 16 : 24),
-
-          // Preview cards
-          _HorizontalScrollArea(
-            showArrows: !isMobile,
-            builder: (controller) => SingleChildScrollView(
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (int i = 0; i < _marketplacePreviews.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    _MarketplacePreviewCard(
-                      item: _marketplacePreviews[i],
-                      colorScheme: colorScheme,
-                    ),
-                  ],
-                ],
+          promotedListings.when(
+            loading: () => const SizedBox(
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, stackTrace) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'Promoted listings are temporarily unavailable.',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
             ),
+            data: (listings) => listings.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Text(
+                      'No promoted listings are available right now.',
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  )
+                : PromotedListingsCarousel(listings: listings),
           ),
         ],
       ),
@@ -2009,107 +1975,6 @@ class _CompactModuleCard extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────
-/// MARKETPLACE PREVIEW CARD
-/// ─────────────────────────────────────────────────────────────
-class _MarketplacePreviewCard extends StatelessWidget {
-  final _MarketplacePreviewItem item;
-  final ColorScheme colorScheme;
-
-  const _MarketplacePreviewCard({
-    required this.item,
-    required this.colorScheme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 160,
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8.0,
-            offset: const Offset(0, 4),
-            spreadRadius: -1.0,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Product image / fallback icon
-          Container(
-            height: 110,
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHigh,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16.0),
-              ),
-            ),
-            child: Icon(item.icon, color: colorScheme.primary, size: 32),
-          ),
-          // Product details
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.price,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 12,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 2),
-                    Flexible(
-                      child: Text(
-                        item.location.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// ─────────────────────────────────────────────────────────────
 /// WHY CHOOSE ITEM DATA
 /// ─────────────────────────────────────────────────────────────
