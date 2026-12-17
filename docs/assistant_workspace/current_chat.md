@@ -1432,3 +1432,13 @@ $function$
 - Production Supabase read-only recheck: 34 Agritech tables; 17 currently RLS-enabled; none of the three telemetry tables exist; migration versions `20261217000001` and `20261217000002` are absent from migration history. No production DDL/data/ACL/policy/deployment changes.
 - Runtime SQL testing remains blocked because the disposable native stack was unavailable and no hosted disposable branch has been approved/created. Do not apply either migration to production.
 - Next: complete A2.7S and A3.1 static review; then obtain disposable PostgreSQL execution and verify lifecycle trigger behavior, RLS/grants, sharing RPCs, and PostgREST denial paths. Main remains untouched.
+
+
+### 17 December 2026 — Disposable SQL test workflow added
+
+- Repository inspection confirmed there was no existing PostgreSQL/Supabase SQL test workflow; current GitHub Actions files cover Flutter analysis and deployment only.
+- Added manual-only `.github/workflows/supabase-db-contract-tests.yml` on `Assistant_workspace`, commit `f09a3e6f5ee252b8154ba137c84c8da1ab6e5d2a`.
+- Workflow uses GitHub-hosted Ubuntu + Supabase CLI 2.120.0, starts a disposable local Supabase stack, runs `supabase db reset`, executes `supabase test db`, then stops the stack. It has no production credentials or remote database target.
+- Workflow is committed but not yet dispatched; runtime status remains BLOCKED until the user or authorized operator runs it against branch `Assistant_workspace` and reviews the result.
+- Run path: GitHub → Actions → “Supabase DB Contract Tests” → Run workflow → choose `Assistant_workspace`.
+- No production database, Supabase configuration, `main`, or deployment was changed.
