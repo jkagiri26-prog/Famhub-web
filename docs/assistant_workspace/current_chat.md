@@ -1291,3 +1291,11 @@ $function$
 - Inspection was read-only. No SQL mutation, data change, grant, credential, storage/Edge Function change, production configuration change, deployment, or main merge/push occurred.
 
 **Next:** Inspect full DDL/constraints/indexes for `device_registry`, `device_identifiers`, `capability_definitions`, `capability_versions`, `device_capabilities`, `installation_episodes`, `dataset_registry` and `dataset_provenance_references`; inspect relevant authorization/dataset functions and storage/Edge Function surface. Then prepare the additive telemetry schema and tests on the repository branch only. A2.7S and A2.7T remain gates before client/API exposure.
+
+
+### Migration-source correction discovered during A3.1 backend reconciliation
+
+- Cross-branch GitHub search found `main:supabase/migrations/20261210000002_agri_tech_lab_registry_governance.sql`, which defines the live registry/capability/installation/authority/sharing/data-governance foundation. The file is absent from `Assistant_workspace` at that path.
+- Live Supabase migration history assigns version `20261210000002` to `agri_connect_discussion_soft_delete`, not to the Agritech registry migration. This is a real version collision, not a reason to replay the source file.
+- Corrected A3.1 report commit `013187d91fde4ec9a2a7644ae8ef8ce14d975d92` clarifies that the source migration exists on `main` but is missing from the active branch, while live objects already exist. A migration-history/baseline capture plan is required before any DDL rollout.
+- No migration file was copied or applied, and no live database changes were made.
