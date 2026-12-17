@@ -25,6 +25,13 @@ declare
   ];
   v_rls boolean;
   v_oid oid;
+  v_secure text[] := array[
+    'capability_catalog','capability_dependencies','limit_metrics','plan_entitlements',
+    'plan_limits','plan_prerequisites','subscription_contracts',
+    'subscription_event_consumptions','subscription_event_failures',
+    'subscription_operation_types','subscription_usage_counters',
+    'subscription_usage_reservations'
+  ];
 begin
   -- Fail closed if the audited object inventory or ACL/RLS state has drifted.
   foreach v_name in array v_expected loop
@@ -61,6 +68,15 @@ begin
 
   if cardinality(v_expected) <> 42 then
     raise exception 'A4.13 preflight: RLS-disabled target inventory is not 42 tables';
+  end if;
+  if cardinality(v_rls_on_internal) <> 20 then
+    raise exception 'A4.13 preflight: RLS-enabled internal target inventory is not 20 tables';
+  end if;
+  if cardinality(v_secure) <> 12 then
+    raise exception 'A4.13 preflight: already-secured table inventory is not 12 tables';
+  end if;
+  if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='system' and c.relkind='r') <> 78 then
+    raise exception 'A4.13 preflight: system base-table inventory changed from 78';
   end if;
   if cardinality(array[
     'active_subscriptions','billing_accounts','commission_rules',
@@ -108,6 +124,30 @@ begin
       and has_table_privilege('authenticated', v_oid, 'DELETE')
     ) then
       raise exception 'A4.13 preflight: internal table system.% client ACL differs from audited state', v_name;
+    end if;
+  end loop;
+
+  -- Preserve the twelve already-secured subscription capability tables.
+  foreach v_name in array v_secure loop
+    select c.oid into v_oid
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name
+      and c.relkind='r' and c.relrowsecurity;
+    if v_oid is null then
+      raise exception 'A4.13 preflight: protected system.% is missing or RLS disabled',v_name;
+    end if;
+    if exists(select 1 from pg_policies p where p.schemaname='system' and p.tablename=v_name) then
+      raise exception 'A4.13 postflight: unexpected policy on internal system.%',v_name;
+    end if;
+    if has_table_privilege('anon',v_oid,'SELECT')
+       or has_table_privilege('anon',v_oid,'INSERT')
+       or has_table_privilege('anon',v_oid,'UPDATE')
+       or has_table_privilege('anon',v_oid,'DELETE')
+       or has_table_privilege('authenticated',v_oid,'SELECT')
+       or has_table_privilege('authenticated',v_oid,'INSERT')
+       or has_table_privilege('authenticated',v_oid,'UPDATE')
+       or has_table_privilege('authenticated',v_oid,'DELETE') then
+      raise exception 'A4.13 preflight: existing client deny-by-grant posture changed on system.%',v_name;
     end if;
   end loop;
 
@@ -245,6 +285,13 @@ declare
     'workflow_escalations','workflow_instances','workflow_notifications',
     'workflow_rules','workflow_steps'
   ];
+  v_secure text[] := array[
+    'capability_catalog','capability_dependencies','limit_metrics','plan_entitlements',
+    'plan_limits','plan_prerequisites','subscription_contracts',
+    'subscription_event_consumptions','subscription_event_failures',
+    'subscription_operation_types','subscription_usage_counters',
+    'subscription_usage_reservations'
+  ];
   v_rls_on_internal text[] := array[
     'active_subscriptions','billing_accounts','commission_rules',
     'invoice_items','invoices','module_access_rules',
@@ -254,7 +301,7 @@ declare
     'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
-  foreach v_name in array v_internal || v_rls_on_internal loop
+  foreach v_name in array v_internal || v_rls_on_internal || v_secure loop
     select c.oid into v_oid
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='system' and c.relname=v_name and c.relkind='r';
@@ -291,7 +338,13 @@ begin
        or has_table_privilege('anon',v_oid,'DELETE')
        or has_table_privilege('authenticated',v_oid,'INSERT')
        or has_table_privilege('authenticated',v_oid,'UPDATE')
-       or has_table_privilege('authenticated',v_oid,'DELETE') then
+       or has_table_privilege('authenticated',v_oid,'DELETE')
+       or has_table_privilege('anon',v_oid,'TRUNCATE')
+       or has_table_privilege('anon',v_oid,'REFERENCES')
+       or has_table_privilege('anon',v_oid,'TRIGGER')
+       or has_table_privilege('authenticated',v_oid,'TRUNCATE')
+       or has_table_privilege('authenticated',v_oid,'REFERENCES')
+       or has_table_privilege('authenticated',v_oid,'TRIGGER') then
       raise exception 'A4.13 postflight: client write privilege remains on catalog system.%', v_name;
     end if;
   end loop;
