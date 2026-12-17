@@ -27,7 +27,7 @@ The four catalogs are:
 - `system.modules`: SELECT for anon and authenticated.
 - `system.feature_flags`: SELECT for anon and authenticated.
 - `system.subscription_plans`: SELECT for anon and authenticated.
-- `system.workspaces`: SELECT for authenticated.
+- `system.workspaces`: SELECT for authenticated only; the migration also revokes the unnecessary anon SELECT grant.
 
 Each currently has exactly one permissive SELECT policy with `USING (true)`. The migration verifies these exact policy names/roles/commands before changing anything and checks the one-policy count after.
 
@@ -83,7 +83,7 @@ Any unexpected drift raises an exception before changes are made.
 - Revoke ALL table privileges from anon/authenticated on the 42 RLS-disabled internal tables.
 - Enable RLS on those 42 tables, with no client policies.
 - Revoke ALL table privileges from anon/authenticated on the 20 RLS-enabled internal tables, preserving their existing RLS and zero-policy state.
-- Revoke INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER from anon/authenticated on the four catalogs.
+- Revoke INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER from anon/authenticated on the four catalogs; additionally revoke anon SELECT on `system.workspaces`, preserving authenticated SELECT only.
 - Preserve catalog SELECT grants and policies.
 - Do not alter service_role, table-owner privileges, schema USAGE, RPC EXECUTE grants, functions, views, sequences, data, or hosted API schema settings.
 
