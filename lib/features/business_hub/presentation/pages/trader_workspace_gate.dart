@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
+import 'package:famhub_app/core/session/session_provider.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
 import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 import 'package:famhub_app/shared/widgets/states/loading_state_widget.dart';
@@ -36,6 +37,13 @@ class TraderWorkspaceGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Guest visitors must bypass the authenticated context resolver. Its
+    // initial state is intentionally loading for signed-in session restore;
+    // anonymous visitors should enter the session-aware demo repository now.
+    if (!ref.watch(isAuthenticatedProvider)) {
+      return const BusinessHubPage();
+    }
+
     final contextState = ref.watch(contextProvider);
 
     // Preserve the existing loading behavior while the canonical context

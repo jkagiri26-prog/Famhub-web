@@ -68,7 +68,11 @@ class ContextController extends Notifier<EntityContext> {
     });
     ref.onDispose(authSub.cancel);
 
-    return const EntityContext();
+    // The context engine is first created while the app may already be in
+    // anonymous exploration. Do not leave guests in the default loading state:
+    // there is no remote context to restore until a user signs in.
+    final authenticated = ref.read(isAuthenticatedProvider);
+    return EntityContext(isGuest: !authenticated, isLoading: authenticated);
   }
 
   /// Initialize from the authenticated user's real profile/entity context.
