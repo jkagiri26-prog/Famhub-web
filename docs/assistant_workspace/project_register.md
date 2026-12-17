@@ -329,3 +329,6 @@ No migration, API, UI, permission mapping, production change, deployment or hard
 ### A3.6 transaction contract refinement
 
 Detailed the work-order and consent transaction contract in the A3.6 architecture specification Sections 13–16. Separate owner/host consent decisions, technician appointment/acceptance, final locked authorization, episode creation, commissioning and removal/relocation. Existing episode states must remain unchanged; add a concurrency-safe one-active-episode-per-device invariant before release. Commissioning does not provision the device. No implementation has begun.
+
+
+A3.6 preflight confirmed existing profiles, Entity memberships and an accepted Agritech role-assignment workflow, including an Installation Coordinator role. These establish identity and Entity-scoped coordination authority, not proof of trade competence or a temporary per-job technician appointment. Keep those concerns separate; no device-qualification registry was found in inspected tables. See A3.6 specification Section 17.
