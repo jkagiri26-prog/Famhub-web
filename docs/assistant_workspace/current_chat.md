@@ -1366,3 +1366,11 @@ $function$
 - Added contract test `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql`.
 - Static lexical checks passed for both migrations and both SQL contract tests. No PostgreSQL execution. Trigger execution after function EXECUTE revocation still needs disposable-runtime validation.
 - No live database changes, deployment, or main push.
+
+
+### Disposable test target status — 17 December 2026
+
+- Supabase project is healthy on PostgreSQL 17.6.1, but only the production `main` branch exists; no staging/development branch is available.
+- No local PostgreSQL runtime/client or SQL parser is installed in this environment.
+- No new Supabase branch was created because branch creation may incur cost and needs an explicit organization/cost decision. Production was not used for migration tests.
+- Both A3.1 and A2.7S migrations/tests remain unexecuted branch drafts.
