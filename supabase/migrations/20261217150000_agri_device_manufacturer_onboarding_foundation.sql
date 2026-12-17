@@ -61,8 +61,7 @@ CREATE TABLE agri_tech_lab.manufacturer_partners (
     updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     CONSTRAINT manufacturer_partners_entity_uq UNIQUE (partner_entity_id),
     CONSTRAINT manufacturer_partners_submission_check CHECK (
-        (verification_status IN ('not_submitted', 'submitted'))
-        OR submitted_at IS NOT NULL
+        verification_status = 'not_submitted' OR submitted_at IS NOT NULL
     ),
     CONSTRAINT manufacturer_partners_review_check CHECK (
         (verification_status NOT IN ('verified', 'rejected'))
@@ -101,6 +100,10 @@ CREATE TABLE agri_tech_lab.device_model_catalog (
         UNIQUE (manufacturer_partner_id, model_code),
     CONSTRAINT device_model_catalog_id_partner_uq
         UNIQUE (id, manufacturer_partner_id),
+    CONSTRAINT device_model_catalog_submission_check CHECK (
+        lifecycle_status NOT IN ('submitted', 'under_review', 'approved', 'suspended', 'rejected')
+        OR submitted_at IS NOT NULL
+    ),
     CONSTRAINT device_model_catalog_review_check CHECK (
         (lifecycle_status NOT IN ('approved', 'suspended', 'rejected'))
         OR (reviewed_by_profile_id IS NOT NULL AND reviewed_at IS NOT NULL)
@@ -145,6 +148,10 @@ CREATE TABLE agri_tech_lab.device_model_revisions (
         UNIQUE (model_id, revision_code),
     CONSTRAINT device_model_revisions_id_partner_uq
         UNIQUE (id, manufacturer_partner_id),
+    CONSTRAINT device_model_revisions_submission_check CHECK (
+        lifecycle_status NOT IN ('submitted', 'under_review', 'approved', 'suspended', 'rejected')
+        OR submitted_at IS NOT NULL
+    ),
     CONSTRAINT device_model_revisions_review_check CHECK (
         (lifecycle_status NOT IN ('approved', 'suspended', 'rejected'))
         OR (reviewed_by_profile_id IS NOT NULL AND reviewed_at IS NOT NULL)
