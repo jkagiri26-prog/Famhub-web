@@ -25,7 +25,7 @@ Contract test: `supabase/tests/agri_device_unit_registration_and_ownership_accep
 - `device_unit_registration_pending_identifier_uq` prevents concurrent pending offers for the same manufacturer serial.
 - Device creation reuses existing `device_registry` and `device_identifiers`; no parallel device or serial registry is created.
 - Accepted ownership is recorded in the existing `device_custody_events` history.
-- A trigger prevents silent changes to `device_registry.owner_entity_id`. A future transfer must use a separately accepted transfer workflow.
+- Triggers prevent silent changes to `device_registry.owner_entity_id` and the registered manufacturer/model/revision identity. A future ownership transfer must use a separately accepted transfer workflow.
 
 ## 3. Implemented transactions
 
