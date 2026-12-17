@@ -1742,4 +1742,14 @@ $function$
 
 **Current A50 specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
 **Next engineering priority:** Complete A3.1 foundation/runtime validation and secure ingestion design, subject to existing security and approval gates.
-undefined
+
+
+## 17 December 2026 — Agritech automation opportunity register
+
+- Added the A50 candidate opportunity register covering water/irrigation/drainage; livestock feeding, watering and care; farm security and safety; spraying/crop application; soil/crop/environment; equipment/energy/infrastructure; post-harvest/storage/logistics; and inclusive farm-operation workflows.
+- Added the automation maturity ladder and intake criteria. These are future discovery candidates, not current capabilities or delivery promises.
+- Physical mechanisms and chemical application require individual hazard/legal review; R4 remains disabled by default, R5 prohibited by default, and the first pilot monitoring-only. No AI-generated instructions can authorize or deploy actions.
+- Updated A50, standing decisions and project register. Documentation only; no implementation or production changes.
+
+**A50 specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
+**Next engineering priority:** A3.1 validation/reconciliation and secure ingestion, subject to existing gates.
