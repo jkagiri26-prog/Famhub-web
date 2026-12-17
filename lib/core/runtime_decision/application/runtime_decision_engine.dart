@@ -63,7 +63,9 @@ import 'package:famhub_app/core/access/access_decision_engine.dart';
 import 'package:famhub_app/core/access/domain/models/access_decision.dart';
 import 'package:famhub_app/core/feature_flags/application/services/runtime_feature_flags.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 import 'package:famhub_app/core/subscription/domain/models/subscription_tier.dart';
+import 'package:famhub_app/core/modules/domain/models/system_module.dart';
 
 /// ============================================================
 /// RUNTIME DECISION ENGINE
@@ -81,18 +83,24 @@ class RuntimeDecisionEngine {
 
   /// Runtime flags snapshot (read-only map of flag key → enabled)
   final Map<String, bool> _runtimeFlags;
+  final SubscriptionEntitlements? _entitlements;
+  final Map<String, SystemModule> _modules;
 
-  const RuntimeDecisionEngine({
+  RuntimeDecisionEngine({
     required CapabilityEngine? capabilityEngine,
     required PolicyEngine? policyEngine,
     required AccessDecisionEngine? accessEngine,
     required EntityContext context,
     required Map<String, bool> runtimeFlags,
+    SubscriptionEntitlements? entitlements,
+    required Map<String, SystemModule> modules,
   })  : _capabilityEngine = capabilityEngine,
         _policyEngine = policyEngine,
         _accessEngine = accessEngine,
         _context = context,
-        _runtimeFlags = runtimeFlags;
+        _runtimeFlags = runtimeFlags,
+        _entitlements = entitlements,
+        _modules = Map.unmodifiable(modules);
 
   // ============================================================
   // PUBLIC API
@@ -115,6 +123,29 @@ class RuntimeDecisionEngine {
   /// Returns a complete RuntimeDecision with explanation.
   /// ============================================================
   RuntimeDecision evaluate(RuntimeRequest request) {
+    // Subscription requirements come from backend module metadata, never
+    // from a naming convention in the feature-flag key.
+    final module = _modules[request.module];
+    if (module == null) {
+      return const RuntimeDecision.denied(
+        reason: RuntimeReasons.engineNotAvailable,
+        source: RuntimeSources.runtimeDecision,
+        failedChecks: [RuntimeCheckCodes.ENGINE_NOT_AVAILABLE],
+      );
+    }
+    if ((module.premiumOnly || module.requiresSubscription) &&
+        !(_entitlements?.allowsModuleForEntity(
+              _context.entityId,
+              request.module,
+            ) ??
+            false)) {
+      return const RuntimeDecision.denied(
+        reason: RuntimeReasons.premiumRequired,
+        source: RuntimeSources.featureFlags,
+        failedChecks: [RuntimeCheckCodes.PREMIUM_REQUIRED],
+      );
+    }
+
     // ── PHASE 1: Capability Engine ──
     if (request.capability != null && _capabilityEngine != null) {
       if (!_capabilityEngine.hasCapability(request.capability!)) {
@@ -140,7 +171,7 @@ class RuntimeDecisionEngine {
     }
 
     // ── PHASE 3: Access Engine ──
-    if (request.permission != null && _accessEngine != null) {
+    if (request.permission != null) {
       final accessDecision = _evaluateAccess(request);
       if (!accessDecision.allowed) {
         final failedCheck = accessDecision.type ==
@@ -491,7 +522,8 @@ class RuntimeDecisionEngine {
   AccessDecision _evaluateAccess(RuntimeRequest request) {
     if (_accessEngine == null) {
       return const AccessDecision(
-        type: AccessDecisionType.allow,
+        type: AccessDecisionType.deny,
+        reason: RuntimeReasons.accessPolicyNotLoaded,
       );
     }
 
@@ -499,7 +531,8 @@ class RuntimeDecisionEngine {
       featureKey: request.module,
       permission: request.permission!,
       role: _context.role ?? 'guest',
-      userTier: _resolveTier(),
+      userTier: SubscriptionTier.free,
+      checkTier: false,
     );
   }
 
@@ -535,15 +568,6 @@ class RuntimeDecisionEngine {
       );
     }
 
-    // Tier check for premium features
-    if (_context.tier == 'free' && flagKey.contains('premium')) {
-      return const _FeatureFlagEvalResult(
-        allowed: false,
-        reason: RuntimeReasons.premiumRequired,
-        failedChecks: [RuntimeCheckCodes.PREMIUM_REQUIRED],
-      );
-    }
-
     return const _FeatureFlagEvalResult(
       allowed: true,
       reason: '',
@@ -551,18 +575,6 @@ class RuntimeDecisionEngine {
     );
   }
 
-  /// Resolve subscription tier from context
-  SubscriptionTier _resolveTier() {
-    // Map the context tier string to the SubscriptionTier enum.
-    // Default to free when the tier is missing or unrecognized.
-    final raw = _context.tier;
-    if (raw == null || raw.isEmpty) return SubscriptionTier.free;
-    final normalized = raw.toLowerCase();
-    for (final tier in SubscriptionTier.values) {
-      if (tier.name == normalized) return tier;
-    }
-    return SubscriptionTier.free;
-  }
 }
 
 /// ============================================================
