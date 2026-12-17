@@ -86,7 +86,7 @@ class RuntimeDecisionEngine {
   final SubscriptionEntitlements? _entitlements;
   final Map<String, SystemModule> _modules;
 
-  const RuntimeDecisionEngine({
+  RuntimeDecisionEngine({
     required CapabilityEngine? capabilityEngine,
     required PolicyEngine? policyEngine,
     required AccessDecisionEngine? accessEngine,
