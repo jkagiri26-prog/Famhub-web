@@ -186,3 +186,19 @@ Use a maturity ladder: record → observe → alert → advise → farmer-confir
 - Grow regional coverage and employment opportunities only as demand, training capacity, parts availability, affordability and service quality are demonstrated.
 - Reuse existing identity, Entity, authority, audit, workflow, Finance and Marketplace systems; do not create parallel permission, identity, ledger or safety-approval systems.
 - Detailed future framework: `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20. This decision is not a hiring, contracting, certification, marketplace-launch or spending authorization.
+
+
+### 15. Agritech implementation quality: reliability, simplicity and affordability
+
+**Status: APPROVED ENGINEERING REQUIREMENT; applies to future implementation**
+
+- Design for reliability, maintainability, security and low total cost of ownership from the beginning. Do not defer failure handling, monitoring, recovery or cost controls until after launch.
+- Plan each implementation slice before coding: farmer outcome, scope, dependencies, existing contracts to reuse, failure cases, operational owner, cost assumptions and measurable acceptance tests.
+- Prefer modular components and clear contracts; avoid premature microservices, duplicate data sources, parallel identity/permissions/ledger/audit systems and unnecessary paid dependencies.
+- Reuse existing Vunio identity, Entity, authority, subscriptions, Finance, Marketplace, farm-management, audit and workflow foundations when verified fit and secure.
+- Design for intermittent power and connectivity: bounded local buffering, idempotent ingestion, safe retries, stale/replay detection, safe reconnect behavior and useful manual alternatives. Never replay expired or revoked physical commands.
+- Manage total lifecycle cost: hardware, installation, connectivity, power, cloud/compute, storage, retention, maintenance, spares, support, training and decommissioning. Use quotas, budgets, sampling/retention controls and transparent farmer pricing.
+- Build observability, data freshness, bounded retries, recovery, backup/restore tests, staged rollout and rollback into the design. Never represent stale readings or unconfirmed actions as current/successful.
+- Security and safety are non-negotiable. Cost optimization cannot weaken RLS/ACL, least privilege, tenant isolation, secret handling, local interlocks, manual override, emergency stop, audit or independent high-risk review.
+- Validate foundations and runtime behavior in safe test environments; never use production as a test environment. Expand in evidence-backed phases.
+- Full engineering specification and acceptance checklist: `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 21. This requirement does not authorize a particular implementation, paid resource, production change or deployment.
