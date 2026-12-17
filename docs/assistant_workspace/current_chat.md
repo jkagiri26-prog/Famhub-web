@@ -1888,3 +1888,16 @@ $function$
 - No migration, permission mapping, policy, grant, test row, API exposure, production write, deployment, hardware purchase or main-branch change was made.
 
 **Next:** Complete A2.7T and disposable validation of A3.3–A3.5; then design the exact installation work-order, independent consent, technician appointment and commissioning evidence transactions before implementation.
+
+
+## A3.6 transaction contract refinement — 17 December 2026
+
+- Detailed the proposed transaction sequence: create immutable/idempotent work order; independently record device-owner and host-operation consents; appoint and obtain personal acceptance from a named technician; final locked revalidation and planned episode creation; start/install; append-only checklist; independent commissioning verification; cancellation/revocation/suspension/removal/relocation.
+- New work-order states carry the fine-grained workflow; do not invent states on `installation_episodes`, whose live constraint permits only planned, installed, commissioned, operational, suspended, maintenance, removed and closed.
+- A live constraint check confirmed timestamp checks and RESTRICT foreign keys, but no unique active installation episode per device. Add a concurrency-safe invariant before enabling episode creation.
+- Commissioning must leave the device `registered/unprovisioned`; no credential, telemetry activation, operational status, data access or commands are granted by A3.6.
+- Exact transaction contract, proposed normalized tables and positive/negative/concurrency tests are in `docs/architecture/agritech-a36-technician-installation-and-commissioning.md` Sections 13–16.
+- Updated report: `docs/assistant_workspace/reports/agritech-a36-technician-installation-design-2026-12-17.md`.
+- Design only. No migration, SQL function, production write, role mapping, API exposure, deployment or main-branch change.
+
+**Next:** inspect the exact canonical authority/signatory and technician-to-provider relationship contracts, then produce a migration preflight checklist. Do not implement until A2.7T and disposable A3.3–A3.5 validation are complete.
