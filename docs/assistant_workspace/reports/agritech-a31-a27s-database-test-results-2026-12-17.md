@@ -158,3 +158,14 @@ No production database was accessed for migration or test execution, no migratio
 ### Migration filename/history alignment
 
 - The production migration application API assigned version `20261217064338`; aligned the repository migration filename to `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` so future CLI migration discovery will not attempt to replay the already-applied schema under the old `20261217000001` version.
+
+
+## A2.7S production preflight review — 17 December 2026
+
+- Read-only live preflight on production project `erbxiqdfjmqnoeyjupru` confirms the migration's exact 34-table target set matches the live Agritech base-table inventory.
+- No Agritech RLS policies exist and no direct table grants to PUBLIC, anon, authenticated or service_role were found. All 34 tables are currently present; 17 have RLS enabled and 17 do not. The three new A3.1 tables separately have RLS enabled.
+- The seven sharing RPCs in the migration contract exist with exact expected signatures; all are SECURITY DEFINER, have pinned empty search_path, and are executable by authenticated but not anon or service_role. They are the only seven currently authenticated-executable non-trigger functions in this schema.
+- All six trigger-only functions targeted by the migration exist and return trigger. Their current effective EXECUTE rights are inherited from PUBLIC; A2.7S explicitly revokes PUBLIC, anon, authenticated and service_role while retaining owner rights. PostgreSQL trigger execution does not require the invoking table user to hold direct EXECUTE on the trigger function; verify this in the disposable runtime test before deployment.
+- The migration enables RLS on the 34 base tables without FORCE and without policies; it does not add grants or change the seven sharing RPC grants. Because no client/service schema USAGE or table grants exist, this is currently a restrictive baseline rather than a new client data-access path.
+- Contract source review: expected table and RPC inventories match live state. The contract asserts no policies, no FORCE RLS, no direct grants, exact seven authenticated non-trigger RPCs, no anon non-trigger RPC, and no client/service EXECUTE on the six trigger functions.
+- **Not applied.** The migration itself says it is branch-only and must not be applied before disposable PostgreSQL validation. Runtime validation remains blocked (GitHub-hosted runner has not allocated; no disposable database is available). Do not apply A2.7S to production until the contract test runs successfully in a disposable PostgreSQL environment and trigger behavior is confirmed.
