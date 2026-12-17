@@ -1465,3 +1465,16 @@ $function$
 - Six functions targeted for EXECUTE revocation exist and return trigger. Their current effective EXECUTE rights are inherited from PUBLIC. The migration removes PUBLIC/anon/authenticated/service_role direct EXECUTE but leaves owner rights intact.
 - A2.7S remains unapplied. The migration explicitly requires disposable PostgreSQL validation first; GitHub Actions has not allocated a hosted runner and no disposable DB is available. Do not apply to production until runtime contract and trigger-invocation tests pass.
 - Report updated at `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md`. No production changes, data writes, main merge or deployment occurred during this review.
+
+
+## 17 December 2026 — Agritech A4.0 commands and safety architecture
+
+- Prepared design-only architecture at `docs/architecture/agritech-a4-commands-and-safety.md`.
+- Defines server-resolved authority, separate command permissions, dispatch-time reauthorization, command lifecycle states, idempotency/unknown-outcome handling, safety envelopes, device-side interlocks, audit evidence, revocation/race handling and staged delivery.
+- First prototype remains monitoring-only. No pump/valve actuation, command API, SQL schema, Edge Function, firmware or client integration is approved or deployed by this document.
+- A2.7S disposable PostgreSQL validation, A2.7T genuine Auth-session validation, A3.1 runtime tests and actual API-level denial checks remain blocking gates before command API/client exposure.
+- Report: `docs/assistant_workspace/reports/agritech-a40-commands-safety-architecture-2026-12-17.md`.
+- Architecture commit: `3168afa11f2e29b537f090659481a9302a964588`; report commit: `5a24fab00a8132a583fc7c2ac08c8e831dead488`.
+- No production database, main branch, deployment or physical device changed.
+
+**Next:** Review A4.0, then define A4.1 candidate operations and hardware-specific safety cases as a design-only task. Keep the A2.7S/A2.7T/A3.1 runtime validation workstream active and do not expose command APIs before those gates pass.
