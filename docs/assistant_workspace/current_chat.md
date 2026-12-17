@@ -1901,3 +1901,13 @@ $function$
 - Design only. No migration, SQL function, production write, role mapping, API exposure, deployment or main-branch change.
 
 **Next:** inspect the exact canonical authority/signatory and technician-to-provider relationship contracts, then produce a migration preflight checklist. Do not implement until A2.7T and disposable A3.3–A3.5 validation are complete.
+
+
+### A3.6 identity and technician authority preflight — 17 December 2026
+
+- Live schema includes `users.profiles`, `core.entity_members`, `core.entities`, and the accepted Entity-owner-rooted Agritech `role_assignments` workflow.
+- Existing `Agritech Installation Coordinator` role can support coordination authority within an Entity, but is not a professional technical qualification.
+- Role assignments are Entity-scoped role grants, not temporary device/site/task appointments. Keep personal per-work-order technician acceptance separate.
+- Do not grant persistent Device Operator or Device Custodian roles to technicians merely for installation.
+- No structured device-specific technical qualification registry was found in the inspected tables. Any qualification reference must be scoped, verified, expiry/revocation-aware and privately evidenced.
+- Details recorded in A3.6 specification Section 17 and report Section 9. Documentation only; no production changes.
