@@ -137,7 +137,19 @@ This file records durable decisions and constraints that must be followed across
 - Record exact migration/version, preflight evidence, post-change results and any remaining limitations in the repository.
 - This preference does not grant blanket authorization for production DDL/security changes, main-branch pushes/merges, deployments, financial/legal actions or irreversible/high-impact operations. The existing explicit-approval rule in section 7 remains binding.
 
+## 12. User-programmable Agritech devices
+
+**Status: APPROVED PRODUCT REQUIREMENT; governed implementation**
+
+- Users must be able to configure and, where supported, program installed devices rather than being limited to fixed vendor behavior.
+- The product must plan for three complementary paths: beginner-friendly visual rules, AI-assisted natural-language-to-draft configuration/programs, and advanced code/SDK tooling.
+- AI-generated or user-written programs are drafts, not permissions. No program may execute or deploy to a real device until compatibility, validation, risk review, approval, device/operator authority and runtime scope checks pass.
+- Use the existing Agritech R0–R5 governance. Unreviewed code remains isolated; no privileged Vunio credentials or unrestricted infrastructure access; R4 actuation remains disabled by default and the first pilot remains monitoring-only.
+- Preserve exact-version approvals, artifact integrity, sandboxing, simulation, monitoring, audit, revocation and rollback. Ownership, operator authority, data rights and entitlements remain separate.
+- Plan all three programming paths architecturally, but sequence delivery from bounded visual rules and AI-assisted drafts to simulation and only later advanced executable code after isolation/security controls are proven.
+- Detailed specification: `docs/architecture/agritech-a50-user-programmable-device-studio.md`. This requirement does not authorize implementation, production changes, hardware purchases or deployment.
+
 ## Change log
 
-- **2026-12-17:** Added the production-first controlled-update preference without weakening explicit approval gates.
+- **2026-12-17:** Recorded the user-programmable Agritech device requirement and its governed three-path design; see A50.\n- **2026-12-17:** Added the production-first controlled-update preference without weakening explicit approval gates.
 - **2026-12-09:** Initial register created from durable user-approved product, architecture, security, governance, and collaboration decisions already established in project discussions. Detailed source documents remain authoritative for their specific implementation details.
