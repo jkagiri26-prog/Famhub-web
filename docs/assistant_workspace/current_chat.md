@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. A4.13 system-schema client-access hardening is corrected and statically checked on `Assistant_workspace`, but not applied; fresh read-only production preflight confirms 42 RLS-disabled + 20 RLS-enabled internal tables with full client CRUD, 12 already-secured tables, and four catalog tables with one SELECT policy each. The user's initial approval was paused after a final-source defect was found; fresh approval is required for the corrected SQL. 
+**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -1703,4 +1703,17 @@ $function$
 - Static checks now confirm one transaction COMMIT, one postflight block, one catalog-write revoke block, 42 RLS-enable statements, and no undeclared preflight reference.
 - Fresh read-only production preflight: system schema has 78 base tables; 42 RLS-disabled tables with full client CRUD; 20 RLS-enabled internal tables with zero policies and full client CRUD; 12 already-secured tables with no client CRUD grants. Four approved catalogs each have one policy and current client write grants.
 - Migration version `20261217120000` remains unapplied. Runtime SQL contract test is not run. The initial approval does not cover the corrected SQL contents; request fresh explicit approval before production application.
+- Exact report: `docs/assistant_workspace/reports/agritech-a413-system-schema-client-access-hardening-2026-12-17.md`.
+
+
+## 17 December 2026 — A4.13 production migration applied
+
+- User approved the corrected A4.13 migration.
+- Final live preflight reconfirmed the expected 78 system base tables: 42 RLS-off internal with full client CRUD; 20 RLS-on internal with zero policies/full client CRUD; 12 already-secured with no client CRUD; four catalog tables.
+- Supabase applied `system_schema_client_access_hardening`; actual migration-history version is `20261217114742`.
+- Renamed the workspace migration file to `supabase/migrations/20261217114742_system_schema_client_access_hardening.sql` to match production history; removed the old `20261217120000` filename.
+- Production postflight PASS: 74/74 internal tables RLS-enabled; zero internal client table privileges across SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER; zero internal policies; catalog SELECT policies/grants preserved; workspace anon SELECT removed; authenticated workspace SELECT retained; schema USAGE retained.
+- Separate contract-test file was not run on production. Authenticated/anonymous PostgREST client-session smoke tests remain outstanding. Hosted Data API exposed-schema settings need confirmation.
+- Supabase security report still shows 34 RLS-disabled tables in other exposed schemas, 11 SECURITY DEFINER views and 140 anon-executable SECURITY DEFINER functions. A4.13 is limited to system table ACL/RLS and does not remediate these.
+- No data, functions, RPC EXECUTE grants, service_role grants, API exposure settings, Edge Functions, app code, `main`, or deployment changed.
 - Exact report: `docs/assistant_workspace/reports/agritech-a413-system-schema-client-access-hardening-2026-12-17.md`.
