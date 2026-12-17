@@ -1815,3 +1815,14 @@ $function$
 
 **Design:** `docs/architecture/agritech-a31-telemetry-retention-and-deletion-design.md`.
 **A3.1 status:** structurally present; runtime validation and controlled retention/deletion implementation remain outstanding. Live ingestion remains blocked.
+## 17 December 2026 — Agritech A3.1 device credential lifecycle design
+
+- Added `docs/architecture/agritech-a31-device-credential-lifecycle.md` as a design-only prerequisite for real device provisioning and A3.2 ingestion.
+- Distinguished physical device identity, per-device credential, device security/lifecycle state, installation authority, ownership/operator roles, dataset rights and actuation authority. A credential authenticates a device only; it grants no farm/data/command permissions.
+- Specified high-entropy per-device secrets, TLS, keyed HMAC-SHA-256 verifiers, managed pepper storage, mandatory key-version metadata, constant-time verification, one-time secret delivery and no shared fleet/default credentials.
+- Defined normal bounded rotation, immediate compromise revocation, quarantine, device-offline limitations, server-side state checks, replay/idempotency controls, audit and safe fail-closed behavior.
+- Identified current live-schema gaps: no verifier key-version field, no explicit revocation actor/evidence, no maximum-active-credential constraint, and no verifier/ingestion handler. No credential rows exist.
+- Added 20 disposable-environment test requirements. No production schema, credentials, secrets, function, grant, Edge Function, device, migration or deployment was changed or created.
+
+**Design:** `docs/architecture/agritech-a31-device-credential-lifecycle.md`.
+**A3.2 status:** live ingestion and real device provisioning remain blocked pending schema/security reconciliation, implementation approval and isolated runtime tests.
