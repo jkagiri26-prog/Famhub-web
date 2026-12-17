@@ -22,6 +22,7 @@ declare
   ];
   v_rls_on_internal text[] := array[
     'active_subscriptions','billing_accounts','commission_rules',
+    'invoice_items','invoices','module_access_rules',
     'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
     'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
     'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
