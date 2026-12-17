@@ -9,18 +9,18 @@
 
 ## Summary
 
-The assigned migrations and contract tests do not exist in the checked-out `Assistant_workspace` branch or in its worktree. Therefore neither migration can be executed or independently inspected for the requested database behavior.
+The four requested migration/test files are present on the remote `Assistant_workspace` branch. The earlier local test report's claim that they were missing is contradicted by the remote GitHub tree and file contents. The local checkout used for the test attempt did not reflect the verified remote branch state; the exact cause is not established.
 
-The result is **BLOCKED**, not PASS or FAIL. No implementation or deployment recommendation can be made from executable evidence.
+The result remains **BLOCKED for runtime testing**, not PASS or FAIL. Source-level inspection is now possible and has identified and corrected one credential-lifecycle defect (see below). No PostgreSQL migration execution or deployment recommendation is supported yet.
 
 ## Files requested
 
 | File | Status |
 |---|---|
-| `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql` | Missing |
-| `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql` | Missing |
-| `supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql` | Missing |
-| `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql` | Missing |
+| `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql` | Present; reviewed and amended |
+| `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql` | Present; amended to assert lifecycle guard source contract |
+| `supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql` | Present; source inspection pending full review |
+| `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql` | Present; source inspection pending full review |
 
 Searches also found no SQL references to:
 
@@ -62,16 +62,16 @@ SUPABASE_EXPERIMENTAL_STACK=1 supabase stack destroy --stack-id 4a2a7f96 --yes
 
 | Area | Status | Evidence |
 |---|---|---|
-| Source file presence | **FAIL/BLOCKED** | All four requested files are absent |
+| Source file presence | **PASS (remote branch only)** | All four files fetched from `Assistant_workspace`; local test checkout discrepancy remains unexplained |
 | Migration version collision check | **BLOCKED** | The requested files do not exist; no version collision can be assessed for them |
-| A3.1 PostgreSQL migration execution | **NOT RUN** | Migration file missing and isolated database unavailable |
-| A3.1 contract execution | **NOT RUN** | Contract file missing |
+| A3.1 PostgreSQL migration execution | **NOT RUN** | Native isolated database unavailable; no hosted disposable database |
+| A3.1 contract execution | **NOT RUN** | Contract source is present; no disposable PostgreSQL runtime |
 | A3.1 table/constraint/FK checks | **NOT RUN** | Objects cannot be created from missing source |
 | A3.1 RLS and grant checks | **NOT RUN** | No executed database |
 | A3.1 duplicate and payload checks | **NOT RUN** | No executed database |
 | A3.1 rollback test | **NOT RUN** | No executed database |
-| A2.7S PostgreSQL migration execution | **NOT RUN** | Migration file missing |
-| A2.7S contract execution | **NOT RUN** | Contract file missing |
+| A2.7S PostgreSQL migration execution | **NOT RUN** | Migration source is present; no disposable PostgreSQL runtime |
+| A2.7S contract execution | **NOT RUN** | Contract source is present; no disposable PostgreSQL runtime |
 | All 34 Agritech RLS checks | **NOT RUN** | No migration and no database |
 | Trigger-function EXECUTE revocation checks | **NOT RUN** | No migration and no database |
 | Seven sharing RPC authorization checks | **NOT RUN** | No migration and no database |
@@ -86,17 +86,24 @@ The native stack reported `readiness: unavailable` and did not provide database,
 
 ## Security findings
 
-No security finding can be asserted about the missing migrations. Static source findings remain unknown.
+Source review found a credential lifecycle defect in the original A3.1 trigger: credential expiry was mutable and a revoked/expired credential could be reactivated. The migration now treats expiry as immutable, permits only active-to-terminal lifecycle changes, prevents changes to terminal credentials, and prevents `last_used_at` moving backwards. The A3.1 contract test now asserts the presence of these guard clauses.
 
-The previously reconciled live Agritech baseline must not be assumed to match these proposed migrations because the A3.1/A2.7S source files are absent from the branch and cannot be compared.
+This is a source-contract assertion, not a behavioral PostgreSQL trigger test. A runtime test must still attempt forbidden updates and confirm they fail.
+
+The live Agritech baseline remains separate from these draft migrations; source inspection does not establish full live-schema compatibility.
 
 ## Required migration changes
 
-No migration edit is possible or appropriate until the exact proposed files are present. This report makes no source correction.
+Source correction completed on `Assistant_workspace`:
+
+- Migration commit: `310830bde1bc6fae43f41dbc5580c472475b2e99`
+- Contract-test commit: `00f1789b65e126af13ed7f920bb7f6b552644f61`
+
+No migration was applied to any database. The source changes have not been runtime-tested.
 
 ## Outstanding requirements
 
-- Restore or provide the two migration files and two contract-test files on `Assistant_workspace`.
+- Reconcile the local test checkout with the verified remote `Assistant_workspace` branch before any further local test attempt.
 - Establish a genuine, disposable PostgreSQL/Supabase environment with real `auth.sessions` and Auth/JWT support.
 - Confirm that the environment is independent of production and contains the exact live pre-A3.1/A2.7S schema.
 - Run migration 20261217000001 and its contract test.
@@ -108,7 +115,7 @@ No migration edit is possible or appropriate until the exact proposed files are 
 
 ## Independent-review recommendation
 
-**Do not review these migrations as ready for implementation or deployment.** Their source is absent, and runtime execution is blocked. The exact proposed migration versions and SQL behavior remain unverified.
+**Do not apply or deploy these migrations yet.** Their source is now available and partially reviewed, but runtime execution, API authorization, trigger behavior, rollback, and complete live-schema compatibility remain unverified.
 
 Static inspection also does not establish:
 
