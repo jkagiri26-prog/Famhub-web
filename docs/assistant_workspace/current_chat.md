@@ -1803,3 +1803,15 @@ $function$
 - Real ingestion remains blocked on A3.1 runtime validation, dataset dependency security, retention/deletion design, channel/capability mapping and credential key-version strategy. First validation must use simulated devices and synthetic readings in a disposable database.
 - Corrected the A3.1 test file's migration reference to the actual applied version `20261217064338`. The already-applied migration source file was not edited despite its stale embedded header comment.
 - Documentation and test-comment correction only. No production SQL, grants, Edge Function, API, device provisioning, hardware, paid branch, main merge or deployment.
+## 17 December 2026 — Agritech A3.1 telemetry retention and deletion design
+
+- Added `docs/architecture/agritech-a31-telemetry-retention-and-deletion-design.md` as a design-only prerequisite for live telemetry ingestion.
+- Defined a separation between immutable telemetry content, dataset governance and minimal deletion evidence. Ordinary clients, devices, technicians, AI and the ingestion path must never receive deletion authority.
+- Specified dataset-versioned retention policies, explicit retention start events, legal/contractual/investigation holds, independent review, execution-time rechecks, bounded/idempotent batches and truthful partial-failure handling.
+- Identified the current receipt-to-observation FK ordering: receipts must be removed before observations if both are lawfully purged. The current accepted-receipt constraint and immutability trigger mean a tombstone cannot be improvised by nulling the observation reference.
+- Evaluated a narrowly controlled executor as the first-pilot direction to test in a disposable environment; partitioning remains a later option only if measured scale justifies it. No executor, migration, trigger exception, grant, schedule or Edge Function was created.
+- Added required negative, concurrency, rollback, audit-minimisation and backup/restore tests. Runtime tests remain blocked until a safe disposable environment is available.
+- No production data, schema, access, policy, retention period, or deletion request was changed. No production deletion or implementation is authorised.
+
+**Design:** `docs/architecture/agritech-a31-telemetry-retention-and-deletion-design.md`.
+**A3.1 status:** structurally present; runtime validation and controlled retention/deletion implementation remain outstanding. Live ingestion remains blocked.
