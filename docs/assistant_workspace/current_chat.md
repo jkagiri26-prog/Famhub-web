@@ -1526,3 +1526,21 @@ $function$
 - No SQL, permission mapping, RPC, Edge Function, API, worker, firmware, client code, production database, main, deployment, paid resource or physical device changed.
 
 **Next:** A4.4 — define authenticated device message protocol, replay protection, acknowledgements and firmware safeguards once exact prototype hardware and transport constraints are available. Keep A2.7S/A2.7T/A3.1 validation active.
+
+
+## 17 December 2026 — Agritech A4.4 device message protocol and firmware safety baseline
+
+- Completed design-only, transport-agnostic A4.4 at docs/architecture/agritech-a44-device-message-protocol-firmware-safety.md.
+- Separated farmer Auth identity, per-device credential identity and cloud service identity. Device credentials authenticate a device only; they do not grant owner/operator/installation/command authority.
+- Defined a bounded versioned message envelope: protocol/message/schema versions, message ID, device ID, credential version, type, sequence/boot epoch, timestamps, correlation and payload, plus integrity proof over canonical bytes.
+- Defined server-side credential binding, integrity verification, schema allow-list, replay/deduplication, same-ID/different-payload conflict, sequence reset and bounded offline/replay behavior. Timestamp alone is not replay protection.
+- Separated received, authenticated, accepted, processed, device-acknowledged, execution-reported and physically verified states.
+- Specified future server-to-device message constraints without enabling command delivery.
+- Added generic firmware safeguards: fail-closed parsing, local interlocks/manual stop, watchdog, safe startup, power/network-loss handling, secret hygiene, no arbitrary code execution and future signed-update requirements.
+- Exact board/MCU, secure key storage, transport, cryptographic suite, encoding, sequence width, replay window, offline queue and update mechanism remain unresolved pending physical hardware/connectivity inventory. No custom cryptography is proposed.
+- First prototype remains monitoring-only. A3.1 runtime credential/receipt tests, A2.7S/A2.7T validation, API denial checks and exact hardware/transport evidence remain blockers.
+- Report: docs/assistant_workspace/reports/agritech-a44-device-message-protocol-firmware-safety-2026-12-17.md.
+- Architecture commit: 826fe52add7beb2f100e22cdcefdaa0a6efae226; report commit: c0103b90a08f4191a9fe93938c2292273dba6ac5; project register commit: 6cebd8ca5501f7f350e986f8a942eb92dcc635c4.
+- No SQL, API, gateway, worker, credential provisioning, firmware, client code, production database, main, deployment, paid resource or physical device changed.
+
+**Next:** A4.5 — hardware and connectivity evidence inventory. Identify exact board/revision, sensors, power, interfaces, network coverage and expected offline conditions; then choose transport and cryptographic approach based on manufacturer documentation and bench evidence. Do not draft board-specific firmware or thresholds before this inventory.
