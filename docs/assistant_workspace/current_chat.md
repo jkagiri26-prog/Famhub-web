@@ -1561,3 +1561,19 @@ $function$
 - No hardware purchase, paid connectivity, transport/crypto selection, firmware, gateway, API, SQL, credential, production DB, main branch or deployment changed.
 
 **Next:** A4.6 is evidence-dependent. Obtain actual controller board front/back photos and printed model/revision plus sensor model/datasheet, or explicitly record that no hardware has been acquired. Then measure connectivity at the intended installation point before selecting transport and cryptographic profile.
+
+
+## 17 December 2026 — Agritech platform scope expanded: device diversity, financial inclusion and upgradeability
+
+- User explicitly confirmed no devices have yet been purchased; no physical prototype exists. Corrected A4.5 architecture and report so all ESP32-C3/sensor/power/connectivity entries are explicitly proposals only.
+- User clarified the strategic product requirement: Agritech must support different devices, users with different financial capabilities, and upgrades/future innovations.
+- Added A4.6 strategic architecture: docs/architecture/agritech-a46-extensible-device-platform-and-inclusive-access.md.
+- Architecture direction: device/vendor/protocol-agnostic core, replaceable adapters, versioned capabilities and schemas, multiple device categories, shared installations, clear device/asset ownership vs operator vs data access vs payer, and compatibility/lifecycle management.
+- Financial access models include bring-your-own-device, direct purchase, shared/cooperative devices, rental/lease-to-own, device-as-a-service, sponsored deployments, pay-for-service and enterprise deployments. No prices or subscription packages finalized. Finance remains authoritative; payment does not grant data rights; device ownership is not required to benefit.
+- Upgrade path supports new devices/vendors, gateways/connectivity, AI/analytics, weather/imagery, livestock/water/machinery, robotics and future services through defined interfaces without forcing all existing devices to be replaced.
+- NIST IoT device and manufacturer-support baselines referenced as procurement/integration guidance, with risk-tailored profiles.
+- First pilot should prove the platform through one affordable monitoring device profile, not define the permanent hardware standard. Hardware procurement deferred until platform-neutral model and pilot comparison are ready.
+- A4.6 architecture commit: a8b45afbbd88670807105f6febaaf823ffcb94f5; report commit: e514873566ada0c2d4d668f5d3f2adca0b1e1831; A4.5 clarification commit: bb7dcf4bb82fd59a21794d73231bea48b6507553; A4.5 report correction commit: e30a3d6728968d233611df5584d60e4965ed94e6; project register commit: bc5f0162d47033c1f13d353c5537d80286989000.
+- No hardware purchase, supplier commitment, pricing decision, paid connectivity, implementation, SQL, production database, main branch or deployment changed.
+
+**Next:** A4.7 — reconcile the extensible device platform domain model with existing Agritech schema and governance tables. Produce device-model/capability/adapter/installation/funding/entitlement/data-access compatibility matrix before proposing any migration. No procurement yet.
