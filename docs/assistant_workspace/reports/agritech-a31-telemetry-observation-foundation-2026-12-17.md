@@ -168,3 +168,45 @@ A subsequent cross-branch search found `main:supabase/migrations/20261210000002_
 There is a serious migration-version collision: the live Supabase migration history records version `20261210000002` as `agri_connect_discussion_soft_delete`, while the repository's `main` file assigns the same version to `agri_tech_lab_registry_governance`. The live Agritech objects exist despite that history entry. Do not apply, rename-and-replay, or otherwise execute either migration as a shortcut. The version collision must be resolved by a reviewed migration-history reconciliation and a safe baseline/capture strategy. The active assistant branch must first recover the source migration and associated tests/docs from Git history without changing live schema.
 
 This correction supersedes the sentence above implying no Agritech foundation migration file exists anywhere in Git. The confirmed facts are: (1) the source migration exists on `main`; (2) it is missing from `Assistant_workspace`; (3) the live database already has the corresponding objects; and (4) live migration history assigns the same version to an AgriConnect migration, so the source file cannot be replayed against this project under its current version.
+
+## A3.1 additive design direction after live inspection
+
+The 34-table main-branch migration is table-only: 34 `CREATE TABLE` statements and no functions, triggers, RLS enablement, policies, grants, or revokes. The live database's 60 functions and 124 triggers therefore include substantial backend work not represented by that migration file. This must be captured separately; the old migration is not a complete reproducible baseline.
+
+### Reuse points verified in live DDL
+
+- `device_registry`: durable device identity, owner Entity, lifecycle/security status, metadata and configuration references.
+- `device_identifiers`: namespaced serial/manufacturer/external identifiers with uniqueness and one-primary-per-device/namespace constraints.
+- `capability_definitions` and `capability_versions`: canonical capability key and immutable published version with a JSONB definition.
+- `device_capabilities`: device-to-capability-version registration and runtime availability state.
+- `installation_episodes`: device, operational location, optional resource, lifecycle and start/commission/end timestamps; unique partial index limits each device to one current active episode. Closed episodes are protected by a live trigger.
+- `dataset_registry` and `dataset_provenance_references`: dataset identity, origin device/resource/installation/Entity, rights status and provenance links.
+
+The live device identity and installation structures already enforce the key historical semantics. A3.1 must reference these IDs rather than creating parallel device, installation, capability or dataset identity.
+
+### Proposed additive objects — design only, not yet migrated
+
+1. **Device credential registry** — opaque key ID, device FK, SHA-256 verifier for a high-entropy secret, status, issued/expiry/revocation/last-used timestamps and rotation linkage. Never store or return raw device secrets. The device secret is issued once and can be revoked/rotated independently of physical device identity.
+2. **Telemetry observations** — immutable measurement records with device, installation episode, capability version and dataset references; channel key; numeric value and canonical unit; device-observed UTC time; server receipt time; source message ID; optional source sequence; quality classification; bounded source metadata; and payload hash. Enforce unique (device, source message ID), finite numeric values, object-shaped metadata and indexes for device/channel/time and installation/time history.
+3. **Ingestion receipts** — server-only idempotency and processing ledger keyed by device and source message ID, recording payload hash, acceptance/rejection outcome, observation reference and server receipt time. Replays with the same hash return the original outcome; reuse of the same ID with a different hash is rejected and audited.
+
+Device-health events are intentionally a later slice; they must remain separate from sensor measurements and governance audit events.
+
+### Ingestion/read architecture
+
+- Device sends to a dedicated Edge Function endpoint with a per-device credential, not a farmer Supabase Auth token. The endpoint must enforce request size/rate limits, credential verification, replay/idempotency, timestamp bounds and registered-channel/unit validation.
+- The Edge Function resolves the registered device and active installation server-side. The payload cannot nominate its own Entity, owner, farm, field or installation.
+- The Edge Function calls a narrow server-only database gateway. Raw credential material is never sent to farmer RPCs, returned to clients or logged.
+- The gateway persists the receipt and observation atomically and checks that the device, installation, capability version and dataset relationships agree. Accepted delayed/out-of-order readings remain immutable; latest display is derived deterministically.
+- Farmer reads use a narrow read gateway deriving current Entity context and dataset access through the existing authorization/data-governance model. Do not expose the base tables directly.
+- New telemetry/credential/receipt tables remain RLS-enabled with no client policies and no client grants until the A2.7S classification and least-privilege design are complete. No schema exposure or API grant is part of this design approval.
+
+### Migration and delivery sequencing
+
+1. Restore/reconcile the source migration and capture live-only function/trigger/ACL definitions without replaying the 34-table DDL. Resolve the duplicate migration version `20261210000002` in a separate reviewed migration-history plan.
+2. Complete the A2.7S classification for all 34 existing tables and the new telemetry tables. The present 17 RLS-enabled/no-policy and 17 RLS-disabled state must not be mistaken for completed hardening.
+3. Complete A2.7T runtime validation with genuine non-production Auth sessions.
+4. Add A3.1 additive telemetry DDL and SQL contract tests on `Assistant_workspace` only. Keep tables private and no live apply.
+5. Implement and test the device-ingestion gateway/Edge Function and farmer-read gateway in a non-production environment; verify idempotency, replay, invalid credentials, cross-Entity isolation and history.
+6. Only after review and explicit approval plan any production migration or deployment.
+
