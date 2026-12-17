@@ -91,3 +91,19 @@ Added a concrete A3.6 transaction contract to the architecture specification:
 A further live constraint inspection confirmed the existing installation episode lifecycle is fixed to eight states, has timestamp consistency checks and RESTRICT foreign keys, but has no unique active-episode constraint per device. The implementation must add a concurrency-safe active-episode invariant before enabling episode creation; it must not add invented lifecycle values to the existing table.
 
 The detailed transaction design is in `docs/architecture/agritech-a36-technician-installation-and-commissioning.md`. This remains design only: no migration, SQL function, permission, role mapping, production write or API exposure was created.
+
+
+## 9. Identity and technician authority preflight
+
+Additional read-only production inspection confirmed reusable identity records in `users.profiles`, `core.entity_members` and `core.entities`. The Agritech module also has a root-only, accepted role-assignment workflow with immutable offered-terms hash/acceptance, expiry, suspension/revocation and idempotency. The existing `Agritech Installation Coordinator` role is available.
+
+The design now explicitly distinguishes:
+- profile identity;
+- active membership/authority to represent a provider or host Entity;
+- the existing Entity-scoped Installation Coordinator role;
+- temporary per-work-order technician appointment and personal acceptance;
+- verified technical competence for the device-specific physical work.
+
+The existing coordinator role does not prove electrical/plumbing/calibration or other technical competence. The existing role-assignment workflow is not a per-job appointment and must not grant persistent Device Operator or Device Custodian rights to a technician. No structured device-specific qualification registry was found in the inspected tables; define a narrow verified qualification reference only if required, with expiry/revocation and private evidence handling.
+
+Specification updated in `docs/architecture/agritech-a36-technician-installation-and-commissioning.md` Section 17. No production or repository implementation was made beyond documentation.
