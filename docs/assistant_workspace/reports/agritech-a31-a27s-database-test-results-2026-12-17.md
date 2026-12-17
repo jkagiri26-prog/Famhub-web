@@ -17,7 +17,7 @@ The initial disposable-runtime test remains **BLOCKED** (not PASS or FAIL). Howe
 
 | File | Status |
 |---|---|
-| `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql` | Present; reviewed and amended |
+| `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` | Present; reviewed and amended |
 | `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql` | Present; amended to assert lifecycle guard source contract |
 | `supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql` | Present; source inspection pending full review |
 | `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql` | Present; source inspection pending full review |
@@ -153,3 +153,8 @@ No production database was accessed for migration or test execution, no migratio
 - Runtime trigger behavior, idempotency behavior and full SQL contract tests remain untested because no disposable PostgreSQL runtime is available. Do not report these as PASS.
 - A2.7S remains unapplied. Its 34-table RLS and function ACL changes require a separate review/approval step.
 - Production schema change only: no data changes, no main-branch merge, no Cloudflare deployment.
+
+
+### Migration filename/history alignment
+
+- The production migration application API assigned version `20261217064338`; aligned the repository migration filename to `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` so future CLI migration discovery will not attempt to replay the already-applied schema under the old `20261217000001` version.
