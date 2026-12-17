@@ -1717,3 +1717,14 @@ $function$
 - Supabase security report still shows 34 RLS-disabled tables in other exposed schemas, 11 SECURITY DEFINER views and 140 anon-executable SECURITY DEFINER functions. A4.13 is limited to system table ACL/RLS and does not remediate these.
 - No data, functions, RPC EXECUTE grants, service_role grants, API exposure settings, Edge Functions, app code, `main`, or deployment changed.
 - Exact report: `docs/assistant_workspace/reports/agritech-a413-system-schema-client-access-hardening-2026-12-17.md`.
+
+
+## 17 December 2026 — User-programmable Agritech devices
+
+- User confirmed the product requirement that farmers/users should be able to build, instruct or code how supported installed devices work.
+- Recorded the three-path design: visual rules, AI-assisted natural-language-to-inspectable-draft generation, and advanced code/SDK tools.
+- All paths share capability awareness, validation, simulation, governed review/approval, separate deployment authorization, monitoring and rollback. AI output is never direct deployment authority.
+- Reuses existing A4.8/A4.9 risk and innovation governance. Unreviewed code remains isolated; R4 actuation stays disabled by default; first pilot remains monitoring-only.
+- New detailed specification: `docs/architecture/agritech-a50-user-programmable-device-studio.md`.
+- Standing decision updated in section 12 of `docs/assistant_workspace/standing_decisions.md`; project register updated.
+- Design/documentation only. No Studio UI, code execution, sandbox, API, database change, hardware purchase, production change, main merge or deployment.
