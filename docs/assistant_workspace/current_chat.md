@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation and A2.7S hardening drafts prepared; PostgreSQL runtime validation and security/API reachability checks remain blocked on a disposable environment. A2.7T Auth-session-bound context implementation remains on this branch pending genuine Auth-session validation.  
+**Status:** A3.1 telemetry foundation is applied to production; runtime credential/receipt/telemetry contract validation remains outstanding. A2.7S RLS hardening remains unapplied pending validation and explicit approval. A2.7T Auth-session-bound context validation remains outstanding. Agritech A4.11 governance schema/API design is complete; the generic system workflow engine has a newly identified RLS/ACL exposure risk.  
 **Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
@@ -32,7 +32,7 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 - `Assistant_workspace` is 113 commits ahead and 49 commits behind `main` at the latest comparison; the branches have diverged. This is not permission to merge or replace either branch.
 - The latest observed `main` tip is `d13edc908e36531e527659e054eaf928b33cd0e8`.
 - Supabase project `erbxiqdfjmqnoeyjupru` has only its production `main` database branch. No disposable branch exists.
-- No A3.1 or A2.7S migration has been applied. No production schema, grants, policies, Edge Functions or deployment was changed for this work.
+- A3.1 migration 20261217064338_agri_tech_lab_telemetry_foundation is applied to production (three private tables, RLS enabled, no client grants; runtime tests outstanding). A2.7S remains unapplied. A4.11 production inspection was read-only; no schema, grants, policies, Edge Functions or deployment were changed by A4.11.
 - A disposable Supabase branch may incur charges. Do not create one until the user has reviewed and explicitly approved any nonzero cost and the organization choice.
 
 ## 9 December 2026 — Copilot
@@ -1648,3 +1648,18 @@ $function$
 - Architecture commit: e493c546186ec940e57803d970bd5ea03a2afb4a; report commit: b5d4d6734d73a5eaf466b1c3252584f55942a21f.
 
 **Next:** A4.11 — define the minimum logical governance schema and API contract, reusing confirmed records and inspecting exact workflow tables/function definitions. Design-only; no migrations or production implementation.
+
+
+## 17 December 2026 — Agritech A4.11 governance schema and API contract
+
+- Completed A4.11 design-only contract at docs/architecture/agritech-a411-governance-schema-and-api-contract.md; report: docs/assistant_workspace/reports/agritech-a411-governance-schema-api-contract-2026-12-17.md.
+- Read-only production inspection confirmed eight existing generic workflow tables: workflow_definitions, workflow_steps, workflow_instances, workflow_assignments, workflow_actions, workflow_escalations, workflow_notifications and workflow_rules.
+- Reuse the workflow engine only for task routing, assignments, escalations and notifications after security remediation. It is not a safety-approval ledger: workflow action decisions are free text, actor fields may be nullable, references are partly untyped, and no immutable artifact digest/exact-scope approval/competence/conflict/revocation model exists. Keep workflow_steps.auto_approve=false; never allow automatic safety approval.
+- Counts for workflow definitions, instances, actions and assignments were all zero. No Agritech workflow was registered.
+- **New critical security finding:** all eight system.workflow_* tables have RLS disabled; anon, authenticated and service_role have direct table privileges; those roles also have system schema USAGE. An earlier live hosted API configuration inspection listed system among PostgREST-exposed schemas; this pass could not independently refresh that setting. Treat as a serious exposure risk and do not use these tables for confidential governance until current API exposure and ACL/RLS are reconciled.
+- Defined separate logical records for submissions, immutable releases, evidence, reviews, exact-scope approvals, append-only approval events, pilots and incidents. Existing Auth/Entity/device/authority/sharing/dataset/Finance/subscription/audit domains remain authoritative. Defined server-owned illustrative endpoints; no direct client table access.
+- Recorded user's production-first preference as a controlled delivery policy: use small, reversible, evidence-backed production updates when appropriate, but never production as a test environment; security/high-impact changes still require validation and explicit approval.
+- No DDL, migration, grants, policies, functions, workflow definitions/records, API, client, Edge Function, firmware, integration, hardware purchase, paid resource, main-branch change or deployment.
+- Architecture commit: de903a91730ee52a2332a2aa4da74a20f6472580; report commit: 63270bb7b8daf957af557633505f21d07db3ce36.
+
+**Next:** A4.12 — focused system schema workflow security remediation plan and private server-side workflow path audit. Reconfirm hosted PostgREST exposure, exact ACLs, all system objects/functions and application callers; classify intended server/client use and prepare a narrow remediation sequence. Do not alter production until the findings and exact remediation are reviewed and explicitly approved.
