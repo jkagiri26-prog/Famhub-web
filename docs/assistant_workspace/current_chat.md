@@ -1342,3 +1342,16 @@ $function$
 - Contract test now asserts no direct table CRUD/TRUNCATE/REFERENCES/TRIGGER privileges for anon/authenticated/service_role, no schema USAGE, and no direct EXECUTE on trigger functions.
 - This is static lexical validation only, not PostgreSQL parse/runtime testing. No SQL was executed against any database. Migration remains unexecuted and production rollout blocked.
 - Latest migration blob SHA abe5bb5651f8ca063b12739dd9d6c2557810c4c6; contract test blob SHA 768424d69737b6062eb52edc593489d63f5aff4d.
+
+
+### A3.1 live baseline capture — 17 December 2026
+
+- Added reference-only live catalog captures on `Assistant_workspace`:
+  - `docs/assistant_workspace/recovered_sources/agri-tech-lab-live-baseline-capture-2026-12-17.md`: all 60 function definitions plus owner/SECURITY DEFINER/ACL/config, and 75 non-internal trigger definitions.
+  - `docs/assistant_workspace/recovered_sources/agri-tech-lab-live-table-manifest-2026-12-17.md`: 34 tables, RLS flags, ACLs, 334 constraints, 104 indexes and policy inventory.
+- Confirmed 17 tables RLS-enabled, 17 disabled, 0 FORCE RLS, 0 policies. All tables are owner-only ACLs; schema ACL is postgres-only; catalog checks show no anon/authenticated/service_role schema USAGE or direct table CRUD grants.
+- Important unresolved conflict: Supabase table-inspection security advisory claims the 17 RLS-disabled tables are fully exposed to anon/authenticated, while PostgreSQL catalog privilege checks show neither schema USAGE nor table privileges. Do not call this safe or dismiss the advisory; keep it a critical unresolved security discrepancy until effective API reachability is independently validated.
+- Function inventory: 60 total, 42 SECURITY DEFINER; 13 executable by authenticated; six anon-executable functions return trigger. Baseline capture records exact function definitions and ACLs. Default PUBLIC EXECUTE on trigger functions and RPC allowlist need deliberate review.
+- Migration history: 20261210000001 has blank name, 20261210000002 is agri_connect_discussion_soft_delete, 20261210000003 is agri_connect_discussion_delete_guard. Recovered Agritech table migration collides with the recorded 20261210000002 version.
+- Captures are reference only. No DDL, grants, policies, production changes or deployments made.
+- Next: compare recovered source migration against live table/constraint/index manifest; document migration-history baseline reconciliation without replay; resolve effective PostgREST reachability discrepancy; complete A2.7S/A2.7T; then validate A3.1 SQL in disposable PostgreSQL.
