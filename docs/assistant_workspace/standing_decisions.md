@@ -163,3 +163,12 @@ This file records durable decisions and constraints that must be followed across
 
 - **2026-12-17:** Recorded the user-programmable Agritech device requirement and its governed three-path design; see A50.\n- **2026-12-17:** Added the production-first controlled-update preference without weakening explicit approval gates.
 - **2026-12-09:** Initial register created from durable user-approved product, architecture, security, governance, and collaboration decisions already established in project discussions. Detailed source documents remain authoritative for their specific implementation details.
+
+
+### 13. Agricultural automation opportunity register
+
+Maintain a broad, evolving register of candidate farm workflows so the Agritech Studio is not designed around irrigation or crop production alone. Include water management and irrigation; livestock feeding, watering and care; farm security and safety; spraying and other crop applications; soil/crop/environment monitoring; equipment, energy and infrastructure; post-harvest/storage/logistics; and inclusive farm-operation workflows.
+
+Treat these as discovery and research opportunities, not current capabilities or unconditional delivery commitments. Evaluate each against farmer value, affordability, device compatibility, connectivity, data rights, owner/operator authority, maintenance, accessibility and safety. Capture manual/low-cost alternatives so farmers without automation hardware are not excluded.
+
+Use a maturity ladder: record → observe → alert → advise → farmer-confirmed assist → supervised automation → autonomous operation only where specifically justified and approved. This ladder does not replace R0–R5 risk classification. Spraying, feed dispensing, pumps/valves, motors, gates and other physical mechanisms require individual hazard analysis and separate governance. R4 remains disabled by default, R5 prohibited by default, and the first pilot monitoring-only. AI-generated instructions never authorize or deploy an action.
