@@ -1594,3 +1594,24 @@ $function$
 - No DDL, migration, grant, policy, function, API, firmware, gateway, device provisioning, hardware purchase, production data mutation, main branch or deployment changed.
 
 **Next:** A4.8 — define the minimum logical contracts and lifecycle/versioning rules for device model catalogue, model-level capabilities, adapter compatibility and asset ownership/custody/financing agreements. Reconcile with existing tables and app usage before drafting any migration. Procurement remains deferred.
+
+
+## 17 December 2026 — Agritech A4.8 governed innovation and device integration safety
+
+- User emphasized that Vunio must enable innovation while preventing dangerous or unreviewed innovations from being carried out through the platform without Vunio's knowledge. Adopted as a core design principle: **open innovation does not mean unrestricted authority to affect the physical world**.
+- Completed design-only A4.8 at `docs/architecture/agritech-a48-governed-innovation-and-device-integration-contracts.md`.
+- Defined controlled innovation lifecycle: submitted → quarantined → reviewed → risk-assessed → scoped/version-specific approval → pilot → production, with suspension/revocation/retirement paths.
+- Unreviewed devices, firmware, adapters, protocols, capability mappings and automation cannot gain production access, cross-user data, shared-resource access or actuation authority merely by registering/authenticating.
+- Added explicit compatibility matrix across manufacturer/model/hardware revision, firmware, protocol, adapter release, message schema and canonical capability mapping. Unknown/mismatched inputs fail closed.
+- Separated model-declared capabilities, actual instance-enabled capabilities and runtime availability.
+- Prohibited untrusted community code from running inside privileged Vunio services. Any future execution requires a demonstrably isolated sandbox without ambient secrets, unrestricted filesystem or arbitrary outbound network.
+- Added risk tiers: R0 informational, R1 passive sensing, R2 advisory, R3 non-actuating configuration, R4 physical actuation and R5 high-consequence/regulated. R4 requires independent safety review and supervised pilot; R5 prohibited by default. First prototype remains monitoring-only.
+- Added runtime scope enforcement, behavior monitoring, audit, credential revocation, incident containment and dispatch-time reauthorization.
+- Kept owner/title-holder, financier, lessee, sponsor, custodian, operator, maintainer and payer distinct; asset agreements link to Finance without duplicating the ledger or implying farm-data rights.
+- Reused existing device, capability, installation, authority, sharing, dataset, identity, Finance and subscription foundations; no final table design or DDL proposed.
+- Critical security blockers unchanged: Supabase issue report flags 76 exposed-schema tables with RLS disabled (17 in `agri_tech_lab`) and 11 SECURITY DEFINER views. A2.7S remains unapplied pending disposable runtime validation and explicit approval; A2.7T/A3.1 runtime validation also outstanding.
+- Report: `docs/assistant_workspace/reports/agritech-a48-governed-innovation-safety-contracts-2026-12-17.md`.
+- Architecture commit: `b7644579632776f0616afd88c797bea42174a4e4`; report commit: `05df99bc4888b8ef541be54a897e80497d1c9c1c`.
+- No SQL/DDL, migration, production database, grants/policies, API, client, worker, firmware, device, hardware purchase, paid resource, `main` branch or deployment changed.
+
+**Next:** A4.9 — define the governance operating model and approval evidence workflow (who reviews, how risk tier is assigned, what evidence is mandatory, how exceptions/incidents/revocations are handled) without implementing production workflows. Keep RLS/Auth/telemetry validation blockers visible.
