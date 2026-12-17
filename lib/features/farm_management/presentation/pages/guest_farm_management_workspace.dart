@@ -139,11 +139,11 @@ class GuestFarmManagementWorkspace extends StatelessWidget {
           title: 'Farm selector',
           child: Column(
             children: const [
-              _FarmRow(name: 'Kijani Demonstration Farm', location: 'Nyeri · 1.9 acres', selected: true),
+              _FarmRow(name: 'Kijani Demonstration Farm', location: 'Nyeri · 1.9 acres', selected: true, onTap: () => _promptSignIn(context, 'open your farm workspace')),
               Divider(height: 1),
-              _FarmRow(name: 'Riverbend Demo Plot', location: 'Kirinyaga · 0.8 acres'),
+              _FarmRow(name: 'Riverbend Demo Plot', location: 'Kirinyaga · 0.8 acres', onTap: () => _promptSignIn(context, 'switch farms')),
               Divider(height: 1),
-              _FarmRow(name: 'Greenview Sample Farm', location: 'Murang’a · 2.4 acres'),
+              _FarmRow(name: 'Greenview Sample Farm', location: 'Murang’a · 2.4 acres', onTap: () => _promptSignIn(context, 'switch farms')),
             ],
           ),
         ),
@@ -300,10 +300,11 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _FarmRow extends StatelessWidget {
-  const _FarmRow({required this.name, required this.location, this.selected = false});
+  const _FarmRow({required this.name, required this.location, this.selected = false, this.onTap});
   final String name;
   final String location;
   final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -311,6 +312,7 @@ class _FarmRow extends StatelessWidget {
     leading: Icon(Icons.agriculture_outlined, color: selected ? Colors.green : null),
     title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
     subtitle: Text(location),
+    onTap: onTap,
     trailing: selected ? const Chip(label: Text('Selected')) : const Icon(Icons.chevron_right),
   );
 }
