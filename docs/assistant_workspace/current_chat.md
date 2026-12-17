@@ -1414,3 +1414,9 @@ $function$
 - The two proposed migration versions remain absent from live history. No DDL, grants, policies, data or configuration were changed.
 - **Test status:** read-only catalog preflight passed for the enumerated checks. Neither migration nor contract test was executed; PostgreSQL runtime/trigger behavior and authenticated PostgREST denial still require non-production testing. Production is not a test target.
 - Next: hand the exact existing migration and contract-test SQL to the Supabase internal backend assistant for genuine non-production PostgreSQL execution only if it has a safe non-production target. If it has no such target, request a disposable Supabase branch cost quote before creating one; do not test by applying/rolling back on production.
+
+
+### Workspace branch comparison after this update — 17 December 2026
+
+- Latest GitHub comparison after the three report/handover commits: `Assistant_workspace` is 117 commits ahead and 49 behind `main`; latest observed `main` tip remains `d13edc908e36531e527659e054eaf928b33cd0e8`.
+- Branches remain diverged. No merge, force update, main push or deployment was performed.
