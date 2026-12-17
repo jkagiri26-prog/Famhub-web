@@ -1826,3 +1826,16 @@ $function$
 
 **Design:** `docs/architecture/agritech-a31-device-credential-lifecycle.md`.
 **A3.2 status:** live ingestion and real device provisioning remain blocked pending schema/security reconciliation, implementation approval and isolated runtime tests.
+
+## 17 December 2026 — Agritech A3.3 manufacturer/device onboarding implementation
+
+- Added `supabase/migrations/20261217150000_agri_device_manufacturer_onboarding_foundation.sql` on `Assistant_workspace`.
+- Added manufacturer partner records linked to existing Vunio Entities; manufacturer-declared model catalogue; versioned hardware/firmware/protocol revisions; capability proposals linked to existing capability versions; nullable manufacturer/revision links on the existing physical `device_registry`; and append-only device custody evidence.
+- Reused existing `device_registry` and `device_identifiers`; did not create a second physical-unit or serial-number registry. Composite FKs tie each revision to the same manufacturer as its model and each physical device's revision to that same manufacturer.
+- Enabled RLS on all five new tables with no policies, grants, RPCs, Edge Functions or Data API exposure. Added append-only custody-event trigger and revoked direct EXECUTE from PUBLIC/anon/authenticated/service_role.
+- Manufacturer submission, manufacturer verification, model approval and revision/capability review remain distinct. Custody evidence does not transfer ownership or grant operating/data/actuation rights.
+- Added contract test `supabase/tests/agri_device_manufacturer_onboarding_contract_test.sql`; **not runtime-executed** because no disposable DB runner is available and GitHub Actions database workflow has repeatedly failed before creating jobs.
+- No migration applied to production or another database; no manufacturer accounts, devices, credentials, secrets, API, UI or deployment created.
+- Architecture: `docs/architecture/agritech-a33-device-manufacturer-onboarding.md`.
+- Report: `docs/assistant_workspace/reports/agritech-a33-manufacturer-onboarding-implementation-2026-12-17.md`.
+- Next: reconcile existing serial identifiers; implement reviewed model/revision approval; implement unit registration and ownership/custody acceptance; then technician installation/commissioning. No main merge/deployment authorized.
