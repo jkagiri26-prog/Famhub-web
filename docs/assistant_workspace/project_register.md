@@ -111,3 +111,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Confirmed there is no existing non-production Supabase branch. A3.1/A2.7S SQL remains unexecuted; creating a disposable branch requires separate cost/organization confirmation. | Current A3.1 report and SQL contract drafts |
+
+
+| 2026-12-17 | Agritech Lab | Refined FK comparison: all 115 source/live FK table+column relationships match, but live adds ON DELETE RESTRICT; source/live also differ in CHECK/UNIQUE constraints and standalone indexes. Supabase project has only production main branch, so SQL runtime tests remain blocked. | A3.1 report and A2.7S classification report |
