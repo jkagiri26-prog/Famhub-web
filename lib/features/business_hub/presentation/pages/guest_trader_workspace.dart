@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
 
 /// Isolated, read-only Trader workspace for anonymous visitors.
 ///
@@ -40,8 +39,7 @@ class GuestTraderWorkspace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ResponsiveWrapper(
-      child: DefaultTabController(
+    return DefaultTabController(
         length: _tabs.length,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,7 +152,6 @@ class GuestTraderWorkspace extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 
