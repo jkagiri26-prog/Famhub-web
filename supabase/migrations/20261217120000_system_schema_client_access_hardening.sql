@@ -77,6 +77,7 @@ begin
   -- policies. They still have full direct client CRUD grants; remove those.
   foreach v_name in array array[
     'active_subscriptions','billing_accounts','commission_rules',
+    'invoice_items','invoices','module_access_rules',
     'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
     'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
     'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
@@ -88,13 +89,13 @@ begin
       and c.relkind = 'r' and c.relrowsecurity;
 
     if v_oid is null then
-      raise exception 'A4.13 preflight: expected RLS-enabled billing table system.% is missing or changed', v_name;
+      raise exception 'A4.13 preflight: expected RLS-enabled internal table system.% is missing or changed', v_name;
     end if;
     if exists (
       select 1 from pg_policies p
       where p.schemaname = 'system' and p.tablename = v_name
     ) then
-      raise exception 'A4.13 preflight: billing table system.% unexpectedly has a policy', v_name;
+      raise exception 'A4.13 preflight: internal table system.% unexpectedly has a policy', v_name;
     end if;
     if not (
       has_table_privilege('anon', v_oid, 'SELECT')
@@ -106,7 +107,7 @@ begin
       and has_table_privilege('authenticated', v_oid, 'UPDATE')
       and has_table_privilege('authenticated', v_oid, 'DELETE')
     ) then
-      raise exception 'A4.13 preflight: billing table system.% client ACL differs from audited state', v_name;
+      raise exception 'A4.13 preflight: internal table system.% client ACL differs from audited state', v_name;
     end if;
   end loop;
 
@@ -231,6 +232,7 @@ declare
   ];
   v_rls_on_internal text[] := array[
     'active_subscriptions','billing_accounts','commission_rules',
+    'invoice_items','invoices','module_access_rules',
     'dashboard_blocks','dashboard_descriptors','dashboard_layout_settings',
     'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
     'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
