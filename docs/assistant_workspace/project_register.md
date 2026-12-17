@@ -279,3 +279,16 @@ All five new tables have RLS enabled, no policies or Data API grants/exposure. N
 **Validation blocker:** no disposable PostgreSQL runner; previous GitHub Actions DB workflow failed at startup before creating jobs. Production was not used for testing. Before any application, run contract and runtime tests in a disposable database.
 
 **Next:** reconcile existing serial identifiers; implement reviewer-controlled model/revision approval; implement unit registration and custody/ownership acceptance; implement technician installation/commissioning against existing authority and installation contracts. No main merge, production migration, deployment, paid resource, supplier contract or hardware purchase authorized.
+
+## Agritech A3.4 — Device catalogue review workflow
+
+**Status:** Permission-checked review transaction foundation committed to `Assistant_workspace`; not runtime-tested or applied to any database. Deliberately fails closed until session-bound context and reviewer-role mapping are complete.
+
+Added `agritech.device_catalog.review` module permission (unmapped), append-only `device_catalog_review_events`, and transaction RPCs for model review, revision review and independent capability verification. Requires active/verified manufacturer; revision requires approved parent model; submitters cannot review their own submissions. The reviewer gate requires Auth session ID to match the active workspace context and uses `core.has_permission`. A2.7T session-bound context is not yet deployed/populated, so every review call is currently denied. No reviewer role mapping or API exposure was added.
+
+- Migration: `supabase/migrations/20261217170000_agri_device_catalog_review_workflow.sql`
+- Contract test (not run): `supabase/tests/agri_device_catalog_review_workflow_contract_test.sql`
+- Architecture: `docs/architecture/agritech-a34-device-catalogue-review-workflow.md`
+- Report: `docs/assistant_workspace/reports/agritech-a34-device-catalogue-review-implementation-2026-12-17.md`
+
+**Next:** complete A2.7T; inspect/designate reviewer roles before mapping the permission; execute isolated runtime tests; reconcile existing device identifiers; then implement physical-unit registration and separate custody/ownership acceptance. No production change, main merge or deployment authorized.
