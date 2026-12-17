@@ -130,6 +130,14 @@ BEGIN
         END IF;
     END LOOP;
 
+    SELECT pg_get_functiondef(
+        'agri_tech_lab.review_device_model_revision_capability(uuid,text,jsonb)'::regprocedure
+    ) INTO v_definition;
+    IF position('governance_status = ''published''' IN v_definition) = 0
+       OR position('interaction_kind = ''monitoring''' IN v_definition) = 0 THEN
+        RAISE EXCEPTION 'Initial capability review must be limited to published monitoring capabilities';
+    END IF;
+
     IF has_function_privilege(
         'authenticated',
         'agri_tech_lab._require_device_catalog_reviewer()',
