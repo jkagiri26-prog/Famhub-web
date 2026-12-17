@@ -1,7 +1,7 @@
 # Agritech A4.13 — System Schema Client-Access Hardening Report
 
 **Date:** 17 December 2026  
-**Status:** Prepared — not applied; runtime validation blocked  
+**Status:** Applied to production; catalog/ACL postflight verified; runtime client-session smoke tests outstanding  
 **Project:** `erbxiqdfjmqnoeyjupru`  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Branch:** `Assistant_workspace`
@@ -44,7 +44,7 @@ The earlier A4.12 report described twelve billing-ledger tables in `system`. The
 
 ## Migration and test files
 
-- Migration: `supabase/migrations/20261217120000_system_schema_client_access_hardening.sql`
+- Migration: `supabase/migrations/20261217114742_system_schema_client_access_hardening.sql` (applied production version)
 - Contract test: `supabase/tests/system_schema_client_access_hardening_contract_test.sql`
 - Architecture: `docs/architecture/agritech-a413-system-schema-client-access-hardening.md`
 - Report: `docs/assistant_workspace/reports/agritech-a413-system-schema-client-access-hardening-2026-12-17.md`
@@ -61,7 +61,7 @@ The migration includes exact preflight inventory/ACL/RLS/policy assertions, expl
 - SQL runtime test: **not run**. No disposable PostgreSQL runner is available; GitHub Actions runner allocation remains blocked. Production is not used for test execution.
 - Hosted Data API exposed-schema list: still needs confirmation in Dashboard/Management API.
 
-Static review is not a runtime PASS. The migration remains unapproved and unapplied.
+Static review is not a runtime PASS. The migration was subsequently approved and applied. Runtime contract tests remain unrun; the production catalog postflight is recorded below.
 
 ## Production-first rollout
 
@@ -71,11 +71,11 @@ No blanket rollback re-grants internal tables. A catalog issue should be repaire
 
 ## Change boundary
 
-No production SQL, DDL, grants, RLS, policies, data, functions, API configuration, Edge Functions, app code, main branch, deployment or paid resource changed. No production table contents were read. Only repository migration/test/docs were prepared on `Assistant_workspace`.
+At report preparation time, no production change had been made. The final application outcome and verification are recorded below.
 
 ## Next step
 
-Obtain explicit approval to apply the reviewed migration to production. If approval is not granted, keep it staged on the workspace branch and continue with hosted API configuration confirmation and the server-side governance implementation design.
+Complete hosted Data API exposed-schema confirmation and authenticated/anonymous client-path smoke checks using safe read-only catalog paths. Continue the separate all-schema RLS and SECURITY DEFINER remediation plan; A4.13 does not resolve those other findings.
 
 
 ## 17 December 2026 — final-source defect found and corrected
@@ -87,3 +87,40 @@ Post-correction static checks confirm: the preflight no longer references the un
 A fresh read-only production preflight confirms exactly 78 system base tables and the expected live groups: 42/42 RLS-disabled tables with full anon/authenticated CRUD; 20/20 RLS-enabled internal tables with zero policies and full client CRUD; 12/12 already-secured tables with zero client CRUD grants. The four catalogs each retain one policy and currently have client write grants; the approved SELECT paths are present. The proposed migration version is still absent from migration history.
 
 The corrected source has **not** been applied. Runtime SQL tests remain unrun; the live preflight is catalog evidence, not a runtime contract-test PASS. Because the SQL changed after the initial approval, obtain fresh explicit approval for the corrected file before execution.
+
+
+## 17 December 2026 — production application and postflight
+
+The user explicitly approved the corrected migration. A final read-only preflight immediately before application again confirmed the exact 78-table inventory:
+- 42/42 RLS-disabled internal tables, all with full anon/authenticated CRUD.
+- 20/20 RLS-enabled internal tables, all with zero policies and full anon/authenticated CRUD.
+- 12/12 already-secured subscription/capability tables, all with zero anon/authenticated CRUD grants.
+- Four catalog tables, each with one expected SELECT policy and broad write grants to be removed.
+
+Supabase reported successful application. The applied migration-history record is **version `20261217114742`**, name `system_schema_client_access_hardening`. The repository migration file was renamed to match that actual applied version:
+`supabase/migrations/20261217114742_system_schema_client_access_hardening.sql`.
+The prior `20261217120000` filename was removed from the workspace branch so future CLI migration tracking does not see a false pending migration.
+
+### Production postflight — PASS
+
+- System base tables: 78.
+- Internal tables: 74; all 74 have RLS enabled.
+- Internal tables with RLS disabled: 0.
+- Internal tables with any anon/authenticated table privilege (SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER): 0.
+- Internal tables with policies: 0.
+- `system.modules`, `system.feature_flags`, `system.subscription_plans`: one expected SELECT policy each; anon/authenticated SELECT retained; client INSERT/UPDATE/DELETE removed.
+- `system.workspaces`: one authenticated-only SELECT policy; authenticated SELECT retained; anon SELECT and all client writes removed.
+- `system` schema USAGE remains available to anon and authenticated, preserving the existing RPC/catalog namespace.
+- The four catalog policy definitions and role scopes match the reviewed definitions.
+- Migration history includes `20261217114742`.
+
+### Validation limits and remaining security work
+
+- The migration's own transactional postflight assertions completed before COMMIT.
+- The separate SQL contract-test file was not run against production; production is not used as a test environment.
+- A live authenticated/anonymous PostgREST client-session smoke test was not performed. SQL catalog/ACL/policy checks confirm the intended grants and policies, but do not substitute for an actual app/API request.
+- Hosted Data API exposed-schema configuration still needs Dashboard/Management API confirmation.
+- Supabase security issues remain outside this migration's scope: latest security report still lists 34 RLS-disabled tables in other exposed schemas, 11 SECURITY DEFINER views, and 140 anon-executable SECURITY DEFINER functions. These are separate remediation items; A4.13 did not change them.
+- No data, functions, RPC EXECUTE grants, service_role grants, schema exposure settings, Edge Functions, application code, `main` branch, or deployment was changed.
+
+**Result:** A4.13 system-schema direct client table access hardening is applied and its production catalog postflight passes. It is not a declaration that the entire Vunio database is secure.
