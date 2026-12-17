@@ -323,6 +323,7 @@ BEGIN
        AND ur.is_active = true
      WHERE ecs.user_id = v_profile_id
        AND ecs.session_status = 'active'
+       AND to_jsonb(ecs) ->> 'session_id' = v_session_id
      ORDER BY ecs.is_default DESC,
               ecs.last_switched_at DESC,
               ecs.created_at DESC,
