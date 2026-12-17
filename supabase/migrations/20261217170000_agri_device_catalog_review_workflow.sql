@@ -136,6 +136,7 @@ AS $function$
 DECLARE
     v_profile_id uuid;
     v_session_id text;
+    v_context_session_id text;
 BEGIN
     IF auth.uid() IS NULL THEN
         RAISE EXCEPTION 'Authentication required'
@@ -160,14 +161,39 @@ BEGIN
             USING ERRCODE = '42501';
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1
-          FROM core.entity_context_sessions AS ecs
-         WHERE ecs.user_id = v_profile_id
-           AND ecs.session_status = 'active'
-           AND to_jsonb(ecs) ->> 'session_id' = v_session_id
-    ) THEN
-        RAISE EXCEPTION 'Session-bound active workspace context required'
+    -- Match the exact active-context selection used by core.has_permission.
+    -- An unrelated active context from another Auth session must not satisfy
+    -- this gate while the permission resolver selects a different row.
+    SELECT to_jsonb(ecs) ->> 'session_id'
+      INTO v_context_session_id
+      FROM core.entity_context_sessions AS ecs
+      JOIN core.entities AS e
+        ON e.id = ecs.entity_id AND e.is_active = true
+      JOIN core.entity_members AS em
+        ON em.entity_id = ecs.entity_id
+       AND em.profile_id = v_profile_id
+       AND em.role_id = ecs.active_role_id
+       AND em.is_active = true
+       AND em.membership_status = 'active'
+      JOIN core.entity_roles AS er
+        ON er.entity_id = ecs.entity_id
+       AND er.profile_id = v_profile_id
+       AND er.role_id = ecs.active_role_id
+       AND er.is_active = true
+      JOIN core.user_roles AS ur
+        ON ur.id = ecs.active_role_id
+       AND ur.is_active = true
+     WHERE ecs.user_id = v_profile_id
+       AND ecs.session_status = 'active'
+     ORDER BY ecs.is_default DESC,
+              ecs.last_switched_at DESC,
+              ecs.created_at DESC,
+              ecs.id DESC
+     LIMIT 1
+     FOR SHARE OF ecs, e, em, er, ur;
+
+    IF NOT FOUND OR v_context_session_id IS DISTINCT FROM v_session_id THEN
+        RAISE EXCEPTION 'Selected active workspace must match this Auth session'
             USING ERRCODE = '42501';
     END IF;
 
