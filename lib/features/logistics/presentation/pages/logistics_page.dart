@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/shared/layouts/adaptive_content_grid.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
+import 'package:famhub_app/shared/demo/guest_module_preview.dart';
 import 'package:famhub_app/shared/widgets/cards/kpi_card.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 import 'package:famhub_app/shared/widgets/states/error_state_widget.dart';
 import 'package:famhub_app/shared/widgets/states/loading_state_widget.dart';
-import 'package:famhub_app/shared/widgets/states/permission_denied_widget.dart';
 
 import '../../application/providers/logistics_dashboard_provider.dart';
 import '../widgets/logistics_actions_section_widget.dart';
@@ -29,7 +29,7 @@ import 'logistics_tracking_page.dart';
 /// - ResponsiveWrapper enforced
 /// - Entity context comes from the existing Vunio context mechanism
 /// - Backend RLS stays authoritative — no client-side ownership id
-/// - Loading / empty / error / permission states are always rendered
+/// - Guest visitors receive a read-only sample preview; authenticated users see live, permission-gated data
 ///
 /// GPS is NOT collected here. The Tracking section only surfaces
 /// backend tracking-session metadata and links into the tracking
@@ -72,11 +72,41 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
 
     if (entityContext.isGuest) {
       return const ResponsiveWrapper(
-        child: PermissionDeniedWidget(
-          title: 'Logistics locked',
-          message:
-              'Sign in to view shipments, transport and tracking for your '
-              'active entity.',
+        child: GuestModulePreview(
+          title: 'Logistics',
+          subtitle: 'Shipments · Transport · Tracking',
+          icon: Icons.local_shipping_outlined,
+          sections: [
+            GuestPreviewSection(
+              title: 'Shipment management',
+              icon: Icons.inventory_2_outlined,
+              items: [
+                'Organise produce collection and deliveries',
+                'Follow shipment progress and status updates',
+                'Keep dispatch information in one workspace',
+              ],
+            ),
+            GuestPreviewSection(
+              title: 'Transport coordination',
+              icon: Icons.local_shipping_outlined,
+              items: [
+                'Coordinate available transport providers',
+                'Connect assignments to shipments',
+                'Keep delivery teams informed',
+              ],
+            ),
+            GuestPreviewSection(
+              title: 'Location tracking',
+              icon: Icons.location_on_outlined,
+              items: [
+                'View tracking when an authorised driver shares it',
+                'Review recorded progress for assigned shipments',
+                'Location capture starts only through an explicit driver action',
+              ],
+            ),
+          ],
+          notice:
+              'This is a sample feature preview. Guest visitors cannot view real shipments, driver locations or tracking history.',
         ),
       );
     }
