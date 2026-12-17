@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:famhub_app/shared/layouts/adaptive_content_grid.dart';
+import 'package:famhub_app/shared/widgets/cards/info_tile_widget.dart;
+import 'package:famhub_app/shared/widgets/headers/section_header_widget.dart';
 import 'package:famhub_app/shared/widgets/cards/kpi_card.dart';
 import 'package:famhub_app/shared/widgets/headers/module_header_widget.dart';
 
@@ -39,7 +41,7 @@ class GuestLogisticsWorkspace extends StatelessWidget {
           title: 'Logistics',
           subtitle: 'Shipments • Transport • Tracking',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
@@ -90,8 +92,8 @@ class GuestLogisticsWorkspace extends StatelessWidget {
         const SizedBox(height: 20),
         _section(
           context,
-          title: 'Shipment management',
-          subtitle: 'Illustrative sample shipments',
+          title: 'Shipments',
+          subtitle: 'Sample shipment status',
           icon: Icons.inventory_2_outlined,
           rows: const [
             ('Coffee collection · Nyeri', '1,250 kg · Ready for collection', 'Scheduled'),
@@ -100,10 +102,10 @@ class GuestLogisticsWorkspace extends StatelessWidget {
           ],
           onTap: () => _signIn(context, 'view and manage shipments'),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         _section(
           context,
-          title: 'Transport coordination',
+          title: 'Transport',
           subtitle: 'Sample transport assignments',
           icon: Icons.local_shipping_outlined,
           rows: const [
@@ -112,14 +114,14 @@ class GuestLogisticsWorkspace extends StatelessWidget {
           ],
           onTap: () => _signIn(context, 'coordinate transport providers'),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         _section(
           context,
-          title: 'Location tracking',
-          subtitle: 'Tracking information is shown only when shared by an authorised driver.',
+          title: 'Tracking',
+          subtitle: 'Tracking appears only when an authorised driver shares it.',
           icon: Icons.location_on_outlined,
           rows: const [
-            ('Coffee collection vehicle', 'Last sample update · Nyeri route', 'Sample status'),
+            ('Coffee collection vehicle', 'Sample update · Nyeri route', 'Sample status'),
             ('Produce delivery vehicle', 'Tracking not yet shared', 'Not available'),
           ],
           onTap: () => _signIn(context, 'view authorised shipment tracking'),
@@ -149,34 +151,29 @@ class GuestLogisticsWorkspace extends StatelessWidget {
     required List<(String, String, String)> rows,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 3),
-        Text(subtitle, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 8),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                ListTile(
-                  leading: Icon(icon, color: theme.colorScheme.primary),
-                  title: Text(rows[i].$1),
-                  subtitle: Text(rows[i].$2),
-                  trailing: Text(rows[i].$3,
-                      style: theme.textTheme.labelSmall),
-                  onTap: onTap,
-                ),
-              ],
-            ],
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            SectionHeaderWidget(title: title),
+            TextButton(
+              onPressed: onTap,
+              child: const Text('View all'),
+            ),
+          ],
         ),
+        const SizedBox(height: 4),
+        Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        for (final row in rows)
+          InfoTileWidget(
+            icon: icon,
+            label: row.$3,
+            value: '${row.$1} · ${row.$2}',
+            onTap: onTap,
+          ),
       ],
     );
   }
