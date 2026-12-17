@@ -16,7 +16,7 @@ Fresh read-only production inspection confirms 78 base tables:
 - 12 RLS-enabled subscription/capability tables already have no anon/authenticated table grants.
 - Four public catalog tables have one approved SELECT policy each but still carry unnecessary client write/DDL-adjacent grants.
 
-The corrected target is **62 internal tables** for privilege revocation, not just the 42 RLS-disabled tables. The migration enables RLS on the 42 currently disabled tables and revokes client grants on all 62. It leaves the 12 already-secured tables untouched and preserves SELECT on the four catalogs.
+The corrected target is **62 internal tables** for privilege revocation, not just the 42 RLS-disabled tables. The migration enables RLS on the 42 currently disabled tables and revokes client grants on all 62. It leaves the 12 already-secured tables untouched and preserves SELECT on the four catalogs; for `system.workspaces`, authenticated SELECT is retained while anon SELECT is revoked.
 
 ## A4.12 inventory correction
 
