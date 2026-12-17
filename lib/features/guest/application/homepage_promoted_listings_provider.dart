@@ -6,19 +6,13 @@ import 'package:famhub_app/features/marketplace/application/providers/marketplac
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
 import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart';
 
-/// Supplies the homepage with a small, category-diverse selection of live
-/// promoted listings. This is intentionally separate from dashboard feeds.
+/// Supplies the homepage with a compact, category-diverse sample of active
+/// marketplace listings. Promotion status does not affect homepage visibility.
 final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) async {
   final repository = ref.read(marketplaceRepositoryProvider);
-  final now = DateTime.now();
-
-  final eligible = (await repository.fetchListings()).where((listing) {
-    final promotionIsCurrent = listing.promotedUntil == null ||
-        listing.promotedUntil!.isAfter(now);
-    return listing.status == ListingStatus.active &&
-        listing.isPromoted &&
-        promotionIsCurrent;
-  }).toList();
+  final eligible = (await repository.fetchListings())
+      .where((listing) => listing.status == ListingStatus.active)
+      .toList();
 
   // Shuffle on each provider load so the same sellers/categories do not
   // always occupy the first positions.
