@@ -77,7 +77,7 @@ class ModuleAccessFilter {
       // When SystemModule supportsGuest metadata is available, check it here.
       // For now, we allow all non-premium, enabled modules to be visible
       // to guests, as per the Vunio Home ecosystem showcase design.
-      return !module.premiumOnly;
+      return !(module.premiumOnly || module.requiresSubscription);
     }
 
     // ── Guard: premium check ──

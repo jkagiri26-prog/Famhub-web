@@ -69,6 +69,7 @@ final allowedModuleKeysProvider = Provider<Set<String>>((ref) {
 final deniedModuleKeysProvider = Provider<Map<String, String>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   return modulesAsync.whenOrNull(
     data: (modules) {
@@ -77,6 +78,10 @@ final deniedModuleKeysProvider = Provider<Map<String, String>>((ref) {
         final result = RuntimeFeatureFlags.evaluateModule(
           module: module,
           context: context,
+          hasPaidEntitlement: entitlements?.allowsModuleForEntity(
+                context.entityId,
+                module.moduleKey,
+              ) ?? false,
         );
         if (!result.isAllowed && result.denialReason != null) {
           denied[module.moduleKey] = result.denialReason!;

@@ -136,6 +136,7 @@ final sidebarNavItemsProvider = Provider<List<NavItem>>((ref) {
 final bottomNavItemsProvider = Provider<List<NavItem>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
   final workspaceType = ref.watch(activeWorkspaceTypeProvider);
 
   return modulesAsync.when(
@@ -157,6 +158,7 @@ final bottomNavItemsProvider = Provider<List<NavItem>>((ref) {
 final dashboardNavItemsProvider = Provider<List<NavItem>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
   final workspaceType = ref.watch(activeWorkspaceTypeProvider);
 
   return modulesAsync.when(
@@ -178,6 +180,7 @@ final dashboardNavItemsProvider = Provider<List<NavItem>>((ref) {
 final quickActionItemsProvider = Provider<List<NavItem>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
   final workspaceType = ref.watch(activeWorkspaceTypeProvider);
 
   return modulesAsync.when(
@@ -198,6 +201,7 @@ final quickActionItemsProvider = Provider<List<NavItem>>((ref) {
 final pinnedNavItemsProvider = Provider<List<NavItem>>((ref) {
   final modulesAsync = ref.watch(moduleProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
   final workspaceType = ref.watch(activeWorkspaceTypeProvider);
 
   return modulesAsync.when(
