@@ -273,3 +273,74 @@ The maturity level is not a substitute for R0–R5 classification. Spraying, fee
 For each candidate workflow, capture: farmer problem and intended outcome; farm type/scale and user group; current manual alternative; affordability and lifecycle cost; required sensors/actuators and connectivity; data sources and quality; device/vendor compatibility; owner/operator/beneficiary authority; privacy and data rights; failure modes and safe state; human override; risk tier and legal/sector requirements; expected benefit and measurable evidence; accessibility/offline needs; support and maintenance model; and whether a no-hardware/manual option is available.
 
 Prioritize opportunities by farmer value, affordability, inclusivity, feasibility, safety and ability to validate—not by novelty alone.
+
+
+## 20. Workforce and operations framework
+
+Vunio Agritech must be designed to support a capable, distributed workforce as the device and service ecosystem grows. This is a future operating model and capability requirement, not a present hiring plan, certification scheme, service guarantee or authorization to incur costs.
+
+### 20.1 Workforce groups and responsibilities
+
+Plan for the following functions. One person may cover more than one function in an early pilot, but competence, access rights and approval authority must remain distinct where risk requires separation.
+
+- **Agritech product and operations management:** coordinate the roadmap, service quality, operational readiness, partner relationships, incident coordination and farmer outcomes.
+- **Software and platform developers:** maintain the Agritech experience, APIs, integrations, observability, accessibility and secure platform operations.
+- **IoT, embedded-systems and firmware specialists:** assess device protocols, firmware, gateways, hardware revisions, compatibility, provisioning and update integrity.
+- **Field installation and maintenance technicians:** survey sites, install and commission approved equipment, document configuration, inspect, troubleshoot, repair and safely decommission devices.
+- **Agricultural specialists and extension partners:** validate whether workflows fit local crops, livestock, farm practices and seasonal conditions; review agronomic content and escalation boundaries.
+- **Safety, security and governance reviewers:** assess hazards, cybersecurity, privacy, legal/sector obligations, evidence, approval scope and incidents. Reviewers must be competent and sufficiently independent of the proposer or commercial supplier.
+- **Farmer support, trainers and community coordinators:** onboard users, explain costs and limitations, provide accessible training, support low-bandwidth/manual alternatives and route issues.
+- **Manufacturer, supplier and service-partner coordinators:** manage technical documentation, supply, warranties, spare parts, compatibility evidence, service coverage and partner performance.
+- **Data and quality analysts:** assess telemetry quality, service reliability and measured farmer outcomes without treating estimates as proven benefits.
+
+### 20.2 Flexible delivery and regional network
+
+Do not assume every function must initially be a Vunio employee. The operating model may combine a small central Vunio team, vetted independent technicians, local service businesses, agricultural institutions, manufacturers, cooperatives and other approved partners. Define clear contracts, scope, accountability, insurance/liability expectations where applicable, escalation routes and service records before assigning field work.
+
+Plan for county and regional coverage over time. A local technician network can reduce travel and downtime and create skilled work opportunities, but geographic expansion must follow demonstrated demand, training capacity, parts availability, service quality and safe escalation—not speculative headcount targets.
+
+### 20.3 Competence, training and authorization
+
+- Define role-specific competency profiles, prerequisites, practical assessments, supervised field experience and periodic refreshers.
+- Maintain a verifiable record of training, qualifications, device-family competence, assessment outcomes, scope, expiry and any suspension.
+- Distinguish Vunio training completion from statutory licences, manufacturer authorization or professional registration; never imply one substitutes for another.
+- Restrict technicians to approved device models, firmware, tasks, sites and risk tiers. Higher-risk work requires additional qualifications and independent review.
+- Require documented commissioning checklists, test evidence, handover instructions, maintenance schedules and farmer consent.
+- Provide beginner and continuing education for developers and innovators on device compatibility, secure coding, data rights, safety and incident reporting.
+- Do not allow a supplier, installer, developer or technician to self-approve their own high-risk work or expand their access through a training badge.
+
+### 20.4 Operational controls and accountability
+
+- Use least-privilege, time-bounded and auditable access to farms, devices, telemetry, credentials and support tools. A support role does not automatically confer farm data rights, device ownership or command authority.
+- Separate installation, routine maintenance, program authorship, safety review, approval, deployment authorization and incident investigation when the risk warrants it.
+- Require farmer/operator authorization for site access and work; record the work performed, parts changed, device state, test results and handover.
+- Establish service levels appropriate to the service actually offered, including response windows, coverage limitations, after-hours escalation and what happens when connectivity or parts are unavailable.
+- Maintain incident reporting, safe isolation/decommissioning, evidence preservation, customer communication, corrective action and reinstatement checks.
+- Set partner conduct, privacy, safeguarding, anti-fraud, conflict-of-interest, warranty and complaints procedures.
+- Use existing Vunio identity, Entity, authority, audit, workflow, Finance and Marketplace systems. Do not create a parallel workforce identity, payment ledger, permission system or safety-approval process.
+
+### 20.5 Farmer-facing service lifecycle
+
+A supported service should be traceable through enquiry and needs assessment; device/solution selection; compatibility and site assessment; transparent quotation and consent; installation/commissioning; training and handover; monitoring/support; maintenance/repair; and safe removal or transfer. Each step must identify the responsible party, scope, evidence, cost and escalation route. Buying a device or booking a technician is not proof of compatibility, safety approval or guaranteed farm results.
+
+### 20.6 Phased operating readiness
+
+1. **Design and discovery:** map required roles, responsibilities, partner types, training needs and service risks. No hiring commitment.
+2. **Controlled pilot preparation:** identify competent support for the limited monitoring-only pilot; document installation, support and incident procedures before field deployment.
+3. **Pilot operations:** use a small, supervised group of technicians and support personnel; measure installation quality, response times, failure rates, farmer comprehension and total service cost.
+4. **Regional partner network:** expand training and vetted service coverage only where demand and quality evidence justify it.
+5. **Mature ecosystem:** support specialist developers, certified service providers, manufacturers and agricultural partners under consistent technical, safety, privacy and commercial rules.
+
+### 20.7 Workforce acceptance criteria
+
+- [ ] Every operational role has a written scope, competence profile and escalation path.
+- [ ] Training and authorization records are verifiable, scoped and reviewable.
+- [ ] Device/site/data access is least-privilege, time-bounded where appropriate and audited.
+- [ ] High-risk review and approval are independent of the proposer and commercial supplier.
+- [ ] Installation, commissioning, maintenance, repair and decommissioning have documented procedures.
+- [ ] Farmer consent, transparent pricing, support limits, warranty and complaint routes are clear.
+- [ ] Partner performance, incidents, corrective actions and service quality are measurable.
+- [ ] Workforce participation reuses existing identity, authority, audit, workflow and Finance systems.
+- [ ] Pilot staffing and regional expansion are based on evidence and affordability, not assumed demand.
+
+This framework is a future design requirement. It does not establish current jobs, partner accreditation, a live technician marketplace, service-level commitments, new permissions or a certification programme. All implementation, recruitment, contracting, payments and field operations require separate planning and approval.
