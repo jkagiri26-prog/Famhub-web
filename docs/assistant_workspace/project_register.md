@@ -129,3 +129,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Completed A4.4 transport-agnostic device message protocol and firmware safety baseline. Defined authenticated envelope, replay/deduplication, credential lifecycle, acknowledgement semantics, future command-message constraints, generic fail-closed firmware safeguards and hardware/transport evidence gates. First prototype remains monitoring-only; no protocol, gateway or firmware implemented. | docs/architecture/agritech-a44-device-message-protocol-firmware-safety.md; report docs/assistant_workspace/reports/agritech-a44-device-message-protocol-firmware-safety-2026-12-17.md |
+
+
+| 2026-12-17 | Agritech Lab | Completed A4.5 hardware/connectivity evidence inventory. ESP32-C3 soil-monitor concept and KSh 1,000–2,500 target remain proposals; exact board, sensor, power, enclosure and farm connectivity measurements are unverified. Added evidence collection and field test gates. No hardware, transport or firmware selected. | docs/architecture/agritech-a45-hardware-connectivity-evidence-inventory.md; report docs/assistant_workspace/reports/agritech-a45-hardware-connectivity-evidence-inventory-2026-12-17.md |
