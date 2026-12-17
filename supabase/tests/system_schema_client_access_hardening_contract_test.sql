@@ -29,11 +29,11 @@ declare
     'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
-  if cardinality(v_internal) <> 42 or cardinality(v_rls_on_internal) <> 20 then
-    raise exception 'Expected exactly 42 RLS-disabled and 20 RLS-enabled internal tables in contract test';
+  if cardinality(v_internal) <> 42 or cardinality(v_rls_on_internal) <> 20 or cardinality(v_secure) <> 12 then
+    raise exception 'Expected 42 RLS-disabled, 20 RLS-enabled internal, and 12 already-secured tables';
   end if;
 
-  foreach v_name in array v_internal || v_rls_on_internal loop
+  foreach v_name in array v_internal || v_rls_on_internal || v_secure loop
     select c.oid into v_oid from pg_class c
     join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='system' and c.relname=v_name and c.relkind='r'
@@ -73,7 +73,13 @@ begin
        or has_table_privilege('anon',v_oid,'DELETE')
        or has_table_privilege('authenticated',v_oid,'INSERT')
        or has_table_privilege('authenticated',v_oid,'UPDATE')
-       or has_table_privilege('authenticated',v_oid,'DELETE') then
+       or has_table_privilege('authenticated',v_oid,'DELETE')
+       or has_table_privilege('anon',v_oid,'TRUNCATE')
+       or has_table_privilege('anon',v_oid,'REFERENCES')
+       or has_table_privilege('anon',v_oid,'TRIGGER')
+       or has_table_privilege('authenticated',v_oid,'TRUNCATE')
+       or has_table_privilege('authenticated',v_oid,'REFERENCES')
+       or has_table_privilege('authenticated',v_oid,'TRIGGER') then
       raise exception 'Client write privilege remains on catalog system.%',v_name;
     end if;
   end loop;
