@@ -1319,3 +1319,17 @@ $function$
 - Neither SQL file has been executed. No local/disposable PostgreSQL environment was available, and the repository's missing A2 baseline plus live migration version collision remain unresolved. Treat the migration as a repository draft only; do not apply to production.
 - No ingestion Edge Function, credential provisioning, farmer read gateway, or production grants are implemented yet. Device/installation/capability/dataset consistency must be enforced by the future server gateway.
 - Migration commit: `e4e54f26550270de28563fe857c66197d2e44f03`; contract test commit: `f67258a8df44b3833f1b721e09c8f3bb4faf7c0a`; regex correction: `e192f75c3c7029fab1ce5adf684469c95effe8fd`.
+
+
+## 17 December 2026 — A3.1 continuation: baseline archive, relational integrity and security recheck
+
+- Recovered main:supabase/migrations/20261210000002_agri_tech_lab_registry_governance.sql into docs/assistant_workspace/recovered_sources/agri-tech-lab-registry-governance-main-2026-12-17.sql as a clearly marked reference-only archive. Original blob SHA: 026833c9f116f67c476dc6f9519f90bc52a736d1. It is not an executable migration and must not be replayed.
+- Confirmed live migration version 20261210000002 belongs to agri_connect_discussion_soft_delete; migration version collision remains unresolved. Source migration contains 34 table definitions only; live Agritech schema contains 60 functions and 124 triggers not represented by that source.
+- Updated A3.1 telemetry migration with composite integrity constraints: observation device must match installation, registered capability and dataset origin; receipt must match the referenced observation's device, message ID and payload hash. Contract test asserts these relationships. Commits: 7d7a1f77042d28c56458178eff9c80e81ccc89b3, ed27fb62bb1d36d4e66812097235f4aadbd889aa, ec2ec76dde646e75aa5f6d6be868633c1a0dd194.
+- Fresh privilege inspection: Agritech schema USAGE and table CRUD grants are absent for anon, authenticated and service_role; owner-only ACLs observed. This conflicts with generic Supabase advisor wording that RLS-disabled tables are directly exposed. Treat the 17 RLS-disabled and 17 RLS-enabled/no-policy tables as hardening gaps, but do not claim direct client table access was proven.
+- Function inventory: 60 total, 42 SECURITY DEFINER; 13 SECURITY DEFINER functions executable by authenticated, six of those also anon-executable. Some anon-executable entries are trigger functions; review/restrict them as RPC surfaces without breaking trigger execution. Existing authenticated sharing lifecycle RPCs are deliberate and require preserved authorization tests.
+- Edge Function inventory contains no Agritech/device/telemetry ingestion or read gateway.
+- Supabase advisor also reports 62 unindexed foreign-key findings and 30 unused-index findings in Agritech; do not bulk-remediate without reviewing query paths and intended constraints.
+- No local PostgreSQL/Supabase CLI/Docker/Podman tooling is available; no disposable SQL test was run. Migration remains unexecuted; no live schema/configuration, grants, policies, credentials, Edge Functions, deployment, or main branch changes.
+- Branch comparison remains 75 ahead / 49 behind main; no merge/push.
+- Next: complete live function/trigger/ACL definition capture, migration baseline/history reconciliation, A2.7S table classification, A2.7T genuine Auth-session validation, then disposable PostgreSQL execution of A3.1 SQL and contract tests before any ingestion gateway or client exposure.
