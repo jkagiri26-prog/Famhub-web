@@ -1299,3 +1299,13 @@ $function$
 - Live Supabase migration history assigns version `20261210000002` to `agri_connect_discussion_soft_delete`, not to the Agritech registry migration. This is a real version collision, not a reason to replay the source file.
 - Corrected A3.1 report commit `013187d91fde4ec9a2a7644ae8ef8ce14d975d92` clarifies that the source migration exists on `main` but is missing from the active branch, while live objects already exist. A migration-history/baseline capture plan is required before any DDL rollout.
 - No migration file was copied or applied, and no live database changes were made.
+
+
+### A3.1 additive design direction recorded
+
+- Confirmed the main-branch migration `20261210000002_agri_tech_lab_registry_governance.sql` is table-only (34 CREATE TABLE statements; no functions, triggers, RLS, policies, grants or revokes). Live schema includes 60 functions and 124 triggers, so backend logic is substantially beyond the committed migration.
+- Verified reuse-point DDL: device registry/identifiers, capability definitions/versions/device capabilities, installation episodes, dataset registry and provenance. Existing device/installation history must be reused.
+- Added design-only additive objects to the A3.1 report: per-device hashed credentials; immutable telemetry observations; server-only ingestion receipts/idempotency. Device health events remain a later separate slice.
+- Defined a device-authenticated Edge Function + narrow server-only DB gateway + farmer-read gateway. No direct client table exposure, no broad grants, and no migration apply.
+- A3.1 report design commit: `bc0a4d7decf9b4b5acb14b3689dea64d49d50acb`.
+- Next engineering action: resolve the migration-source/version history safely and complete A2.7S/A2.7T security gates, then implement additive telemetry DDL and contract tests on the assistant branch only.
