@@ -210,3 +210,21 @@ Device-health events are intentionally a later slice; they must remain separate 
 5. Implement and test the device-ingestion gateway/Edge Function and farmer-read gateway in a non-production environment; verify idempotency, replay, invalid credentials, cross-Entity isolation and history.
 6. Only after review and explicit approval plan any production migration or deployment.
 
+
+## A3.1 first additive repository implementation — 17 December 2026
+
+Created on `Assistant_workspace` only:
+
+- `supabase/migrations/20261217000001_agri_tech_lab_telemetry_foundation.sql`
+- `supabase/tests/agri_tech_lab_telemetry_foundation_contract_test.sql`
+
+The migration adds three private tables:
+- `device_credentials`: stores only a 32-byte HMAC-SHA-256 verifier and opaque credential key ID; physical device identity remains in `device_registry`. Credential identity/verifier cannot be updated and credential history cannot be deleted.
+- `telemetry_observations`: immutable sensor observations linked to existing device, installation episode, capability version and dataset; preserves observed and received timestamps, source message ID/sequence, channel, value/unit, quality, bounded metadata and payload hash. Unique device/source-message constraint provides the database idempotency key.
+- `device_ingestion_receipts`: immutable accepted/rejected receipt keyed by device/source-message ID, with payload hash, observation or rejection outcome.
+
+All three tables enable RLS and intentionally have no policies or direct table grants. The migration adds no schema exposure, ingestion RPC, farmer read RPC, Edge Function, device provisioning action or production data change. Server-side validation must still enforce that the device, active installation, capability version and dataset belong together; the database FKs alone do not prove that relationship.
+
+The contract test checks RLS, absence of policies/direct SELECT grants, immutability triggers and idempotency/verifier uniqueness constraints.
+
+**Validation status:** files were reviewed for expected object counts and key patterns, but the SQL migration and contract test have NOT been executed. No disposable PostgreSQL environment is available in this workflow. The branch also still lacks the A2 registry source migration and the live migration history has the `20261210000002` collision described above. Therefore this A3.1 migration is a draft and must not be pushed/applied to production. The next step is to restore/reconcile the baseline migration history and validate this SQL in a disposable database, then implement the ingestion gateway and its replay/credential tests.
