@@ -16,6 +16,7 @@ DECLARE
     v_function regprocedure;
     v_definition text;
     v_proconfig text[];
+    v_security_definer boolean;
 BEGIN
     SELECT c.relrowsecurity
       INTO v_rls
@@ -112,9 +113,12 @@ BEGIN
             RAISE EXCEPTION 'Review RPC must not be executable by anon or service_role: %', v_function;
         END IF;
 
-        SELECT p.proconfig INTO v_proconfig
+        SELECT p.proconfig, p.prosecdef INTO v_proconfig, v_security_definer
           FROM pg_proc AS p
          WHERE p.oid = v_function;
+        IF v_security_definer IS DISTINCT FROM TRUE THEN
+            RAISE EXCEPTION 'Privileged workflow RPC must be SECURITY DEFINER: %', v_function;
+        END IF;
         IF v_proconfig IS NULL OR NOT ('search_path=""' = ANY(v_proconfig)) THEN
             RAISE EXCEPTION 'Review RPC must pin an empty search_path: %', v_function;
         END IF;
