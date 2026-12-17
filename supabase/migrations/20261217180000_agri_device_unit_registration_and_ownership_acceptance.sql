@@ -546,6 +546,46 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION agri_tech_lab.get_device_unit_registration_offer(
+    p_registration_request_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+    v_request agri_tech_lab.device_unit_registration_requests%ROWTYPE;
+    v_actor uuid;
+BEGIN
+    SELECT * INTO v_request
+      FROM agri_tech_lab.device_unit_registration_requests
+     WHERE id = p_registration_request_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Device registration request not found'
+            USING ERRCODE = 'P0002';
+    END IF;
+
+    v_actor := agri_tech_lab._require_device_unit_context(
+        v_request.intended_owner_entity_id, NULL
+    );
+    IF agri_tech_lab.assert_sharing_signatory(v_request.intended_owner_entity_id)
+       IS DISTINCT FROM v_actor THEN
+        RAISE EXCEPTION 'Only the intended Entity canonical owner may view this ownership offer'
+            USING ERRCODE = '42501';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'registration_request_id', v_request.id,
+        'lifecycle_status', v_request.lifecycle_status,
+        'offered_terms', v_request.offered_terms,
+        'offered_terms_hash', v_request.offered_terms_hash,
+        'expires_at', v_request.expires_at,
+        'created_at', v_request.created_at
+    );
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION agri_tech_lab.accept_device_unit_ownership(
     p_registration_request_id uuid,
     p_offered_terms_hash text
@@ -823,12 +863,16 @@ REVOKE ALL ON FUNCTION agri_tech_lab._require_device_unit_context(uuid, text)
     FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.submit_device_unit_registration(uuid, uuid, uuid, text, text, timestamptz)
     FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION agri_tech_lab.get_device_unit_registration_offer(uuid)
+    FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.accept_device_unit_ownership(uuid, text)
     FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.decline_device_unit_ownership(uuid, text)
     FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT EXECUTE ON FUNCTION agri_tech_lab.submit_device_unit_registration(uuid, uuid, uuid, text, text, timestamptz)
+    TO authenticated;
+GRANT EXECUTE ON FUNCTION agri_tech_lab.get_device_unit_registration_offer(uuid)
     TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.accept_device_unit_ownership(uuid, text)
     TO authenticated;
