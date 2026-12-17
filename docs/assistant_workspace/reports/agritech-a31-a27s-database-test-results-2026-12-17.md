@@ -130,3 +130,13 @@ Static inspection also does not establish:
 - Rollback behavior
 
 No production database was accessed for migration or test execution, no migration was applied to production, no hosted environment was created, no changes were made to `main`, and no migration or test file was edited.
+
+
+## 17 December 2026 — GitHub Actions test path added
+
+- Repository workflow inspection found only Flutter analysis/deployment workflows; there was no database-test workflow and no recorded Actions run for the latest branch commit.
+- Added `.github/workflows/supabase-db-contract-tests.yml` on `Assistant_workspace` (commit `f09a3e6f5ee252b8154ba137c84c8da1ab6e5d2a`).
+- The workflow is manual-only (`workflow_dispatch`), uses a GitHub-hosted Ubuntu runner, installs Supabase CLI 2.120.0, starts an isolated local Supabase stack, runs `supabase db reset` to apply repository migrations to that disposable stack, runs `supabase test db`, and stops the stack even after failure.
+- This provides a no-hosted-branch/no-production route for runtime SQL tests. The workflow has been added but **has not yet been dispatched**; no test result is claimed.
+- To run: GitHub repository → Actions → “Supabase DB Contract Tests” → Run workflow → select `Assistant_workspace` → Run workflow. Inspect the run summary and logs. Any migration or contract failure must be corrected on the branch and rerun.
+- Production database, `main`, deployment and Supabase project configuration remain unchanged.
