@@ -15,6 +15,7 @@ BEGIN
        OR to_regclass('agri_tech_lab.device_model_catalog') IS NULL
        OR to_regclass('agri_tech_lab.device_model_revisions') IS NULL
        OR to_regclass('agri_tech_lab.device_custody_events') IS NULL
+       OR to_regclass('agri_tech_lab.device_catalog_review_events') IS NULL
        OR to_regclass('core.permissions') IS NULL
        OR to_regclass('core.role_permissions') IS NULL
        OR to_regprocedure('core.has_permission(text)') IS NULL
