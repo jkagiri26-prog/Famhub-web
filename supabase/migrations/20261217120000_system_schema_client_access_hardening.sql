@@ -177,33 +177,48 @@ revoke all privileges on table
   system.workflow_rules, system.workflow_steps
 from anon, authenticated;
 
-alter table
-  system.ai_agents, system.ai_decision_logs, system.ai_escalation_rules,
-  system.ai_feedback_loops, system.ai_guardrails, system.ai_models_registry,
-  system.ai_prompt_templates, system.ai_recommendations, system.ai_task_executions,
-  system.ai_tasks, system.analytics_events, system.anomaly_detection_flags,
-  system.background_workers, system.cleanup_policies, system.dashboard_metrics,
-  system.delayed_actions, system.entity_performance_scores, system.escalation_rules,
-  system.executive_summary_cache, system.job_executions, system.kpi_definitions,
-  system.kpi_snapshots, system.lifecycle_policies, system.maintenance_windows,
-  system.module_audit_logs, system.module_dependencies, system.module_health_scores,
-  system.module_zone_mappings, system.report_exports, system.retry_queue,
-  system.roles, system.scheduled_jobs, system.scheduled_reports, system.scheduler_locks,
-  system.workflow_actions, system.workflow_assignments, system.workflow_definitions,
-  system.workflow_escalations, system.workflow_instances, system.workflow_notifications,
-  system.workflow_rules, system.workflow_steps
-enable row level security;
-
--- Restore the original migration's intended least-privilege state for billing.
-revoke all privileges on table
-  system.active_subscriptions, system.billing_accounts, system.commission_rules,
-  system.dashboard_blocks, system.dashboard_descriptors, system.dashboard_layout_settings,
-  system.invoice_items, system.invoices, system.module_access_rules,
-  system.organization_policies, system.policy_audit_logs, system.policy_profiles,
-  system.policy_rules, system.payout_disbursements, system.payout_requests,
-  system.revenue_ledger, system.wallet_balances, system.widget_registry,
-  system.workspace_business_types, system.workspace_specializations
-from anon, authenticated;
+alter table system.ai_agents enable row level security;
+alter table system.ai_decision_logs enable row level security;
+alter table system.ai_escalation_rules enable row level security;
+alter table system.ai_feedback_loops enable row level security;
+alter table system.ai_guardrails enable row level security;
+alter table system.ai_models_registry enable row level security;
+alter table system.ai_prompt_templates enable row level security;
+alter table system.ai_recommendations enable row level security;
+alter table system.ai_task_executions enable row level security;
+alter table system.ai_tasks enable row level security;
+alter table system.analytics_events enable row level security;
+alter table system.anomaly_detection_flags enable row level security;
+alter table system.background_workers enable row level security;
+alter table system.cleanup_policies enable row level security;
+alter table system.dashboard_metrics enable row level security;
+alter table system.delayed_actions enable row level security;
+alter table system.entity_performance_scores enable row level security;
+alter table system.escalation_rules enable row level security;
+alter table system.executive_summary_cache enable row level security;
+alter table system.job_executions enable row level security;
+alter table system.kpi_definitions enable row level security;
+alter table system.kpi_snapshots enable row level security;
+alter table system.lifecycle_policies enable row level security;
+alter table system.maintenance_windows enable row level security;
+alter table system.module_audit_logs enable row level security;
+alter table system.module_dependencies enable row level security;
+alter table system.module_health_scores enable row level security;
+alter table system.module_zone_mappings enable row level security;
+alter table system.report_exports enable row level security;
+alter table system.retry_queue enable row level security;
+alter table system.roles enable row level security;
+alter table system.scheduled_jobs enable row level security;
+alter table system.scheduled_reports enable row level security;
+alter table system.scheduler_locks enable row level security;
+alter table system.workflow_actions enable row level security;
+alter table system.workflow_assignments enable row level security;
+alter table system.workflow_definitions enable row level security;
+alter table system.workflow_escalations enable row level security;
+alter table system.workflow_instances enable row level security;
+alter table system.workflow_notifications enable row level security;
+alter table system.workflow_rules enable row level security;
+alter table system.workflow_steps enable row level security;
 
 -- The four catalogs retain SELECT and their existing RLS policies, but lose
 -- all client write/DDL-adjacent table privileges.
