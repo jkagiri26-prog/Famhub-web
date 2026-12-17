@@ -1544,3 +1544,20 @@ $function$
 - No SQL, API, gateway, worker, credential provisioning, firmware, client code, production database, main, deployment, paid resource or physical device changed.
 
 **Next:** A4.5 — hardware and connectivity evidence inventory. Identify exact board/revision, sensors, power, interfaces, network coverage and expected offline conditions; then choose transport and cryptographic approach based on manufacturer documentation and bench evidence. Do not draft board-specific firmware or thresholds before this inventory.
+
+
+## 17 December 2026 — Agritech A4.5 hardware and connectivity evidence inventory
+
+- Completed A4.5 evidence inventory at docs/architecture/agritech-a45-hardware-connectivity-evidence-inventory.md.
+- Preserved prior candidate concept: ESP32-C3 development board + one capacitive soil-moisture sensor; historical target budget KSh 1,000–2,500 and rough estimate KSh 1,450–2,150. These are planning estimates, not confirmed purchases or quotes.
+- Preserved proposed connectivity: existing 2.4 GHz Wi-Fi, BLE for nearby phone setup/local readings, and local readings while offline with possible later upload.
+- Confirmed context: user's own coffee farm, piped water, roughly one acre or more. No exact installation position or measured signal.
+- No exact board/module/revision, sensor model, pinout, power rating/current profile, enclosure, field coverage, offline duration, BLE range, firmware or physical test is confirmed.
+- Espressif manufacturer material confirms ESP32-C3 SoC family Wi-Fi/BLE and security/peripheral capabilities, but this does not establish capabilities/configuration of an unspecified development board. Board-level documentation and measurements are required.
+- Added board/sensor/power/connectivity evidence checklist, farm Wi-Fi/BLE/offline test plan, sensor calibration and current measurement plan, procurement evidence and selection gates.
+- No SIM/cellular modem assumed. No pump/valve control; v1 remains monitoring-only.
+- Report: docs/assistant_workspace/reports/agritech-a45-hardware-connectivity-evidence-inventory-2026-12-17.md.
+- Architecture commit: 8bd9755cc71b7d40b85408384058cf5c3f58245a; report commit: c52fdb2db692a4416ccd0745bb07a0e56231e450; project register commit: fd386cbbab0d12af5624bc64673602b6e7cfd686.
+- No hardware purchase, paid connectivity, transport/crypto selection, firmware, gateway, API, SQL, credential, production DB, main branch or deployment changed.
+
+**Next:** A4.6 is evidence-dependent. Obtain actual controller board front/back photos and printed model/revision plus sensor model/datasheet, or explicitly record that no hardware has been acquired. Then measure connectivity at the intended installation point before selecting transport and cryptographic profile.
