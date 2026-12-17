@@ -367,3 +367,14 @@ The post-migration fixture inventory contained 19 tables: 11 RLS-enabled new A3 
 **Report:** `docs/assistant_workspace/reports/auth-session-bound-context-a27t-preflight-2026-12-17.md`.
 
 No production writes, migration application, permission mapping, schema exposure, deployment or `main` merge occurred.
+
+
+## Agritech A2.7T release and A2.7S live security reconciliation — 18 December 2026
+
+A2.7T production migration applied and postflight verified; isolated Flutter/client implementation and migration merged to `main` through PR #18 (merge commit `8fca68f7ed77dcfa1b0e381d38c977b93794517e`). User-reported changed-file analyze, 19 focused tests and diff check passed on the source checkout; not independently rerun on the isolated release branch/merge commit. Real Auth-session lifecycle, concurrency and PostgREST tests remain open. Existing active context requires authenticated reselection after client release to bind its Auth `session_id`. No deployment performed.
+
+Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enabled without policies; 0 with policies; no direct anon/authenticated table-data grants observed. Six trigger-only SECURITY DEFINER functions had broad EXECUTE ACLs; six authenticated sharing RPCs use pinned search_path but their signatory helper does not explicitly require the current Auth-session-bound active Entity. No production changes were made.
+
+**Report:** `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
+
+**Next:** finish A2.7S table classification and sharing RPC/session-context review, then implement policies/ACL changes only after disposable hosted-equivalent tests and explicit approval. A3.3–A3.5 runtime validation and A3.6 preflight remain open.
