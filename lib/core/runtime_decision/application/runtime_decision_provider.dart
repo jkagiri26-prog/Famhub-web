@@ -45,6 +45,7 @@ import 'package:famhub_app/core/access/access_decision_engine.dart';
 import 'package:famhub_app/core/feature_flags/application/providers/runtime_flags_provider.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
+import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
 
 /// ============================================================
 /// PROVIDER: RUNTIME DECISION ENGINE
@@ -68,6 +69,7 @@ final runtimeDecisionEngineProvider =
   final accessPolicyAsync = ref.watch(accessPolicyProvider);
   final runtimeFlags = ref.watch(runtimeFlagsProvider);
   final context = ref.watch(contextProvider);
+  final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
 
   // Build AccessDecisionEngine if access policy is available
   AccessDecisionEngine? accessEngine;
@@ -88,6 +90,7 @@ final runtimeDecisionEngineProvider =
     accessEngine: accessEngine,
     context: context,
     runtimeFlags: runtimeFlags,
+    entitlements: entitlements,
   );
 });
 

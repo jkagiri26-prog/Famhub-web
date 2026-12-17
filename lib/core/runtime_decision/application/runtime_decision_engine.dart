@@ -63,6 +63,7 @@ import 'package:famhub_app/core/access/access_decision_engine.dart';
 import 'package:famhub_app/core/access/domain/models/access_decision.dart';
 import 'package:famhub_app/core/feature_flags/application/services/runtime_feature_flags.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 import 'package:famhub_app/core/subscription/domain/models/subscription_tier.dart';
 
 /// ============================================================
@@ -81,7 +82,7 @@ class RuntimeDecisionEngine {
 
   /// Runtime flags snapshot (read-only map of flag key → enabled)
   final Map<String, bool> _runtimeFlags;
-  final bool _hasPaidEntitlement;
+  final SubscriptionEntitlements? _entitlements;
 
   const RuntimeDecisionEngine({
     required CapabilityEngine? capabilityEngine,
@@ -89,13 +90,13 @@ class RuntimeDecisionEngine {
     required AccessDecisionEngine? accessEngine,
     required EntityContext context,
     required Map<String, bool> runtimeFlags,
-    bool hasPaidEntitlement = false,
+    SubscriptionEntitlements? entitlements,
   })  : _capabilityEngine = capabilityEngine,
         _policyEngine = policyEngine,
         _accessEngine = accessEngine,
         _context = context,
         _runtimeFlags = runtimeFlags,
-        _hasPaidEntitlement = hasPaidEntitlement;
+        _entitlements = entitlements;
 
   // ============================================================
   // PUBLIC API
@@ -540,7 +541,8 @@ class RuntimeDecisionEngine {
     }
 
     // Tier check for premium features
-    if (!_hasPaidEntitlement && flagKey.contains('premium')) {
+    if (flagKey.contains('premium') &&
+        !(_entitlements?.allowsModuleForEntity(_context.entityId, request.module) ?? false)) {
       return const _FeatureFlagEvalResult(
         allowed: false,
         reason: RuntimeReasons.premiumRequired,
