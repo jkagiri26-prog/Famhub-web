@@ -95,6 +95,38 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Device credential verifier uniqueness is missing';
     END IF;
+
+    -- Each observation must use a capability actually registered on the
+    -- same device, and the installation episode must belong to that device.
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.telemetry_observations'::regclass
+           AND conname = 'telemetry_observations_device_capability_fkey'
+           AND contype = 'f'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.telemetry_observations'::regclass
+           AND conname = 'telemetry_observations_installation_device_fkey'
+           AND contype = 'f'
+    ) THEN
+        RAISE EXCEPTION 'Telemetry device/capability/installation consistency FKs are missing';
+    END IF;
+
+    -- Dataset provenance must point to the same originating device and
+    -- installation; an accepted receipt must match the observation payload.
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.telemetry_observations'::regclass
+           AND conname = 'telemetry_observations_dataset_origin_fkey'
+           AND contype = 'f'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'agri_tech_lab.device_ingestion_receipts'::regclass
+           AND conname = 'device_ingestion_receipts_observation_match_fkey'
+           AND contype = 'f'
+    ) THEN
+        RAISE EXCEPTION 'Telemetry dataset/receipt consistency FKs are missing';
+    END IF;
 END;
 $a31_contract$;
 
