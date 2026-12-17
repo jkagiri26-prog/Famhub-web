@@ -1,0 +1,203 @@
+# Agritech A3.2 — Secure Device Ingestion Contract
+
+**Status:** Architecture and implementation contract only; not implemented  
+**Date:** 17 December 2026  
+**Branch:** Assistant_workspace  
+**Production project inspected:** erbxiqdfjmqnoeyjupru
+
+## 1. Purpose and boundary
+
+Define the smallest secure, affordable and recoverable path for registered devices to submit sensor observations to Vunio Agritech. The first implementation must support simulated devices and passive monitoring only.
+
+A3.2 is not a device-command service. It must not activate pumps, valves, motors, feeders, gates, sprayers or other physical equipment. It does not create a farmer-facing telemetry read API, device marketplace, provisioning UI or arbitrary-code runtime.
+
+The live A3.1 migration is applied, but its runtime contract tests remain unrun. A3.2 implementation is blocked until A3.1 runtime validation and the data-retention/immutability design are resolved in a safe disposable environment.
+
+## 2. Existing foundations to reuse
+
+The live schema already contains the following relevant records:
+
+- `device_registry`: device identity, lifecycle and security status.
+- `device_identifiers`: manufacturer/serial/external identifiers.
+- `device_credentials`: per-device credential verifier, lifecycle and expiry.
+- `capability_definitions`, `capability_versions`, `device_capabilities`: canonical capability definitions, published versions and per-device runtime availability.
+- `installation_episodes`: device installation and operational lifecycle.
+- `dataset_registry`: dataset origin, rights status, lifecycle and schema reference.
+- `data_stewardship_links`, dataset rights assertions, access grants, retention controls and deletion requests: data rights and lifecycle governance.
+- `telemetry_observations`: immutable sensor observation storage.
+- `device_ingestion_receipts`: per-device/message idempotency and outcome record.
+
+Do not create a second device registry, capability catalogue, installation model, dataset registry, identity system, authority model or audit ledger. Reconcile exact contracts before coding.
+
+## 3. Proposed request boundary
+
+### 3.1 Device-facing endpoint
+
+Proposed endpoint slug: `agri-device-ingest`.
+
+Devices use a dedicated high-entropy per-device credential over TLS. They do not use a farmer's Supabase Auth session or a shared universal device key. The endpoint may require `verify_jwt = false` because physical devices do not hold user JWTs, but this means the handler itself must authenticate every request before any privileged work. An unauthenticated request must never be treated as trusted merely because it reached the function.
+
+Credential material must never appear in URLs, query parameters, logs, analytics, error text or client responses. Rate-limit unauthenticated traffic before database writes. Use constant-time verifier comparison where supported, generic external authentication failures, and immediate credential revocation on compromise.
+
+### 3.2 Request shape
+
+A bounded batch is preferred to reduce mobile-data and request overhead. Each observation in the batch has its own stable unique `source_message_id`, because A3.1 enforces uniqueness per device and source message on both observations and receipts.
+
+Illustrative shape (not a final wire format):
+
+```json
+{
+  "protocol_version": 1,
+  "batch_id": "device-generated-batch-id",
+  "observations": [
+    {
+      "source_message_id": "unique-reading-id",
+      "observed_at": "2026-12-17T09:30:00Z",
+      "source_sequence": 101,
+      "channel_key": "soil.moisture",
+      "value": 31.4,
+      "unit_code": "percent",
+      "quality_status": "good"
+    }
+  ]
+}
+```
+
+The batch size, body size, number of channels, timestamp tolerance and rate ceilings must be configurable by device class/protocol and measured pilot need, not arbitrary global assumptions.
+
+The device must not supply trusted `device_id`, `installation_episode_id`, `capability_version_id`, `dataset_id`, Entity ID, farm ID, rights status, approval status or permission claims. The server resolves these from registered records after authenticating the device. If a server-side mapping is missing or ambiguous, reject the affected observation.
+
+### 3.3 One observation per idempotency identity
+
+Each observation has its own `source_message_id`. A batch-level ID is only for transport/diagnostics and does not replace the per-reading idempotency key. Do not reuse one message ID for several channels.
+
+For a given device and message ID:
+- Same payload hash: return the original receipt outcome; do not insert another observation.
+- Different payload hash: return a conflict and record a sanitized security event; never overwrite the original.
+- Concurrent retries: resolve through the unique constraints and a single transaction, not a read-then-write race.
+
+## 4. Authentication and credential lifecycle
+
+- Issue cryptographically random, high-entropy device credentials individually. Reveal raw secret material once at provisioning and never store it in plaintext.
+- Use the existing keyed HMAC-SHA-256 verifier design; the server-side pepper/key must live in managed secrets, never in source control, SQL literals or device firmware.
+- Add or explicitly define a verifier-key version before provisioning the first real device. The current A3.1 table has an algorithm field but no separate pepper/key-version field. Pepper rotation must support old credentials during a controlled overlap and then revoke/retire them; do not silently invalidate all devices.
+- Bind every credential to exactly one device and check its active lifecycle, expiry and revocation status on every ingestion request.
+- Require the device itself to be registered, `lifecycle_status = active`, and `security_status = provisioned`. Quarantined, suspended, retired, decommissioned or unprovisioned devices fail closed.
+- Rotation issues a new credential and explicitly revokes the old one. A revoked/expired credential cannot be reactivated.
+- Unknown key IDs and invalid credentials must not create rows in `device_ingestion_receipts`; otherwise an attacker could fill the receipt table using guessed device IDs. Record only sanitized, rate-limited edge diagnostics for unauthenticated failures.
+
+## 5. Server-side validation and authoritative mapping
+
+For each authenticated observation, the gateway must resolve and validate:
+
+1. **Device:** registered, active, provisioned, not quarantined/revoked, and within its approved ingestion quota.
+2. **Credential:** exact device binding, active state, not expired or revoked, and correct verifier-key version.
+3. **Installation:** exactly one applicable operational installation episode for the device and observation time. No active or ambiguous installation means reject.
+4. **Capability:** channel maps to a published capability version actually registered for that device. The capability must be monitoring-compatible and currently available. A degraded capability may be retained only with an explicit suspect-quality treatment; unavailable/fault states must not be represented as healthy readings.
+5. **Dataset:** server-resolved dataset belongs to the same device and installation; is active; has an acceptable classification/schema; and is not disputed, deletion-pending, archived or otherwise blocked.
+6. **Rights and stewardship:** the collection basis and responsible data steward are present and valid for the intended collection. Unknown or disputed rights fail closed. Reuse the existing dataset-rights and stewardship model; ingestion does not itself grant anyone read/export rights.
+7. **Retention:** an applicable retention policy/control exists before accepting real data. Legal/operational holds and deletion requests must be respected. Missing retention terms are not silently treated as indefinite retention.
+8. **Measurement:** channel syntax, canonical unit, numeric bounds, payload size, metadata size, timestamp plausibility and protocol version are validated against the registered capability definition.
+9. **Replay and freshness:** stable message ID, payload hash and received timestamp are recorded. Device-observed time is not trusted as server time. Older offline-buffered readings may be accepted only within an explicit per-device retention/freshness window; future timestamps beyond configured tolerance are rejected or quarantined.
+
+The exact mapping between channel keys, capability versions and datasets must be confirmed against the current capability-definition contract. Do not assume arbitrary JSON in a device payload is a trusted capability declaration.
+
+## 6. Transactional ingestion gateway
+
+Use one narrow server-owned database operation for the authoritative write. The Edge Function handles transport, request-size limits, credential verification and coarse rate limiting; the database operation rechecks the device/credential/mapping state transactionally and writes the observation and receipt together.
+
+Recommended boundary:
+
+- A narrowly scoped `SECURITY DEFINER` function in `agri_tech_lab`, with a fixed owner, empty `search_path`, fully schema-qualified object references, strict typed inputs, no unsafe dynamic SQL and bounded work.
+- Grant schema `USAGE` and function `EXECUTE` only to the trusted server role required by the Edge Function. Revoke function execution from `PUBLIC`, `anon` and `authenticated`.
+- Do not grant direct table privileges to `service_role`, `anon` or `authenticated`. The Edge Function must not read or write telemetry tables directly.
+- Keep RLS enabled and no client policies on telemetry/credential/receipt tables. Before any gateway is enabled, resolve RLS-disabled dependencies such as `dataset_registry` and the relevant dataset-rights/retention tables. Do not use schema exposure as a substitute for authorization.
+- Verify the actual PostgREST exposed-schema configuration and the schema-usage/execute ACL path before deployment. The current live `agri_tech_lab` schema denies schema USAGE to service_role, so a future server RPC path needs an explicit, narrow grant; no such grant exists today.
+
+One transaction must:
+1. Resolve/lock the necessary current device, credential and installation state to prevent revocation or lifecycle changes racing with acceptance.
+2. Validate all authoritative mappings and collection/retention conditions.
+3. Compute/verify the canonical payload hash and resolve duplicate message IDs.
+4. Insert an immutable observation and its accepted receipt atomically, or record an authenticated, structurally valid rejection receipt with a stable rejection code.
+5. Roll back both records if the transaction fails unexpectedly.
+
+Use stable internal rejection codes. External responses should reveal only what the device operator needs and must not expose credential, farm, rights or internal security details.
+
+## 7. Retention and immutability — prerequisite
+
+A3.1 makes observations and receipts immutable by rejecting all UPDATE and DELETE operations. This protects evidence but currently has no controlled purge exception. Existing dataset retention/deletion records are present, but the relevant tables are empty and some are RLS-disabled. The A3.1 receipt-to-observation foreign key also prevents deleting an observation while its receipt remains.
+
+Before real ingestion, design and prove a controlled retention/deletion path that:
+- uses existing dataset retention controls, deletion requests, legal/operational holds and responsible stewardship;
+- authorizes a narrowly scoped maintenance operation only after the request/policy is validated;
+- removes or anonymizes telemetry and dependent receipts in the correct order, while preserving only the minimum permitted deletion evidence/audit record;
+- cannot be invoked by clients, devices, ordinary service code or a farm operator without the required approval;
+- does not grant general UPDATE/DELETE privileges or weaken append-only behavior for normal ingestion;
+- has a documented retention period for idempotency receipts and a data-volume/cost strategy.
+
+The exact technical mechanism (for example, a narrowly owned maintenance function or a future partition/retention strategy) must be tested in a disposable PostgreSQL environment before choosing it. Do not silently disable triggers or bypass retention controls.
+
+## 8. Abuse, cost and reliability controls
+
+- Enforce per-device and global request limits, bounded batch sizes, payload limits, request timeouts and database statement limits.
+- Apply backoff with jitter on retryable errors. Do not retry authentication failures or permanent validation errors indefinitely.
+- Avoid database writes for unknown/invalid credentials. Persist rejected receipts only after authenticating a known device.
+- Use a bounded local device buffer with sequence/message identifiers where supported; retry safely after power or network loss.
+- Do not replay expired, revoked or superseded physical commands; this endpoint accepts observations only.
+- Record `received_at` from the server and expose freshness/last-seen separately from observed time.
+- Monitor accepted/rejected counts, duplicate rates, per-device data frequency, payload size, latency, database growth and queue/error rates without logging secrets or unnecessary personal/farm data.
+- Apply dataset retention/downsampling/aggregation only under an approved policy. Do not retain raw high-frequency data forever by default.
+- Prefer a single Edge Function and one narrow database gateway initially. Add message brokers, extra services or complex microservice layers only when measured scale or reliability requirements justify their cost.
+
+## 9. Failure and response contract
+
+The endpoint must distinguish, internally, at least:
+- invalid or unknown credential;
+- revoked/expired credential;
+- device inactive or quarantined;
+- no valid installation or ambiguous mapping;
+- unsupported/unpublished capability or channel;
+- dataset/rights/retention block;
+- malformed, oversized or out-of-range measurement;
+- stale/future timestamp;
+- duplicate same-payload retry;
+- same message ID with different payload;
+- rate limit/backpressure;
+- transient database/service failure.
+
+Do not disclose whether a guessed key ID belongs to a real device. Return a generic authentication failure for unauthenticated traffic. For an authenticated device, return per-observation outcomes in a bounded batch response. A transient database failure must not leave an observation without its receipt or vice versa.
+
+## 10. Required tests before any deployment
+
+All tests must run in a disposable PostgreSQL environment with synthetic devices, synthetic credentials and synthetic readings—not production.
+
+- Valid single reading and bounded batch.
+- Unknown key, wrong secret, wrong device binding, expired/revoked credential and pepper-version rotation.
+- Inactive, quarantined and unprovisioned device.
+- Missing, ended, suspended or ambiguous installation.
+- Unpublished/unregistered capability, disabled capability, invalid channel and wrong unit.
+- Dataset origin mismatch, disputed/unknown rights, missing stewardship and missing retention control.
+- Stale/future timestamps, malformed values, oversized payload/metadata and rate limits.
+- Same device/message/same hash retry returns the same receipt without duplicate data.
+- Same device/message/different hash conflicts without overwriting.
+- Concurrent duplicate submissions produce one observation and one receipt.
+- Transaction rollback leaves neither partial observation nor partial receipt.
+- Authenticated invalid payload produces a bounded rejection receipt; unauthenticated traffic cannot fill the receipt table.
+- Revocation racing with ingestion fails closed.
+- Direct anon/authenticated/service_role table access remains denied; only the exact trusted server function path works.
+- Trigger immutability, controlled retention deletion, legal hold and deletion evidence behavior.
+- No command, actuation, farmer read API or client table access is exposed.
+
+Also run Edge Function HTTP tests, security-negative tests, load/rate tests and Supabase advisors against the disposable environment.
+
+## 11. Delivery sequence and release gates
+
+1. Finish A3.1 static reconciliation and runtime contract tests.
+2. Resolve immutable-history retention/deletion behavior and the dataset-registry/security dependencies.
+3. Finalize channel/capability/dataset mapping and credential-key-version decisions.
+4. Implement the Edge Function and narrow database gateway in a disposable environment.
+5. Test simulated devices, failure/recovery, duplicate/concurrent delivery, security and cost budgets.
+6. Review the complete migration/function/test diff and get explicit approval before any production application or deployment.
+7. Only after successful release gates, run a monitoring-only simulated/pilot cohort. A farmer read API is a separate later phase with its own RLS/session-bound access design.
+
+**Current status:** Design only. No Edge Function, RPC, migration, schema grant, credential, device, simulator, farmer API or hardware was created. No production, main branch, paid service or deployment was changed.
