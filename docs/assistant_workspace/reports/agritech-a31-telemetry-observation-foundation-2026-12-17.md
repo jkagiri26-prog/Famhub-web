@@ -295,3 +295,30 @@ Two reference-only source captures have now been committed:
 ### Baseline reconciliation remains open
 
 The reference captures now make a precise live inventory available. Next work is a structured source-vs-live comparison of the recovered 34-table SQL against live columns/constraints/indexes, then an approved migration-history/baseline representation that does not replay the colliding version. The 60-function/75-trigger capture is evidence only; it must not be applied wholesale as a new migration without dependency and ACL review.
+
+
+## Source-to-live reconciliation and A2.7S draft — 17 December 2026
+
+### Table source comparison
+
+- Compared the recovered `main` table migration with the live verbose table inventory.
+- All 34 table names match and all 34 table column-name sets match exactly.
+- Foreign-key count matches at 115; primary-key count matches at 34.
+- The source contains 108 CHECK expressions versus 166 live CHECK constraints, and 4 UNIQUE expressions versus 19 live UNIQUE constraints. Exact expression parity is not yet established.
+- The source contains no explicit `CREATE INDEX` statements. The live catalog has 104 indexes: 53 constraint-backed and 51 standalone. The 51 standalone indexes and the additional CHECK/UNIQUE constraints need provenance traced to their actual migration/change source before the baseline is reproducible.
+- Therefore the recovered file is a useful table/column baseline, but not a complete representation of live constraints/indexes or backend behavior.
+
+### Effective API access cross-check
+
+- Historical hosted PostgREST configuration records `agri_tech_lab` in the exposed-schema list.
+- Direct catalog checks show the schema ACL is postgres-only and no anon/authenticated/service_role schema USAGE or table CRUD grants.
+- Read-only `SET ROLE anon` and `SET ROLE authenticated` attempts to select from `agri_tech_lab.role_assignments` both failed with `permission denied for schema agri_tech_lab`.
+- Supabase table-inspection advisor still labels the 17 RLS-disabled tables "fully exposed". The direct role test currently contradicts that wording, but no authenticated HTTP/PostgREST request was executed. Keep the advisory visible as a critical unresolved finding until API-level denial is independently verified.
+
+### A2.7S hardening draft
+
+- Added `docs/assistant_workspace/reports/agritech-a27s-table-security-classification-2026-12-17.md`, classifying all 34 tables as backend-owned and defining narrow RPC/read-gateway access as the only planned client path.
+- Added branch-only draft `supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql`: enables RLS on all 34 tables (17 are already enabled), adds no policies, does not FORCE RLS, and revokes default client/PUBLIC EXECUTE on six trigger-returning SECURITY DEFINER functions. The seven authenticated-only sharing lifecycle RPCs are preserved.
+- Added `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql` to assert RLS state, no policies/direct table privileges/schema USAGE, the seven approved authenticated RPCs and non-client-callable trigger functions.
+- Both new SQL files and both A3.1 SQL files pass lexical balance checks. No PostgreSQL parse/runtime test has been run; in particular trigger execution after EXECUTE revocation must be proven in disposable PostgreSQL before rollout.
+- No production migration, ACL change, API setting change, Edge Function, deployment or main push occurred.
