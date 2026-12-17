@@ -75,6 +75,7 @@ import 'package:famhub_app/features/farm_management/domain/entities/field_entity
 import 'package:famhub_app/features/farm_management/domain/entities/crop_entity.dart';
 import 'package:famhub_app/features/farm_management/domain/entities/livestock_entity.dart';
 import 'package:famhub_app/features/farm_management/presentation/pages/add_farm_page.dart';
+import 'package:famhub_app/features/farm_management/presentation/pages/guest_farm_management_workspace.dart';
 import 'package:famhub_app/features/farm_management/presentation/widgets/farm_setup_guide_widget.dart';
 import 'package:famhub_app/features/farm_management/presentation/widgets/farm_onboarding_checklist_widget.dart';
 import 'package:famhub_app/features/farm_management/presentation/widgets/farm_created_success_dialog.dart';
@@ -217,7 +218,9 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
         List<GlobalKey>.generate(_tabDefs.length, (_) => GlobalKey());
     _tabController = TabController(length: _tabDefs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
-    _initializeModule();
+    // Guests use an isolated local preview and must not bootstrap the
+    // authenticated workspace, farm selector, or account-scoped providers.
+    if (ref.read(isAuthenticatedProvider)) _initializeModule();
   }
 
   @override
@@ -935,6 +938,16 @@ class _FarmManagementPageState extends ConsumerState<FarmManagementPage>
 
   @override
   Widget build(BuildContext context) {
+    // Keep the real workspace navigation/layout available to guests while
+    // rendering only local illustrative data. This early return prevents
+    // any authenticated farm providers from being resolved for guests.
+    if (!ref.watch(isAuthenticatedProvider)) {
+      return const ModuleAccentScope(
+        accent: ModuleAccents.farm,
+        secondary: ModuleAccents.farmLivestock,
+        child: GuestFarmManagementWorkspace(),
+      );
+    }
     _updateDiagnosticScope();
     final FarmSelectorState selectorState;
     try {
