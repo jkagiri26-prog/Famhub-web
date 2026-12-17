@@ -273,3 +273,25 @@ The contract test checks RLS, absence of policies/direct SELECT grants, immutabi
 - A lightweight lexical balance check passed for both SQL files. This is not PostgreSQL parsing or execution. No SQL migration/test was executed because no PostgreSQL runtime or parser is available here.
 - Latest clean migration blob SHA: abe5bb5651f8ca063b12739dd9d6c2557810c4c6. Latest contract test blob SHA: 768424d69737b6062eb52edc593489d63f5aff4d.
 - The SQL remains an unexecuted branch draft; do not apply to production.
+
+## Live baseline capture — 17 December 2026
+
+Two reference-only source captures have now been committed:
+
+- `docs/assistant_workspace/recovered_sources/agri-tech-lab-live-baseline-capture-2026-12-17.md`: complete `pg_get_functiondef` capture for all 60 live functions, with owner, SECURITY DEFINER flag, function ACL and configuration; plus all 75 non-internal trigger definitions and trigger-function mappings.
+- `docs/assistant_workspace/recovered_sources/agri-tech-lab-live-table-manifest-2026-12-17.md`: 34 table RLS/owner/ACL records, all 334 constraints, all 104 indexes, and policy inventory (zero policies).
+
+### Live baseline details
+
+- The 34 tables split 17 RLS-enabled and 17 RLS-disabled; none has FORCE RLS and no table has a policy.
+- All 34 tables have owner-only ACLs (`postgres`). The schema ACL is `{postgres=UC/postgres}`; `anon`, `authenticated` and `service_role` each have no schema USAGE and no direct SELECT/INSERT/UPDATE/DELETE table privilege in catalog checks.
+- Role flags: anon/authenticated are neither superuser nor BYPASSRLS; service_role has BYPASSRLS, but no schema USAGE or table ACL grants were found.
+- There is a material discrepancy: Supabase's table-inspection security advisory labels the 17 RLS-disabled tables "fully exposed" and says anon/authenticated can read or modify every row, while direct PostgreSQL catalog checks report no schema USAGE or table privileges for those roles. This is not treated as resolved. Until PostgREST/API effective-role reachability is independently tested and the advisor discrepancy explained, treat the warning as critical and do not expose the schema or relax ACLs.
+- The 60 functions include 42 SECURITY DEFINER. Thirteen functions are executable by authenticated; seven are non-trigger sharing lifecycle RPCs and six? No: catalog output identifies seven non-trigger sharing RPCs? The exact current callable inventory is listed in the baseline capture; six anon-executable entries are trigger-returning functions, not normal RPCs. All these functions require explicit allowlist review; trigger functions should not retain default PUBLIC execute merely because they are trigger targets.
+- All captured SECURITY DEFINER functions currently show an explicit empty search path where present; the function capture records each exact configuration and ACL for review.
+- The live migration history has `20261210000001` with no name, `20261210000002` recorded as `agri_connect_discussion_soft_delete`, and `20261210000003` as `agri_connect_discussion_delete_guard`. The recovered Agritech table migration reuses `20261210000002`, confirming it cannot be replayed.
+- No DDL or ACL changes were made during capture.
+
+### Baseline reconciliation remains open
+
+The reference captures now make a precise live inventory available. Next work is a structured source-vs-live comparison of the recovered 34-table SQL against live columns/constraints/indexes, then an approved migration-history/baseline representation that does not replay the colliding version. The 60-function/75-trigger capture is evidence only; it must not be applied wholesale as a new migration without dependency and ACL review.
