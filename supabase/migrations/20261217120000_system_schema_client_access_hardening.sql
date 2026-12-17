@@ -170,7 +170,8 @@ begin
     select 1 from pg_policies
     where schemaname='system' and tablename='feature_flags'
       and policyname='feature_flags_read_catalog' and cmd='SELECT'
-      and roles @> array['anon','authenticated']::name[] and qual='true'
+      and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2
+      and permissive='PERMISSIVE' and qual='true' and with_check is null
   ) or not exists (
     select 1 from pg_policies
     where schemaname='system' and tablename='subscription_plans'
@@ -277,12 +278,23 @@ alter table system.workflow_notifications enable row level security;
 alter table system.workflow_rules enable row level security;
 alter table system.workflow_steps enable row level security;
 
+revoke all privileges on table
+  system.active_subscriptions, system.billing_accounts, system.commission_rules,
+  system.invoice_items, system.invoices, system.module_access_rules,
+  system.dashboard_blocks, system.dashboard_descriptors, system.dashboard_layout_settings,
+  system.organization_policies, system.policy_audit_logs, system.policy_profiles,
+  system.policy_rules, system.payout_disbursements, system.payout_requests,
+  system.revenue_ledger, system.wallet_balances, system.widget_registry,
+  system.workspace_business_types, system.workspace_specializations
+from anon, authenticated;
+
 -- The four catalogs retain SELECT and their existing RLS policies, but lose
 -- all client write/DDL-adjacent table privileges.
 revoke insert, update, delete, truncate, references, trigger
   on table system.modules, system.feature_flags, system.subscription_plans,
   system.workspaces
 from anon, authenticated;
+revoke select on table system.workspaces from anon;
 
 do $postflight$
 declare
@@ -385,15 +397,7 @@ begin
 end
 $postflight$;
 
-commit;revoke all privileges on table
-  system.active_subscriptions, system.billing_accounts, system.commission_rules,
-  system.invoice_items, system.invoices, system.module_access_rules,
-  system.dashboard_blocks, system.dashboard_descriptors, system.dashboard_layout_settings,
-  system.organization_policies, system.policy_audit_logs, system.policy_profiles,
-  system.policy_rules, system.payout_disbursements, system.payout_requests,
-  system.revenue_ledger, system.wallet_balances, system.widget_registry,
-  system.workspace_business_types, system.workspace_specializations
-from anon, authenticated;
+commit;
 
 -- The four catalogs retain SELECT and their existing RLS policies, but lose
 -- all client write/DDL-adjacent table privileges.
