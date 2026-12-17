@@ -176,7 +176,8 @@ begin
     select 1 from pg_policies
     where schemaname='system' and tablename='subscription_plans'
       and policyname='subscription_plans_read_catalog' and cmd='SELECT'
-      and roles @> array['anon','authenticated']::name[] and qual='true'
+      and roles @> array['anon','authenticated']::name[] and cardinality(roles)=2
+      and permissive='PERMISSIVE' and qual='true' and with_check is null
   ) or not exists (
     select 1 from pg_policies
     where schemaname='system' and tablename='workspaces'
