@@ -1262,3 +1262,17 @@ $function$
 **Validation status:** Patch is committed to `Assistant_workspace`, but formatter, Flutter tests, analyzer, and live Auth-session race scenarios have not yet been rerun against this commit. This is a targeted code correction, not evidence of runtime verification. SQL migration remains unexecuted; no production database, `main`, or deployment changes were made.
 
 **Next:** Run targeted Flutter tests and formatting, inspect analyzer output, and specifically exercise same-user/same-profile session replacement while workspace completion, switching, and history restoration are awaiting responses. Then continue isolated SQL migration validation. Production rollout remains separately gated by explicit approval.
+
+
+## 17 December 2026 — Agritech A3.1 continuation and backend reconciliation
+
+- Corrected the stale project-register entry: `farm_management.create_activity(jsonb)` already exists in migration `20261129000009_farm_activity_rbac_phase7.sql`, has a SQL test, and is integrated in the Flutter farm repository. It is not the next unimplemented feature.
+- Opened A3.1: monitoring-only telemetry/observation foundation, initially soil-moisture readings. Device control, pumps/valves, irrigation scheduling and autonomous decisions are out of scope for this slice.
+- User clarified that backend work may have been performed directly in Supabase and not committed to Git. Therefore, absence from tracked migrations is not evidence that the live backend lacks Agritech objects.
+- Supabase integration discovery found a connectable Supabase app. It has been suggested, but the connection is not yet confirmed. Live inspection must be read-only initially; no production SQL, migration, configuration, credential or deployment changes are authorized by this discovery task.
+- Created `docs/assistant_workspace/reports/agritech-a31-telemetry-observation-foundation-2026-12-17.md` with scope boundaries, semantic observation contract, reliability/security requirements and acceptance evidence. Updated `project_register.md` to point to A3.1 and mark the old activity-creation entry stale.
+- The A3.1 document deliberately does not finalize SQL table names or migrations until a fresh live Supabase inventory is reconciled with Git. Historical A2.7T P3/P5 backend evidence is retained as historical evidence, not treated as a current A3.1 inventory.
+- A2.7S RLS hardening and A2.7T genuine non-production Auth-session validation remain required gates before new Agritech data is exposed to Flutter/API clients.
+- No backend objects, production data, credentials, deployment, or `main` branch were changed.
+
+**Next:** Confirm the Supabase connection, identify the exact project/environment, perform read-only catalog and object inventory, compare backend-only objects with migrations, then finalize the A3.1 implementation design.
