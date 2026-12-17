@@ -69,7 +69,7 @@ begin
     'organization_policies','policy_audit_logs','policy_profiles','policy_rules',
     'payout_disbursements','payout_requests','revenue_ledger','wallet_balances',
     'widget_registry','workspace_business_types','workspace_specializations'
-  ]) <> 17 then
+  ]) <> 20 then
     raise exception 'A4.13 preflight: RLS-enabled internal target inventory is not 20 tables';
   end if;
 
