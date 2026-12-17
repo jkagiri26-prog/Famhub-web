@@ -215,3 +215,28 @@ Reliability requirements include data-freshness indicators, useful diagnostics, 
 **Detailed specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 21.
 
 No implementation, new infrastructure, paid service, production change, hardware purchase or deployment is authorized by this planning decision.
+
+
+## Agritech A3.1 — telemetry foundation reconciliation
+
+**Status:** Production catalog reconciliation complete; runtime validation not run.
+
+Production migration history confirms `20261217064338_agri_tech_lab_telemetry_foundation`. The three new credential, telemetry and ingestion-receipt tables exist with RLS enabled, no policies, no direct client/service-role table grants and no schema USAGE for anon/authenticated/service_role. Expected indexes, constraints and enabled immutable/credential-identity triggers are present. All inspected device, capability, installation, dataset and A3.1 telemetry records are currently empty. No Agritech ingestion Edge Function exists.
+
+The dataset registry and related rights/retention/deletion tables include RLS-disabled dependencies. They currently have no direct grants in the prior full Agritech ACL audit, but must be included in the module-scoped security gate before new access is granted. The current immutable triggers reject all deletes, and no controlled retention/deletion path is defined; this blocks real telemetry ingestion until reconciled with existing retention controls and deletion requests. Credential pepper/key-version rotation also needs a defined model before first device provisioning.
+
+The SQL contract test remains unrun because no disposable database runner/branch is available. Only the production catalog contract was verified; this is not runtime PASS. Production was not used for testing.
+
+**Exact report:** `docs/assistant_workspace/reports/agritech-a31-telemetry-foundation-reconciliation-2026-12-17.md`.
+
+## Agritech A3.2 — secure device ingestion
+
+**Status:** Architecture contract drafted; implementation not started.
+
+The proposed path uses a dedicated device-authenticated Edge Function, per-device credentials over TLS, server-side resolution of registered device/installation/capability/dataset mappings, and a narrow transactional database gateway. Devices cannot choose trusted database IDs or farm/rights/permission claims. Per-observation idempotency, bounded batching, replay/freshness checks, rate limits, safe retries and sanitized diagnostics are required. No direct telemetry-table access or farmer read API is included in this phase.
+
+The gateway must have a narrowly scoped server-only execute path, with no direct client/service-role table grants. Data rights and retention must be established before accepting real data. Real-device provisioning and implementation remain blocked on A3.1 runtime tests, retention/deletion design, dataset dependency security, channel/capability mapping and credential-key rotation decisions. Simulated devices and synthetic readings are the first validation target in a disposable environment.
+
+**Design:** `docs/architecture/agritech-a32-secure-device-ingestion-contract.md`.
+
+No Edge Function, RPC, migration, grant, credential, simulator, hardware or production change was made.
