@@ -148,7 +148,7 @@ class ListingCardWidget extends StatelessWidget {
                           children: [
                             TextSpan(
                               text: title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: compact ? 10 : 13,
                                 height: 1.15,
