@@ -139,6 +139,18 @@ BEGIN
         RAISE EXCEPTION 'Device owner immutability guard is missing';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger t
+        JOIN pg_class c ON c.oid = t.tgrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'agri_tech_lab'
+          AND c.relname = 'device_registry'
+          AND t.tgname = 'device_registry_catalog_identity_immutable'
+          AND NOT t.tgisinternal
+    ) THEN
+        RAISE EXCEPTION 'Registered device model/manufacturer identity guard is missing';
+    END IF;
+
     FOREACH v_function IN ARRAY ARRAY[
         'agri_tech_lab.submit_device_unit_registration(uuid,uuid,uuid,text,text,timestamp with time zone)'::regprocedure,
         'agri_tech_lab.get_device_unit_registration_offer(uuid)'::regprocedure,
