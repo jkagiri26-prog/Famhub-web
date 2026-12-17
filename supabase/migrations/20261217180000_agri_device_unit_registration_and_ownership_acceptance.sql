@@ -907,6 +907,35 @@ EXECUTE FUNCTION agri_tech_lab.reject_device_owner_entity_change();
 REVOKE ALL ON FUNCTION agri_tech_lab.reject_device_owner_entity_change()
     FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION agri_tech_lab.reject_device_catalog_identity_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+    IF NEW.device_type IS DISTINCT FROM OLD.device_type
+       OR NEW.classification IS DISTINCT FROM OLD.classification
+       OR NEW.manufacturer IS DISTINCT FROM OLD.manufacturer
+       OR NEW.model IS DISTINCT FROM OLD.model
+       OR NEW.manufacturer_partner_id IS DISTINCT FROM OLD.manufacturer_partner_id
+       OR NEW.model_revision_id IS DISTINCT FROM OLD.model_revision_id THEN
+        RAISE EXCEPTION 'Registered device manufacturer and model identity are immutable'
+            USING ERRCODE = '55000';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER device_registry_catalog_identity_immutable
+BEFORE UPDATE OF device_type, classification, manufacturer, model,
+                 manufacturer_partner_id, model_revision_id
+ON agri_tech_lab.device_registry
+FOR EACH ROW
+EXECUTE FUNCTION agri_tech_lab.reject_device_catalog_identity_change();
+
+REVOKE ALL ON FUNCTION agri_tech_lab.reject_device_catalog_identity_change()
+    FROM PUBLIC, anon, authenticated, service_role;
+
 REVOKE ALL ON FUNCTION agri_tech_lab._require_device_unit_context(uuid, text)
     FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.submit_device_unit_registration(uuid, uuid, uuid, text, text, timestamptz)
