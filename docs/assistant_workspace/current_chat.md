@@ -1998,3 +1998,5 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 **Report:** `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
 
 **Next:** complete A2.7S table classification and RPC/session-context reconciliation; then design least-privilege policies and disposable hosted-equivalent tests. Keep Agritech schema private, permissions unmapped, device credentials unissued and devices unprovisioned until the respective approval/test gates pass.
+
+- Follow-up schema-shape review classified all 37 Agritech tables into reference catalogue, device identity/credentials, resource/installation graph, role/authority governance, sharing agreements, dataset rights/stewardship, and telemetry/ingestion domains. This is preliminary classification only; table-specific owners, actions, scope predicates, lifecycle rules and negative tests remain to be defined before policy SQL.
