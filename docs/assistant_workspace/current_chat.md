@@ -1456,3 +1456,12 @@ $function$
 - Updated report: `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md`.
 
 - Migration-history alignment: Supabase's apply-migration API recorded server-assigned version `20261217064338`; renamed the repository migration file to `supabase/migrations/20261217064338_agri_tech_lab_telemetry_foundation.sql` and removed the stale `20261217000001` filename to prevent future CLI replay attempts. This is a repository-only filename correction; no further database DDL was run.
+
+
+## 17 December 2026 — A2.7S live production preflight review
+
+- Read-only preflight confirms the 34-table A2.7S target list exactly matches the production Agritech base-table inventory. Current baseline: 17/34 base tables RLS-enabled, zero policies, zero direct table grants to PUBLIC/anon/authenticated/service_role; the three A3.1 tables separately have RLS enabled.
+- Seven approved sharing RPCs match expected signatures, are SECURITY DEFINER with pinned empty search_path, and are executable by authenticated only. They are the only seven authenticated-executable non-trigger functions in the schema.
+- Six functions targeted for EXECUTE revocation exist and return trigger. Their current effective EXECUTE rights are inherited from PUBLIC. The migration removes PUBLIC/anon/authenticated/service_role direct EXECUTE but leaves owner rights intact.
+- A2.7S remains unapplied. The migration explicitly requires disposable PostgreSQL validation first; GitHub Actions has not allocated a hosted runner and no disposable DB is available. Do not apply to production until runtime contract and trigger-invocation tests pass.
+- Report updated at `docs/assistant_workspace/reports/agritech-a31-a27s-database-test-results-2026-12-17.md`. No production changes, data writes, main merge or deployment occurred during this review.
