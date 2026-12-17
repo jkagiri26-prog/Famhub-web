@@ -1276,3 +1276,18 @@ $function$
 - No backend objects, production data, credentials, deployment, or `main` branch were changed.
 
 **Next:** Confirm the Supabase connection, identify the exact project/environment, perform read-only catalog and object inventory, compare backend-only objects with migrations, then finalize the A3.1 implementation design.
+
+
+## 17 December 2026 — A3.1 live backend reconciliation completed (read-only)
+
+- User confirmed Agritech Lab uses Supabase project `erbxiqdfjmqnoeyjupru` (active PostgreSQL 17.6.1, eu-central-1).
+- Live `agri_tech_lab` schema has 34 tables, not an empty schema. Existing device/resource identity, identifiers, capability definitions/versions, device capabilities, operational locations, canonical farm/field links, installation episodes, authority assignments, role assignments, sharing agreements and versioned scopes, dataset registry/provenance/rights/access/retention/deletion governance, audit events and authorization decisions are present.
+- Table estimates are zero except `dataset_classification_catalog` (4 rows).
+- No telemetry/observation table, sensor credential table, ingestion receipt/idempotency table or sensor-event stream was found. Audit and role-assignment events are not telemetry.
+- There are 60 Agritech functions and 124 triggers. Existing triggers protect device identity, closed installation episodes, published capability versions, and append-only audit/governance histories. Existing sharing lifecycle RPCs are authenticated-executable SECURITY DEFINER functions; the authorization evaluator and decision recorder remain non-client-executable.
+- Security: 17/34 tables have RLS enabled and no policies; 17/34 have RLS disabled; none FORCE RLS. No policies exist in the schema. Inspected anon/authenticated roles have no direct table CRUD privileges and no schema USAGE; service_role also has no schema USAGE. Keep the schema private. Do not add broad grants or generic policies.
+- Migration history has no named A2.1–A2.7 Agritech foundation sequence corresponding to the live objects; this confirms backend-only schema work not fully captured in Git. Do not create migrations that replay/recreate existing objects.
+- Updated A3.1 report with live inventory, telemetry gap, security posture, migration gap and reuse direction. Updated project register. Report commit: `170d45b0c9352e386f5b6cd6964f943a7e408bf7`.
+- Inspection was read-only. No SQL mutation, data change, grant, credential, storage/Edge Function change, production configuration change, deployment, or main merge/push occurred.
+
+**Next:** Inspect full DDL/constraints/indexes for `device_registry`, `device_identifiers`, `capability_definitions`, `capability_versions`, `device_capabilities`, `installation_episodes`, `dataset_registry` and `dataset_provenance_references`; inspect relevant authorization/dataset functions and storage/Edge Function surface. Then prepare the additive telemetry schema and tests on the repository branch only. A2.7S and A2.7T remain gates before client/API exposure.
