@@ -1,29 +1,39 @@
 # Current Assistant Handover
 
-**Status:** A3.1 telemetry foundation draft under isolated SQL validation; migration history and security gates remain open  
-**Last updated:** 2026-12-09  
+**Status:** A3.1 telemetry foundation and A2.7S hardening drafts prepared; PostgreSQL runtime validation and security/API reachability checks remain blocked on a disposable environment. A2.7T Auth-session-bound context implementation remains on this branch pending genuine Auth-session validation.  
+**Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
-**Branch:** `Assistant_workspace`
+**Working branch:** `Assistant_workspace`  
+**Production branch:** `main`
 
 ## Purpose
 
-This file is the single active handover point for work coordinated between the user, ChatGPT, and coding assistants.
+This is the active shared conversation and handover for the user and ChatGPT, with coding assistants contributing only where local or environment-dependent work is needed.
 
-## Working arrangement
+## Current working arrangement
 
-- ChatGPT acts as technical planner, reviewer, and coordinator.
-- Coding assistants carry out implementation and report their work here.
-- The user remains in control of approvals, especially for production, database, financial, legal, or irreversible changes.
+- Preserve the established branch, reporting, documentation, review and approval workflow. Faster execution does not mean abandoning the workspace or merging its accumulated history wholesale.
+- ChatGPT should inspect and implement repository changes directly when GitHub access and available tools are sufficient. Do not hand routine repository work back to Copilot or Supabase Assistant unnecessarily.
+- Use coding assistants for local/uncommitted state, device/runtime testing, unavailable toolchains, or other execution that cannot be performed or verified through the connected tools.
+- Keep important progress, decisions, findings, reports and handovers in this workspace and update them incrementally.
+- Branch-only implementation and documentation work may continue on the agreed working branch. Production database changes, main-branch pushes/merges, deployments, financial/legal actions and irreversible/high-impact operations remain approval-gated.
+- Never use the production Supabase database as a test environment. Clearly distinguish source inspection/static checks from SQL parsing, runtime tests and production verification.
 
-## Current task
+## Active priorities
 
-Set up this shared assistant workspace without changing `main`.
+1. Complete A3.1 telemetry and A2.7S security-draft review, then validate them in a disposable PostgreSQL environment before considering rollout.
+2. Resolve the Agritech advisor-versus-effective-privilege/API-reachability discrepancy; do not declare the schema safe from catalog checks alone.
+3. Continue A2.7T Auth-session-bound context validation, preserving guest workspace behavior when reconciling code.
+4. Keep project reports, `project_register.md`, and this handover synchronized with actual evidence.
+5. Preserve `main` and existing release approvals; do not bulk-merge the divergent workspace.
 
-## Next steps
+## Current repository and environment facts
 
-1. Confirm the workspace structure is present on `Assistant_workspace`.
-2. Use this file for the active task and current handover.
-3. Move completed discussions into `archive/`, grouped by module or work type, with dates recorded inside each archive entry.
+- `Assistant_workspace` is 110 commits ahead and 49 commits behind `main` at the latest comparison; the branches have diverged. This is not permission to merge or replace either branch.
+- The latest observed `main` tip is `d13edc908e36531e527659e054eaf928b33cd0e8`.
+- Supabase project `erbxiqdfjmqnoeyjupru` has only its production `main` database branch. No disposable branch exists.
+- No A3.1 or A2.7S migration has been applied. No production schema, grants, policies, Edge Functions or deployment was changed for this work.
+- A disposable Supabase branch may incur charges. Do not create one until the user has reviewed and explicitly approved any nonzero cost and the organization choice.
 
 ## 9 December 2026 — Copilot
 
