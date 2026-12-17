@@ -310,3 +310,17 @@ Read-only production inspection on 17 December 2026 found 0 device rows, 0 devic
 
 - Passive-pilot refinement: capability review now permits verification only for existing `published` `monitoring` capability versions. Initial unit acceptance copies only those verified published monitoring mappings into `device_capabilities` with runtime status `unknown`; control/combined capabilities remain excluded pending separate safety governance. Contract tests updated accordingly (still not runtime-executed).
 - Additional integrity control: registered `device_registry` manufacturer/model/revision identity and initial `owner_entity_id` are immutable through ordinary updates; changes require separately designed governed workflows. Contract test checks both triggers.
+
+
+## Agritech A3.6 — Technician installation and commissioning
+
+**Status:** Approved next-stage design documented; implementation not started.
+
+A3.6 defines how an accepted device is physically installed at a farm, field or infrastructure location. It requires separate device-owner consent, host-operation consent, named technician appointment/acceptance and commissioning verification. Host Entity is resolved from the canonical Vunio Operation record; this is not legal proof of land title. Existing `installation_episodes` remains the installation-period record. A physically commissioned unit stays registered/unprovisioned until separate A3.1 credential and passive-ingestion gates pass. The initial pilot remains monitoring-only.
+
+Existing generic authority-role labels are not treated as consent evidence. New workflow permissions remain unmapped and new tables private until security review and explicit approval. Read-only production inspection found a pre-existing RLS-disabled `authority_assignment_scopes` table with no direct client/service-role table privileges in the inspected ACL check; track it in module hardening.
+
+**Specification:** `docs/architecture/agritech-a36-technician-installation-and-commissioning.md`  
+**Report:** `docs/assistant_workspace/reports/agritech-a36-technician-installation-design-2026-12-17.md`
+
+No migration, API, UI, permission mapping, production change, deployment or hardware purchase was made.
