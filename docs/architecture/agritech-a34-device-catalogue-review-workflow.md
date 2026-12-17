@@ -26,7 +26,7 @@ Contract test: `supabase/tests/agri_device_catalog_review_workflow_contract_test
 
 ## 3. Deliberate fail-closed session guard
 
-The shared reviewer gate mirrors the exact active-context selection order used by `core.has_permission`, joins the active Entity membership/role rows, and requires the selected context to carry the same `session_id` as the caller's Auth JWT. This prevents an unrelated active context from another Auth session from satisfying a separate existence check. It uses JSON extraction so the migration can be authored against the current schema without statically referencing a column that is not yet present.
+The shared reviewer gate filters to the caller's exact Auth JWT `session_id`, mirrors the active-context selection order used by `core.has_permission`, joins the active Entity membership/role rows, and requires the selected context to match that session. This prevents an unrelated active context from another Auth session from satisfying a separate existence check. It uses JSON extraction so the migration can be authored against the current schema without statically referencing a column that is not yet present.
 
 The live/repository status recorded for A2.7T is that `core.entity_context_sessions.session_id` is not yet deployed/populated. Therefore the review functions will deny every call until that prerequisite is completed. This is intentional: a stale active context from another Auth session must not authorize a catalogue decision.
 
