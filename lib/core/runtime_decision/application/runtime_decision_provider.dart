@@ -46,6 +46,8 @@ import 'package:famhub_app/core/feature_flags/application/providers/runtime_flag
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
 import 'package:famhub_app/core/subscription/application/providers/subscription_entitlements_provider.dart';
+import 'package:famhub_app/core/providers/module_provider.dart';
+import 'package:famhub_app/core/modules/domain/models/system_module.dart';
 
 /// ============================================================
 /// PROVIDER: RUNTIME DECISION ENGINE
@@ -70,6 +72,7 @@ final runtimeDecisionEngineProvider =
   final runtimeFlags = ref.watch(runtimeFlagsProvider);
   final context = ref.watch(contextProvider);
   final entitlements = ref.watch(subscriptionEntitlementsProvider).asData?.value;
+  final modules = ref.watch(moduleProvider).asData?.value;
 
   // Build AccessDecisionEngine if access policy is available
   AccessDecisionEngine? accessEngine;
@@ -81,8 +84,18 @@ final runtimeDecisionEngineProvider =
     },
   );
 
-  // If no capability engine is available, return null
-  if (capabilityEngine == null) return null;
+  // Runtime decisions require loaded module metadata and access policy.
+  // Returning null keeps all callers fail-closed while either is unavailable.
+  if (capabilityEngine == null ||
+      modules == null ||
+      accessPolicyAsync.asData == null) {
+    return null;
+  }
+
+  final modulesByKey = <String, SystemModule>{
+    for (final module in modules)
+      if (module.moduleKey.isNotEmpty) module.moduleKey: module,
+  };
 
   return RuntimeDecisionEngine(
     capabilityEngine: capabilityEngine,
@@ -91,6 +104,7 @@ final runtimeDecisionEngineProvider =
     context: context,
     runtimeFlags: runtimeFlags,
     entitlements: entitlements,
+    modules: modulesByKey,
   );
 });
 
