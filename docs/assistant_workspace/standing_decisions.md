@@ -1,7 +1,7 @@
 # Standing Decisions and Non-Negotiable Constraints
 
 **Status:** Canonical decision register  
-**Last updated:** 2026-12-09  
+**Last updated:** 2026-12-17  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`
 
@@ -125,6 +125,19 @@ This file records durable decisions and constraints that must be followed across
 
 **Register:** `docs/assistant_workspace/project_register.md`
 
+## 11. Production-first controlled updates
+
+**Status: APPROVED DELIVERY PREFERENCE — does not override explicit approval gates**
+
+- Avoid unnecessary prolonged test-environment setup when a small, evidence-backed production update is the safer and more practical route.
+- Prefer direct read-only production inspection, small additive changes, explicit preflight checks, a narrow blast radius, a recovery/rollback plan and immediate post-change verification.
+- Production is never a test environment. Do not seed production with fake records or use live users/devices to test unverified behavior.
+- Low-risk, reversible updates may use a proportionate validation path. Security, authorization, RLS, views, SECURITY DEFINER functions, data migrations, destructive or high-impact changes require stronger validation and explicit user approval.
+- A successful migration command is not proof of correct runtime behavior. Verify actual catalog state and supported request paths, including negative authorization cases where relevant.
+- Record exact migration/version, preflight evidence, post-change results and any remaining limitations in the repository.
+- This preference does not grant blanket authorization for production DDL/security changes, main-branch pushes/merges, deployments, financial/legal actions or irreversible/high-impact operations. The existing explicit-approval rule in section 7 remains binding.
+
 ## Change log
 
+- **2026-12-17:** Added the production-first controlled-update preference without weakening explicit approval gates.
 - **2026-12-09:** Initial register created from durable user-approved product, architecture, security, governance, and collaboration decisions already established in project discussions. Detailed source documents remain authoritative for their specific implementation details.
