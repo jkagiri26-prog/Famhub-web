@@ -344,3 +344,95 @@ A supported service should be traceable through enquiry and needs assessment; de
 - [ ] Pilot staffing and regional expansion are based on evidence and affordability, not assumed demand.
 
 This framework is a future design requirement. It does not establish current jobs, partner accreditation, a live technician marketplace, service-level commitments, new permissions or a certification programme. All implementation, recruitment, contracting, payments and field operations require separate planning and approval.
+
+
+## 21. Reliability, simplicity and cost-efficient implementation principles
+
+**Status:** Mandatory design and engineering principles for future Agritech implementation. These principles guide technical choices; they do not authorize implementation, production changes, paid resources or deployment.
+
+The implementation goal is a dependable system that is affordable to build, operate, support and expand. Reliability and security must be designed in from the start rather than added after failures. Cost reduction must not weaken authorization, privacy, data integrity or physical safety.
+
+### 21.1 Plan and prove before building
+
+- For each implementation slice, document the farmer/user outcome, scope, dependencies, data ownership, authority, failure modes, operational owner, expected cost and measurable acceptance criteria before coding.
+- Inspect existing repository and production contracts before introducing a new table, service, permission, API, queue, workflow or source of truth. Reuse existing Vunio foundations where they are fit for purpose.
+- Record material architecture choices, alternatives, assumptions and reasons. Prefer the simplest design that meets verified requirements.
+- Build in small, independently testable increments. Do not implement the entire Studio, device ecosystem or automation runtime as one large release.
+- Require automated contract, authorization-negative, failure/recovery and regression tests appropriate to each component. A successful build or catalog inspection alone is not proof of runtime reliability.
+- Use disposable/simulated environments and synthetic data for tests. Never use production as a test environment.
+
+### 21.2 Avoid unnecessary complexity
+
+- Prefer a modular architecture with clear boundaries and contracts over premature microservices or multiple overlapping execution systems.
+- Use existing Vunio identity, Entity, role/authority, subscription, Finance, Marketplace, farm-management, audit and workflow services when their contracts and security are suitable. Do not duplicate ledgers, identities, permissions, farm records or audit histories.
+- Introduce a new service or external dependency only when a documented requirement cannot be met safely and economically by an existing component.
+- Keep synchronous request paths short and predictable. Use asynchronous processing for suitable ingestion, notifications, reporting and maintenance tasks, with bounded queues and explicit retry/dead-letter handling.
+- Version APIs, event payloads, device profiles and firmware compatibility contracts. Prefer backward-compatible changes and controlled deprecation.
+- Avoid vendor lock-in where practical through documented protocols, exportable records and replaceable adapters. Do not promise universal compatibility without tested evidence.
+
+### 21.3 Design for unreliable networks and device constraints
+
+- Assume devices and farms may experience intermittent power, mobile coverage, internet access and gateway availability.
+- Where the device supports it, buffer observations locally with bounded storage, timestamps, sequence/idempotency identifiers and clear expiry rules; retry safely when connectivity returns.
+- Make ingestion idempotent so retries do not create duplicate observations or actions. Detect replay, stale messages, clock anomalies and out-of-order readings.
+- Define explicit offline and reconnect behavior. Revalidate device status, authority, approval version and command expiry after reconnection; never replay an expired or revoked physical command.
+- Prefer compact payloads, appropriate sampling intervals, compression/batching where beneficial, and event-driven reporting over wasteful continuous transmission.
+- Preserve a safe local device state during cloud/network loss. Cloud availability must not be required for essential device-local safety interlocks or emergency stops.
+- Provide useful manual workflows when sensors, connectivity or automation are unavailable. Do not make continuous connectivity a condition for core farmer access.
+
+### 21.4 Control total cost of ownership
+
+Assess the full lifecycle cost, not only initial device price. Include device purchase, installation, connectivity/data, power, cloud/database usage, storage, maintenance, replacement parts, support, training, security updates and eventual decommissioning.
+
+- Set per-device and per-feature budgets for message frequency, payload size, compute, storage, retention, egress and support effort where measurable.
+- Use tiered sampling and retention based on farmer value, operational need, legal obligations and data rights; do not store high-frequency raw telemetry indefinitely by default.
+- Aggregate or downsample older readings where appropriate while preserving required raw evidence, provenance and audit records.
+- Apply quotas, rate limits, backpressure and anomaly alerts to prevent faulty devices, abusive clients or retry storms from creating runaway costs.
+- Prefer energy-efficient hardware and local processing when it reduces total cost and does not undermine security, maintainability or safety.
+- Show farmers transparent upfront and recurring costs, including connectivity, consumables, maintenance and optional services. Do not hide costs behind a device purchase.
+- Compare build-versus-buy and local-versus-cloud options using measured total cost and supportability. Avoid paid infrastructure until its need and expected operating budget are justified.
+
+### 21.5 Reliability, observability and recovery
+
+- Define service objectives appropriate to each capability: data freshness, ingestion success, alert delivery, availability, recovery time and support response. Do not promise uptime beyond measured operational capacity.
+- Instrument services with structured logs, metrics, traces or correlation identifiers as proportionate; never log secrets or unnecessary personal/farm data.
+- Track device last-seen time, data freshness, battery/power, connectivity, firmware, error rates, queue depth and ingestion rejection reasons where supported.
+- Distinguish device failure, network failure, sensor-quality problems, platform errors and user configuration errors so support teams can diagnose them.
+- Use bounded retries with backoff and jitter, timeouts, idempotency, circuit breaking where appropriate, and dead-letter/replay procedures with authorization checks.
+- Define backup, restore, migration rollback and incident-response procedures. Test recovery, not merely backup creation.
+- Make changes reversible where possible; use staged rollout, feature flags, canary/small-cohort checks and documented rollback triggers.
+- Communicate degraded states clearly to farmers and staff. Never display stale readings as current or imply an action succeeded without confirmation.
+
+### 21.6 Security and safety are non-negotiable
+
+- Apply least privilege, RLS/ACL, server-side authorization, secret isolation, credential rotation/revocation, secure updates and supply-chain checks before client/API exposure.
+- Test tenant/farm/device isolation and denied access paths, including stale sessions, revoked sharing, expired approvals and unauthorized device credentials.
+- Keep untrusted programs isolated. AI-generated code or configuration must not receive ambient secrets or direct deployment authority.
+- Physical actuation remains governed by the existing R0–R5 model. R4 stays disabled by default; R5 remains prohibited by default; the initial pilot remains monitoring-only.
+- Cost-saving measures must never remove device-local interlocks, manual override, emergency stop, audit evidence, independent review or safe failure behavior.
+- Any vendor, library, cloud service or hardware dependency must be reviewed for security support, update lifecycle, data handling, exit options and long-term availability.
+
+### 21.7 Staged implementation and operational readiness
+
+1. **Reconcile and validate foundations:** verify current data models, migrations, security, device registry, authority and A3.1 ingestion contracts. Close runtime-test gaps before building dependent client features.
+2. **Secure passive monitoring:** deliver device visibility, health and read-only observations with reliable ingestion, clear freshness and support diagnostics.
+3. **Bounded rules and simulation:** add passive alerts, visual configuration drafts and virtual-device failure scenarios; measure compute, storage and support costs.
+4. **AI-assisted drafts:** introduce inspectable, versioned proposals with strict cost, scope and safety controls.
+5. **Advanced developer/runtime capabilities:** proceed only when sandbox isolation, artifact integrity, resource limits, compatibility, review, monitoring and rollback are proven.
+6. **Physical automation and scale:** consider each R4 capability separately after device-specific hazard analysis, independent review, supervised evidence and an explicit release decision. Expand infrastructure and regional support only when actual demand and service metrics justify it.
+
+### 21.8 Implementation acceptance checklist
+
+- [ ] The user outcome, scope, architecture, dependencies, risks, owner and cost assumptions are documented.
+- [ ] Existing Vunio services and sources of truth have been inspected before adding new infrastructure.
+- [ ] The component has a clear contract, bounded responsibility and versioning strategy.
+- [ ] Automated tests cover normal, negative authorization, duplicate/replay, outage, recovery and regression paths as applicable.
+- [ ] Intermittent connectivity, power loss, stale data and device restart have defined safe behavior.
+- [ ] Resource budgets, quotas, retention and lifecycle costs are estimated and monitored.
+- [ ] Logs and metrics support diagnosis without exposing secrets or unnecessary sensitive data.
+- [ ] Backups, restore, rollback and incident procedures are documented and tested.
+- [ ] Farmer-visible status, costs, limitations and manual alternatives are clear.
+- [ ] Security, privacy and physical safety controls are not weakened to reduce cost.
+- [ ] Pilot evidence demonstrates reliability and affordability before wider rollout.
+
+The engineering decision rule is: **choose the simplest secure design that meets the farmer's need, prove it under realistic failure conditions, measure its full operating cost, and expand only when evidence supports it.**
