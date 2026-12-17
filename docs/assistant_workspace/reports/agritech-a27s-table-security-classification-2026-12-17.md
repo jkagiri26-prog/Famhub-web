@@ -88,7 +88,7 @@ Target state for all 34 tables: RLS enabled, not forced; zero direct client tabl
 - Parsed table-column names match exactly across all 34 tables.
 - Source/live counts: 115 foreign keys in both; 34 primary keys in both; source has 108 CHECK expressions while live has 166 CHECK constraints; source has 4 UNIQUE expressions while live has 19 UNIQUE constraints.
 - Source has no explicit CREATE INDEX statements. Live catalog has 104 indexes: 53 constraint-backed indexes and 51 standalone indexes. These live-only checks/unique constraints/indexes must be traced to their owning migrations or live-only changes before the baseline is considered reproducible.
-- Counts are not a substitute for exact expression/definition comparison; foreign-key definition parity is not yet fully verified.
+- Foreign-key source/target table and column parity is verified; the live-only ON DELETE RESTRICT behavior remains a difference. Exact CHECK and UNIQUE expression parity is not yet fully diffed.
 
 ## Related captures
 
