@@ -746,7 +746,7 @@ class FamhubHomePage extends ConsumerWidget {
     ColorScheme colorScheme,
     bool isMobile,
   ) {
-    final promotedListings = ref.watch(homepagePromotedListingsProvider);
+    final marketplaceListings = ref.watch(homepagePromotedListingsProvider);
 
     return Container(
       width: double.infinity,
@@ -816,7 +816,7 @@ class FamhubHomePage extends ConsumerWidget {
             ],
           ),
           SizedBox(height: isMobile ? 16 : 24),
-          promotedListings.when(
+          marketplaceListings.when(
             loading: () => const SizedBox(
               height: 180,
               child: Center(child: CircularProgressIndicator()),
