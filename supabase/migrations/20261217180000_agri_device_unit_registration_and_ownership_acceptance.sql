@@ -270,6 +270,8 @@ AS $function$
 DECLARE
     v_profile_id uuid;
     v_session_id text;
+    v_active_entity_id uuid;
+    v_context_session_id text;
 BEGIN
     IF auth.uid() IS NULL OR p_expected_entity_id IS NULL THEN
         RAISE EXCEPTION 'Authenticated user and expected Entity are required'
@@ -296,15 +298,41 @@ BEGIN
             USING ERRCODE = '42501';
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1
-          FROM core.entity_context_sessions AS ecs
-         WHERE ecs.user_id = v_profile_id
-           AND ecs.entity_id = p_expected_entity_id
-           AND ecs.session_status = 'active'
-           AND to_jsonb(ecs) ->> 'session_id' = v_session_id
-    ) THEN
-        RAISE EXCEPTION 'Session-bound active context for the expected Entity is required'
+    -- Mirror the exact active-context ordering used by core.has_permission.
+    -- This prevents a second active context from another Auth session from
+    -- authorizing an operation against the wrong Entity.
+    SELECT ecs.entity_id, to_jsonb(ecs) ->> 'session_id'
+      INTO v_active_entity_id, v_context_session_id
+      FROM core.entity_context_sessions AS ecs
+      JOIN core.entities AS e
+        ON e.id = ecs.entity_id AND e.is_active = true
+      JOIN core.entity_members AS em
+        ON em.entity_id = ecs.entity_id
+       AND em.profile_id = v_profile_id
+       AND em.role_id = ecs.active_role_id
+       AND em.is_active = true
+       AND em.membership_status = 'active'
+      JOIN core.entity_roles AS er
+        ON er.entity_id = ecs.entity_id
+       AND er.profile_id = v_profile_id
+       AND er.role_id = ecs.active_role_id
+       AND er.is_active = true
+      JOIN core.user_roles AS ur
+        ON ur.id = ecs.active_role_id
+       AND ur.is_active = true
+     WHERE ecs.user_id = v_profile_id
+       AND ecs.session_status = 'active'
+     ORDER BY ecs.is_default DESC,
+              ecs.last_switched_at DESC,
+              ecs.created_at DESC,
+              ecs.id DESC
+     LIMIT 1
+     FOR SHARE OF ecs, e, em, er, ur;
+
+    IF NOT FOUND
+       OR v_active_entity_id IS DISTINCT FROM p_expected_entity_id
+       OR v_context_session_id IS DISTINCT FROM v_session_id THEN
+        RAISE EXCEPTION 'The selected active workspace must match this Auth session and expected Entity'
             USING ERRCODE = '42501';
     END IF;
 
