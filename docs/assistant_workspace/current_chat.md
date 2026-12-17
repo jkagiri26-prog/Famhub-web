@@ -1,6 +1,6 @@
-# Current Assistant Handover
+ # Current Assistant Handover
 
-**Status:** Workspace active; Marketplace UI implementation awaiting local Flutter validation  
+**Status:** A3.1 telemetry foundation draft under isolated SQL validation; migration history and security gates remain open  
 **Last updated:** 2026-12-09  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Branch:** `Assistant_workspace`
@@ -1333,3 +1333,12 @@ $function$
 - No local PostgreSQL/Supabase CLI/Docker/Podman tooling is available; no disposable SQL test was run. Migration remains unexecuted; no live schema/configuration, grants, policies, credentials, Edge Functions, deployment, or main branch changes.
 - Branch comparison remains 75 ahead / 49 behind main; no merge/push.
 - Next: complete live function/trigger/ACL definition capture, migration baseline/history reconciliation, A2.7S table classification, A2.7T genuine Auth-session validation, then disposable PostgreSQL execution of A3.1 SQL and contract tests before any ingestion gateway or client exposure.
+
+
+### A3.1 SQL source integrity follow-up — 17 December 2026
+
+- Final review caught malformed regex constraints and duplicated SQL tail fragments in the working migration caused by an earlier repository edit. Rebuilt the migration from the original clean baseline commit and reapplied the composite FK changes with callback-safe literal replacement.
+- Re-fetched current files: migration has exactly three table creations and one COMMIT; lexical scanner reports balanced quotes, dollar blocks and parentheses. Contract test has one ROLLBACK and balanced lexical structure.
+- Contract test now asserts no direct table CRUD/TRUNCATE/REFERENCES/TRIGGER privileges for anon/authenticated/service_role, no schema USAGE, and no direct EXECUTE on trigger functions.
+- This is static lexical validation only, not PostgreSQL parse/runtime testing. No SQL was executed against any database. Migration remains unexecuted and production rollout blocked.
+- Latest migration blob SHA abe5bb5651f8ca063b12739dd9d6c2557810c4c6; contract test blob SHA 768424d69737b6062eb52edc593489d63f5aff4d.
