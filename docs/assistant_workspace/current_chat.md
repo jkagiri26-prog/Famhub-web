@@ -1977,3 +1977,24 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 
 **Report:** `docs/assistant_workspace/reports/auth-session-bound-context-a27t-entity-entitlement-implementation-2026-12-17.md`.
 **Latest implementation commit:** `4cfe042c825801bc4ce4dc8a7094b2c4d97b190c` (final JWT UUID parser correction).
+
+
+## 18 December 2026 — A2.7T release and Agritech A2.7S live security reconciliation
+
+**A2.7T release**
+- Production migration `20261217223835_auth_session_bound_entity_context` was applied to `erbxiqdfjmqnoeyjupru`; migration/catalog/ACL/RLS postflight checks passed.
+- Focused A2.7T Flutter implementation, migration and tests were isolated from the diverged workspace and merged to `main` via PR #18.
+- Merge commit: `8fca68f7ed77dcfa1b0e381d38c977b93794517e`.
+- User-reported source-checkout validation: changed-file Flutter analyze clean, 19 focused tests passed, `git diff --check` clean. These were not independently rerun on the isolated release branch/merge commit; no Flutter CI run was available. Vercel status failed due build-rate-limit.
+- Existing active context row had NULL `session_id` after migration and was deliberately left unchanged. A successful authenticated context activation/reselection after client release must bind it. Real Auth lifecycle, stale/revoked-session, concurrency and PostgREST smoke tests remain open. No deployment occurred.
+
+**A2.7S live read-only audit**
+- `agri_tech_lab` has 37 tables: 17 RLS-disabled; 20 RLS-enabled with no policies; 0 tables with policies.
+- Catalog ACL checks found no direct anon/authenticated SELECT/INSERT/UPDATE/DELETE grants on those 37 tables. This is not a substitute for schema/API exposure, view, RPC, default-privilege or service-role review.
+- Six trigger-only SECURITY DEFINER helpers had anon/authenticated EXECUTE grants; six authenticated sharing RPCs are SECURITY DEFINER with pinned empty search_path.
+- Sharing signatory helper checks auth.uid/profile, active canonical ownership and membership, but does not explicitly bind the represented Entity to the current Auth-session-bound active context. This needs a deliberate contract decision and negative tests; it is not yet classified as an exploit.
+- No production ACL, policy, RLS, role, schema exposure, deployment or data changes were made.
+
+**Report:** `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
+
+**Next:** complete A2.7S table classification and RPC/session-context reconciliation; then design least-privilege policies and disposable hosted-equivalent tests. Keep Agritech schema private, permissions unmapped, device credentials unissued and devices unprovisioned until the respective approval/test gates pass.
