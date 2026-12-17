@@ -102,3 +102,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Recovered the conflicting main-branch registry source as a non-executable archive; strengthened A3.1 composite relational integrity; rechecked live privileges, functions, triggers and Edge Functions. Migration remains unexecuted and branch remains diverged. | A3.1 report; commits 7d7a1f7, ed27fb6, ec2ec76 |
+
+
+| 2026-12-17 | Agritech Lab | Captured full live baseline references: 60 function definitions, 75 triggers, 34 table RLS/ACL states, 334 constraints and 104 indexes. Security advisor vs direct catalog access discrepancy remains critical/unresolved; migration version collision remains. | A3.1 report and two recovered_sources baseline captures |
