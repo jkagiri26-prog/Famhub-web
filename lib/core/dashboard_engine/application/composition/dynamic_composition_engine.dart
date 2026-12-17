@@ -3,6 +3,7 @@ import 'package:famhub_app/core/dashboard_engine/domain/models/dashboard_widget_
 import 'package:famhub_app/core/dashboard_engine/domain/models/layout_context.dart';
 import 'package:famhub_app/core/feature_flags/application/services/runtime_feature_flags.dart';
 import 'package:famhub_app/core/context_engine/domain/models/entity_context.dart';
+import 'package:famhub_app/core/subscription/domain/models/subscription_entitlements.dart';
 
 /// ============================================================
 /// DYNAMIC COMPOSITION ENGINE
@@ -73,6 +74,7 @@ class DynamicCompositionEngine {
     required List<DashboardWidgetDefinition> widgetDefinitions,
     required EntityContext context,
     required LayoutContext layoutContext,
+    SubscriptionEntitlements? entitlements,
   }) {
     final deviceType = _deviceTypeToString(layoutContext.device);
     final composedSections = <ComposedSection>[];
@@ -96,6 +98,10 @@ class DynamicCompositionEngine {
               widget: w,
               context: context,
               deviceType: deviceType,
+              hasPaidEntitlement: entitlements?.allowsModuleForEntity(
+                    context.entityId,
+                    w.widgetKey,
+                  ) ?? false,
             );
             return widgetResult.isAllowed;
           })
