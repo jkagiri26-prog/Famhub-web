@@ -1,0 +1,90 @@
+-- Read-only contract assertions for system_schema_client_access_hardening.
+-- Run only after the matching migration has been applied to a disposable or
+-- explicitly approved target. This file performs no writes.
+
+do $test$
+declare
+  v_name text;
+  v_oid oid;
+  v_internal text[] := array[
+    'ai_agents','ai_decision_logs','ai_escalation_rules','ai_feedback_loops',
+    'ai_guardrails','ai_models_registry','ai_prompt_templates','ai_recommendations',
+    'ai_task_executions','ai_tasks','analytics_events','anomaly_detection_flags',
+    'background_workers','cleanup_policies','dashboard_metrics','delayed_actions',
+    'entity_performance_scores','escalation_rules','executive_summary_cache',
+    'job_executions','kpi_definitions','kpi_snapshots','lifecycle_policies',
+    'maintenance_windows','module_audit_logs','module_dependencies',
+    'module_health_scores','module_zone_mappings','report_exports','retry_queue',
+    'roles','scheduled_jobs','scheduled_reports','scheduler_locks',
+    'workflow_actions','workflow_assignments','workflow_definitions',
+    'workflow_escalations','workflow_instances','workflow_notifications',
+    'workflow_rules','workflow_steps'
+  ];
+  v_billing text[] := array[
+    'active_subscriptions','billing_accounts','invoices','invoice_items',
+    'payment_attempts','transaction_reconciliation','revenue_ledger',
+    'wallet_balances','payout_requests','payout_disbursements',
+    'commission_rules','module_access_rules'
+  ];
+begin
+  if cardinality(v_internal) <> 42 then
+    raise exception 'Expected exactly 42 internal tables in contract test';
+  end if;
+
+  foreach v_name in array v_internal || v_billing loop
+    select c.oid into v_oid from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name and c.relkind='r'
+      and c.relrowsecurity;
+    if v_oid is null then
+      raise exception 'RLS not enabled or table missing: system.%',v_name;
+    end if;
+    if has_table_privilege('anon',v_oid,'SELECT')
+       or has_table_privilege('anon',v_oid,'INSERT')
+       or has_table_privilege('anon',v_oid,'UPDATE')
+       or has_table_privilege('anon',v_oid,'DELETE')
+       or has_table_privilege('authenticated',v_oid,'SELECT')
+       or has_table_privilege('authenticated',v_oid,'INSERT')
+       or has_table_privilege('authenticated',v_oid,'UPDATE')
+       or has_table_privilege('authenticated',v_oid,'DELETE') then
+      raise exception 'Client privileges remain on internal table system.%',v_name;
+    end if;
+    if exists(select 1 from pg_policies p where p.schemaname='system' and p.tablename=v_name) then
+      raise exception 'Unexpected policy on internal table system.%',v_name;
+    end if;
+  end loop;
+
+  foreach v_name in array array['modules','feature_flags','subscription_plans','workspaces'] loop
+    select c.oid into v_oid from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='system' and c.relname=v_name and c.relkind='r'
+      and c.relrowsecurity;
+    if v_oid is null then raise exception 'Catalog RLS missing: system.%',v_name; end if;
+    if has_table_privilege('anon',v_oid,'INSERT')
+       or has_table_privilege('anon',v_oid,'UPDATE')
+       or has_table_privilege('anon',v_oid,'DELETE')
+       or has_table_privilege('authenticated',v_oid,'INSERT')
+       or has_table_privilege('authenticated',v_oid,'UPDATE')
+       or has_table_privilege('authenticated',v_oid,'DELETE') then
+      raise exception 'Client write privilege remains on catalog system.%',v_name;
+    end if;
+  end loop;
+
+  if not has_table_privilege('anon','system.modules','SELECT')
+     or not has_table_privilege('authenticated','system.modules','SELECT')
+     or not has_table_privilege('anon','system.feature_flags','SELECT')
+     or not has_table_privilege('authenticated','system.feature_flags','SELECT')
+     or not has_table_privilege('anon','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.subscription_plans','SELECT')
+     or not has_table_privilege('authenticated','system.workspaces','SELECT') then
+    raise exception 'Approved catalog SELECT grants are missing';
+  end if;
+
+  if not exists(select 1 from pg_policies where schemaname='system' and tablename='modules' and policyname='modules_read_catalog' and cmd='SELECT')
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='feature_flags' and policyname='feature_flags_read_catalog' and cmd='SELECT')
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='subscription_plans' and policyname='subscription_plans_read_catalog' and cmd='SELECT')
+     or not exists(select 1 from pg_policies where schemaname='system' and tablename='workspaces' and policyname='Authenticated can read workspace catalog' and cmd='SELECT') then
+    raise exception 'An approved catalog SELECT policy is missing';
+  end if;
+end
+$test$;
