@@ -6,6 +6,13 @@ do $test$
 declare
   v_name text;
   v_oid oid;
+  v_secure text[] := array[
+    'capability_catalog','capability_dependencies','limit_metrics','plan_entitlements',
+    'plan_limits','plan_prerequisites','subscription_contracts',
+    'subscription_event_consumptions','subscription_event_failures',
+    'subscription_operation_types','subscription_usage_counters',
+    'subscription_usage_reservations'
+  ];
   v_internal text[] := array[
     'ai_agents','ai_decision_logs','ai_escalation_rules','ai_feedback_loops',
     'ai_guardrails','ai_models_registry','ai_prompt_templates','ai_recommendations',
@@ -29,6 +36,9 @@ declare
     'widget_registry','workspace_business_types','workspace_specializations'
   ];
 begin
+  if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='system' and c.relkind='r') <> 78 then
+    raise exception 'Expected exactly 78 system base tables';
+  end if;
   if cardinality(v_internal) <> 42 or cardinality(v_rls_on_internal) <> 20 or cardinality(v_secure) <> 12 then
     raise exception 'Expected 42 RLS-disabled, 20 RLS-enabled internal, and 12 already-secured tables';
   end if;
