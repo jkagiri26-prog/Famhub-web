@@ -102,3 +102,16 @@ Target state for all 34 tables: RLS enabled, not forced; zero direct client tabl
 - All 115 FK definitions match by source/target table and column set. Live FKs additionally specify `ON DELETE RESTRICT`; the recovered source migration omits explicit delete actions, so it is not behaviorally identical.
 - Source has 108 CHECK / 4 UNIQUE expressions; live has 166 CHECK / 19 UNIQUE constraints. Source has no explicit indexes; live has 104 indexes (51 standalone).
 - Current Supabase security issues show 76 project-wide tables under the critical RLS-disabled-in-exposed-schemas check and 11 SECURITY DEFINER views. These counts span other schemas; A3.1/A2.7S is not changing unrelated schemas.
+
+
+## Independent live ACL and target-set recheck — 17 December 2026
+
+Read-only Supabase catalog verification confirms:
+
+- The 34-table classification matches the complete live `agri_tech_lab` table inventory (34/34); 17 are currently RLS-enabled and 17 disabled.
+- Exactly seven non-trigger functions are currently executable by `authenticated`, and they are the seven sharing lifecycle RPCs named in the contract test. Their SECURITY DEFINER and empty `search_path` settings match the expected contract.
+- The six trigger-returning functions named in the migration currently have PUBLIC EXECUTE, which makes them callable by anon/authenticated/service_role before hardening. The migration explicitly revokes those six. Other inspected Agritech functions do not expand the authenticated non-trigger callable set beyond the seven RPCs.
+- The current Supabase critical security scan reports 76 RLS-disabled-in-exposed-schema findings and 11 SECURITY DEFINER views project-wide. This is not an Agritech-only count. The API-level discrepancy remains unresolved until an authenticated PostgREST request proves effective denial.
+- Migration versions `20261217000001` and `20261217000002` are absent from live migration history. No migration was applied.
+
+**Validation boundary:** this was a read-only catalog preflight, not execution of the proposed DDL or contract test. PostgreSQL runtime testing of RLS enablement, trigger behavior after revocation, preservation of sharing RPC behavior, and PostgREST effective-role denial remains required in a non-production environment.
