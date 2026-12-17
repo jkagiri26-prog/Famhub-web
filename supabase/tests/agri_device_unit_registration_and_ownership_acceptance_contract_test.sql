@@ -140,6 +140,7 @@ BEGIN
 
     FOREACH v_function IN ARRAY ARRAY[
         'agri_tech_lab.submit_device_unit_registration(uuid,uuid,uuid,text,text,timestamp with time zone)'::regprocedure,
+        'agri_tech_lab.get_device_unit_registration_offer(uuid)'::regprocedure,
         'agri_tech_lab.accept_device_unit_ownership(uuid,text)'::regprocedure,
         'agri_tech_lab.decline_device_unit_ownership(uuid,text)'::regprocedure
     ]
