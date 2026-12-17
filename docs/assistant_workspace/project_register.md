@@ -105,3 +105,6 @@ This register tracks **project scope and progress**. It does not itself approve 
 
 
 | 2026-12-17 | Agritech Lab | Captured full live baseline references: 60 function definitions, 75 triggers, 34 table RLS/ACL states, 334 constraints and 104 indexes. Security advisor vs direct catalog access discrepancy remains critical/unresolved; migration version collision remains. | A3.1 report and two recovered_sources baseline captures |
+
+
+| 2026-12-17 | Agritech Lab | Compared recovered baseline to live catalog: 34/34 table/column parity, but extra live CHECK/UNIQUE constraints and standalone indexes require provenance. Added A2.7S table classification and branch-only RLS hardening migration/test. Runtime validation pending. | A3.1 report; A2.7S classification report; SQL migration/test drafts |
