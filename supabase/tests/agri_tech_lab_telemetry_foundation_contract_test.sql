@@ -12,6 +12,7 @@ DECLARE
     v_rls boolean;
     v_policy_count integer;
     v_privilege boolean;
+    v_role text;
     v_trigger_count integer;
 BEGIN
     FOREACH v_table IN ARRAY ARRAY[
@@ -42,15 +43,39 @@ BEGIN
             RAISE EXCEPTION 'A3.1 table % must remain without client policies', v_table;
         END IF;
 
-        SELECT has_table_privilege('anon', format('agri_tech_lab.%I', v_table), 'SELECT')
-            OR has_table_privilege('authenticated', format('agri_tech_lab.%I', v_table), 'SELECT')
-            OR has_table_privilege('service_role', format('agri_tech_lab.%I', v_table), 'SELECT')
-          INTO v_privilege;
+        FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role']
+        LOOP
+            SELECT has_table_privilege(v_role, format('agri_tech_lab.%I', v_table),
+                                       'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+              INTO v_privilege;
 
-        IF v_privilege THEN
-            RAISE EXCEPTION 'A3.1 table % unexpectedly grants direct SELECT', v_table;
-        END IF;
+            IF v_privilege THEN
+                RAISE EXCEPTION 'A3.1 table % unexpectedly grants direct privileges to %',
+                    v_table, v_role;
+            END IF;
+        END LOOP;
     END LOOP;
+
+    IF has_schema_privilege('anon', 'agri_tech_lab', 'USAGE')
+       OR has_schema_privilege('authenticated', 'agri_tech_lab', 'USAGE')
+       OR has_schema_privilege('service_role', 'agri_tech_lab', 'USAGE') THEN
+        RAISE EXCEPTION 'A3.1 schema unexpectedly grants direct USAGE';
+    END IF;
+
+    IF has_function_privilege('anon',
+          'agri_tech_lab.protect_device_credential_identity()', 'EXECUTE')
+       OR has_function_privilege('authenticated',
+          'agri_tech_lab.protect_device_credential_identity()', 'EXECUTE')
+       OR has_function_privilege('service_role',
+          'agri_tech_lab.protect_device_credential_identity()', 'EXECUTE')
+       OR has_function_privilege('anon',
+          'agri_tech_lab.reject_telemetry_history_mutation()', 'EXECUTE')
+       OR has_function_privilege('authenticated',
+          'agri_tech_lab.reject_telemetry_history_mutation()', 'EXECUTE')
+       OR has_function_privilege('service_role',
+          'agri_tech_lab.reject_telemetry_history_mutation()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'A3.1 trigger functions unexpectedly grant direct EXECUTE';
+    END IF;
 
     SELECT count(*)
       INTO v_trigger_count
