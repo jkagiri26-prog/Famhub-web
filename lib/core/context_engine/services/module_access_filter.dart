@@ -81,7 +81,7 @@ class ModuleAccessFilter {
     }
 
     // ── Guard: premium check ──
-    if (module.premiumOnly &&
+    if ((module.premiumOnly || module.requiresSubscription) &&
         !(entitlements?.allowsModuleForEntity(context.entityId, module.moduleKey) ?? false)) {
       return false;
     }
