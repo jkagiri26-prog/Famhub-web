@@ -9,6 +9,7 @@ class ListingCardWidget extends StatelessWidget {
   final String? imageUrl;
   final String? badge;
   final Widget? trailing;
+  final bool compact;
 
   const ListingCardWidget({
     super.key,
@@ -20,6 +21,7 @@ class ListingCardWidget extends StatelessWidget {
     this.imageUrl,
     this.badge,
     this.trailing,
+    this.compact = false,
   });
 
   /// Image area that renders only network-reachable http(s) references.
@@ -93,10 +95,9 @@ class ListingCardWidget extends StatelessWidget {
             children: [
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final imageHeight = (constraints.maxWidth / 1.35).clamp(
-                    108.0,
-                    152.0,
-                  );
+                  final imageHeight = compact
+                      ? (constraints.maxWidth / 1.45).clamp(64.0, 88.0)
+                      : (constraints.maxWidth / 1.35).clamp(108.0, 152.0);
                   return SizedBox(
                     width: double.infinity,
                     height: imageHeight,
@@ -131,7 +132,9 @@ class ListingCardWidget extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+            padding: compact
+                ? const EdgeInsets.fromLTRB(7, 5, 7, 6)
+                : const EdgeInsets.fromLTRB(10, 7, 10, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -147,7 +150,7 @@ class ListingCardWidget extends StatelessWidget {
                               text: title,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 13,
+                                fontSize: compact ? 10 : 13,
                                 height: 1.15,
                               ),
                             ),
@@ -163,7 +166,7 @@ class ListingCardWidget extends StatelessWidget {
                                 text: subtitle.trim(),
                                 style: TextStyle(
                                   color: Colors.grey.shade600,
-                                  fontSize: 12,
+                                  fontSize: compact ? 9 : 12,
                                   height: 1.15,
                                 ),
                               ),
@@ -188,7 +191,7 @@ class ListingCardWidget extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: compact ? 11 : 13,
                     height: 1.15,
                     color: Colors.red.shade700,
                   ),
@@ -199,7 +202,7 @@ class ListingCardWidget extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.storefront_outlined,
-                        size: 12,
+                        size: compact ? 10 : 12,
                         color: Colors.green.shade700,
                       ),
                       const SizedBox(width: 3),
@@ -225,7 +228,7 @@ class ListingCardWidget extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.location_on_outlined,
-                      size: 12,
+                      size: compact ? 10 : 12,
                       color: Colors.orange.shade700,
                     ),
                     const SizedBox(width: 3),
@@ -235,7 +238,7 @@ class ListingCardWidget extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: compact ? 9 : 11,
                           color: Colors.grey.shade600,
                           height: 1.15,
                         ),
