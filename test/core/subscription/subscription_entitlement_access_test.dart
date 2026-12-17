@@ -9,6 +9,9 @@ import 'package:famhub_app/core/runtime_decision/application/runtime_decision_en
 import 'package:famhub_app/core/runtime_decision/domain/runtime_request.dart';
 
 void main() {
+  final runtimeDecisionProviderSource = File(
+    'lib/core/runtime_decision/application/runtime_decision_provider.dart',
+  ).readAsStringSync();
   final featureAccess = File(
     'lib/core/feature_flags/application/providers/feature_access_provider.dart',
   ).readAsStringSync();
@@ -208,6 +211,12 @@ void main() {
         ),
       );
       expect(decision.allowed, isFalse);
+    });
+
+    test('runtime provider waits for module metadata and RBAC policy', () {
+      expect(runtimeDecisionProviderSource, contains('ref.watch(moduleProvider)'));
+      expect(runtimeDecisionProviderSource, contains('accessPolicyAsync.asData == null'));
+      expect(runtimeDecisionProviderSource, contains('modules: modulesByKey'));
     });
 
     test('backend subscription metadata column names are parsed', () {
