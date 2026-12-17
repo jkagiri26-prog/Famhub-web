@@ -29,7 +29,7 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Current repository and environment facts
 
-- `Assistant_workspace` is 110 commits ahead and 49 commits behind `main` at the latest comparison; the branches have diverged. This is not permission to merge or replace either branch.
+- `Assistant_workspace` is 113 commits ahead and 49 commits behind `main` at the latest comparison; the branches have diverged. This is not permission to merge or replace either branch.
 - The latest observed `main` tip is `d13edc908e36531e527659e054eaf928b33cd0e8`.
 - Supabase project `erbxiqdfjmqnoeyjupru` has only its production `main` database branch. No disposable branch exists.
 - No A3.1 or A2.7S migration has been applied. No production schema, grants, policies, Edge Functions or deployment was changed for this work.
@@ -1388,3 +1388,17 @@ $function$
 
 - Refined FK comparison: all 115 source/live FKs match on source and target table/columns, but live adds `ON DELETE RESTRICT` on all of them while source omits explicit delete actions. Source/live also differ by 58 CHECK constraints, 15 UNIQUE constraints, and 51 standalone indexes.
 - Latest project-wide security issues check reports 76 RLS-disabled tables in exposed schemas and 11 SECURITY DEFINER views. These are project-wide findings, not all Agritech; no unrelated-schema remediation was attempted.
+
+
+## 17 December 2026 — Direct-access continuation and independent review
+
+- Updated this handover, `docs/assistant_workspace/README.md`, and `docs/assistant_workspace/standing_decisions.md` to reflect the user's clarified workflow: preserve the existing workspace/branch/report/approval process while ChatGPT performs repository implementation directly wherever connected tools are sufficient. Coding assistants remain useful for local/runtime-only work.
+- Latest GitHub comparison: `Assistant_workspace` is 113 commits ahead and 49 behind `main`; the branches remain diverged. No merge, main push, or deployment was performed.
+- Re-reviewed the A3.1 telemetry migration and contract test, plus A2.7S RLS migration and contract test directly from the branch.
+- Confirmed the A2.7S migration enables RLS on exactly 34 unique Agritech tables; the list matches all 34 tables in the captured live table manifest with no omissions or extras.
+- Fresh Supabase security issue scan still reports 76 project-wide RLS-disabled-in-exposed-schema findings and 11 SECURITY DEFINER views. These are project-wide counts, not Agritech-only. The API reachability discrepancy remains unresolved; do not claim the Agritech schema is safe based only on catalog privilege checks.
+- Production Supabase is healthy on PostgreSQL 17.6.1, but its branch list still contains only production `main`. No disposable test database exists. No SQL parser/runtime execution was performed and no migration was applied.
+- A3.1 and A2.7S drafts remain blocked on disposable PostgreSQL validation. In particular, prove trigger behavior after EXECUTE revocation, test migration ordering and contract assertions, and resolve the advisor/API access discrepancy before any production proposal.
+- A2.7T remains pending real Auth-session lifecycle and concurrency validation. Preserve the guest Farm Management workspace behavior when reconciling its branch changes with `main`.
+- Workspace documentation commits: README `b0778a821b4f6366a908499cfc6d734d7e9448c7`; standing decisions `d9afedeb5757d24782c254041471a38c1cfcbd87`. The active handover was also refreshed on this branch.
+- No production schema, grants, policies, credentials, Edge Functions, data, or deployments were changed.
