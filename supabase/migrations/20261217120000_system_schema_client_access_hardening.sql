@@ -203,10 +203,6 @@ begin
     raise exception 'A4.13 postflight: catalog policy inventory changed';
   end if;
 
-  if has_table_privilege('anon','system.workspaces','SELECT') then
-    raise exception 'A4.13 postflight: anonymous workspace catalog SELECT was not revoked';
-  end if;
-
   if not has_table_privilege('anon','system.modules','SELECT')
      or not has_table_privilege('authenticated','system.modules','SELECT')
      or not has_table_privilege('anon','system.feature_flags','SELECT')
@@ -372,6 +368,10 @@ begin
       raise exception 'A4.13 postflight: client write privilege remains on catalog system.%', v_name;
     end if;
   end loop;
+
+  if has_table_privilege('anon','system.workspaces','SELECT') then
+    raise exception 'A4.13 postflight: anonymous workspace catalog SELECT was not revoked';
+  end if;
 
   if not has_table_privilege('anon','system.modules','SELECT')
      or not has_table_privilege('authenticated','system.modules','SELECT')
