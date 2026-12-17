@@ -1374,3 +1374,7 @@ $function$
 - No local PostgreSQL runtime/client or SQL parser is installed in this environment.
 - No new Supabase branch was created because branch creation may incur cost and needs an explicit organization/cost decision. Production was not used for migration tests.
 - Both A3.1 and A2.7S migrations/tests remain unexecuted branch drafts.
+
+
+- Refined FK comparison: all 115 source/live FKs match on source and target table/columns, but live adds `ON DELETE RESTRICT` on all of them while source omits explicit delete actions. Source/live also differ by 58 CHECK constraints, 15 UNIQUE constraints, and 51 standalone indexes.
+- Latest project-wide security issues check reports 76 RLS-disabled tables in exposed schemas and 11 SECURITY DEFINER views. These are project-wide findings, not all Agritech; no unrelated-schema remediation was attempted.
