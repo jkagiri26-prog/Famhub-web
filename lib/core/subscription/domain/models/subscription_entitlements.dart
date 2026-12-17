@@ -79,6 +79,15 @@ class SubscriptionEntitlements {
     return hasCapability(moduleKey) || hasCapability('$moduleKey.access');
   }
 
+  /// Paid access is valid only for the exact active Entity being evaluated.
+  bool allowsModuleForEntity(String? activeEntityId, String moduleKey) {
+    if (activeEntityId == null || activeEntityId.isEmpty ||
+        entityId != activeEntityId) {
+      return false;
+    }
+    return allowsModule(moduleKey);
+  }
+
   factory SubscriptionEntitlements.fromRows(List<Map<String, dynamic>> rows) {
     if (rows.isEmpty) return empty;
 
