@@ -1866,3 +1866,5 @@ $function$
 - Architecture: `docs/architecture/agritech-a35-device-unit-registration-and-ownership-acceptance.md`.
 - Report: `docs/assistant_workspace/reports/agritech-a35-device-unit-registration-implementation-2026-12-17.md`.
 - Next: complete A2.7T; designate/map manufacturer registration and catalogue review roles; run A3.3–A3.5 runtime tests in a disposable DB; then build read paths/UI and technician installation/commissioning. Ownership transfer remains a separate workflow. No production migration or main merge.
+
+- Passive-pilot refinement: capability review now permits verification only for existing `published` `monitoring` capability versions. Initial unit acceptance copies only those verified published monitoring mappings into `device_capabilities` with runtime status `unknown`; control/combined capabilities remain excluded pending separate safety governance. Contract tests updated accordingly (still not runtime-executed).
