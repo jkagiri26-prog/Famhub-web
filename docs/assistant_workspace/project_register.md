@@ -185,3 +185,18 @@ Users are to be able to shape supported device behavior through three paths: vis
 - Added opportunity-intake fields covering farmer problem, affordability, device/connectivity requirements, authority and data rights, failure modes, safe state, override, risk/legal requirements, evidence, accessibility, support and manual alternatives.
 - These are future discovery candidates, not promises of current support. Spraying, feed dispensing, pumps/valves, motors, gates and other physical mechanisms require individual hazard analysis. R4 remains disabled by default; R5 prohibited by default; first pilot monitoring-only. No AI-generated program can authorize or deploy itself.
 - Documentation only. No application, firmware, runtime, API, database, hardware or production changes.
+
+
+## Agritech workforce and operations framework
+
+**Status:** Future operating-model requirement approved; planning only. Not implemented.
+
+The Agritech ecosystem must eventually be supportable by a mix of Vunio operations/product staff, software and IoT/embedded developers, field technicians, agricultural specialists, safety/security reviewers, farmer-support trainers, data-quality analysts, manufacturers and vetted service partners. The model may combine a small central team with independent technicians, local service businesses, cooperatives, institutions and suppliers; it does not assume all roles are direct employees.
+
+The architecture now calls for role scopes and competency profiles; practical training and verifiable, limited-scope authorization records; separation of site access, device operation, data rights, program authorship, safety review and deployment authority; independent review for material-risk work; and documented installation, commissioning, maintenance, incident, complaint and decommissioning procedures. Farmer consent, transparent pricing, realistic support coverage, partner accountability and measurable service quality are required. Vunio training must not be misrepresented as a statutory licence, professional registration or manufacturer authorization.
+
+Regional technician coverage and employment opportunities should grow only as demand, affordability, training capacity, parts availability and service quality are demonstrated. Reuse existing identity, Entity, authority, audit, workflow, Finance and Marketplace systems; do not create parallel workforce identity, permissions, payment ledger or safety-approval systems.
+
+**Specification:** `docs/architecture/agritech-a50-user-programmable-device-studio.md`, section 20.
+
+No hiring, contracting, certification programme, partner onboarding, new permissions, field operations, spending, application/database implementation, production change, main merge or deployment is authorized by this planning decision.
