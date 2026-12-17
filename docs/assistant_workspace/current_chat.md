@@ -1851,3 +1851,18 @@ $function$
 - Architecture: `docs/architecture/agritech-a34-device-catalogue-review-workflow.md`.
 - Report: `docs/assistant_workspace/reports/agritech-a34-device-catalogue-review-implementation-2026-12-17.md`.
 - Next: complete A2.7T; inspect Agritech roles and designate reviewers before permission mapping; run isolated positive/negative runtime tests; reconcile serial identifiers; then implement unit registration and custody/ownership acceptance. No production migration or main merge.
+
+## 17 December 2026 — Agritech A3.5 physical-unit registration and initial ownership acceptance
+
+- Added `supabase/migrations/20261217180000_agri_device_unit_registration_and_ownership_acceptance.sql`.
+- Added `supabase/tests/agri_device_unit_registration_and_ownership_acceptance_contract_test.sql` (authored, not runtime-executed).
+- Added manufacturer-scoped serial registration requests with normalized serial uniqueness, pending-offer uniqueness, idempotency keys/payload hashes, advisory locks, 7-day default expiry (maximum 30 days), and append-only request events.
+- Added owner-only offer retrieval, acceptance and decline RPCs. Acceptance uses the existing `agri_tech_lab.assert_sharing_signatory(uuid)` canonical-owner helper and exact offered-terms hash. A device row is created only after owner acceptance.
+- Accepted unit reuses existing `device_registry`, `device_identifiers`, and `device_custody_events`; status is `registered` / `unprovisioned`. No installation, credential, data access, authority, telemetry or command is granted.
+- Added normalized unique index on existing device identifiers with duplicate preflight; added pending serial uniqueness; added owner_entity_id immutability guard. Ownership transfer must be implemented as a separate recipient-accepted workflow.
+- New request/event tables have RLS enabled, no policies and explicit direct ACL revokes. RPCs have empty search_path and narrow authenticated EXECUTE grants; schema remains unexposed.
+- Added module permission `agritech.device_units.register`, deliberately unmapped. All RPCs require the exact active context selected by the same ordering as `core.has_permission` to match the Auth JWT `session_id` and expected Entity.
+- Read-only production inspection on 17 Dec found 0 device_registry rows, 0 device_identifiers rows, 0 devices with identifiers and 0 normalized duplicate groups. No production writes/migrations.
+- Architecture: `docs/architecture/agritech-a35-device-unit-registration-and-ownership-acceptance.md`.
+- Report: `docs/assistant_workspace/reports/agritech-a35-device-unit-registration-implementation-2026-12-17.md`.
+- Next: complete A2.7T; designate/map manufacturer registration and catalogue review roles; run A3.3–A3.5 runtime tests in a disposable DB; then build read paths/UI and technician installation/commissioning. Ownership transfer remains a separate workflow. No production migration or main merge.
