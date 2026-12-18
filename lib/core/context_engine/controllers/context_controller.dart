@@ -95,8 +95,6 @@ class ContextController extends Notifier<EntityContext> {
           !isAuthenticated ||
           !ref.read(isAuthenticatedProvider) ||
           initiatingUserId == null ||
-          initiatingProfileId == null ||
-          initiatingProfileId.isEmpty ||
           SupabaseService.instance.currentUserId != initiatingUserId ||
           initiatingAuthSessionId == null ||
           sync.currentAuthSessionId != initiatingAuthSessionId) {
@@ -104,11 +102,16 @@ class ContextController extends Notifier<EntityContext> {
       }
       final session = ref.read(sessionProvider);
       if (session is! AuthenticatedSession ||
-          session.userId != initiatingUserId ||
-          session.profile?['id']?.toString() != initiatingProfileId) {
+          session.userId != initiatingUserId) {
         return false;
       }
-      return true;
+      final currentProfileId = session.profile?['id']?.toString();
+      // When the profile row is RLS-hidden, keep this request valid only
+      // while it remains hidden. The session-bound RPC supplies the profile
+      // ID and the backend remains the authority for its identity.
+      return initiatingProfileId == null
+          ? currentProfileId == null
+          : currentProfileId == initiatingProfileId;
     }
 
     bool isCurrentRefresh({String? profileId}) {
@@ -132,20 +135,24 @@ class ContextController extends Notifier<EntityContext> {
         return false;
       }
       final currentProfileId = session.profile?['id']?.toString();
-      final expectedProfileId = profileId ?? initiatingProfileId;
-      if (profileId != null &&
-          initiatingProfileId != null &&
-          profileId != initiatingProfileId) {
+      if (initiatingProfileId != null) {
+        if (currentProfileId != initiatingProfileId ||
+            (profileId != null && profileId != initiatingProfileId)) {
+          return false;
+        }
+      } else if (currentProfileId != null) {
+        // A profile refresh supersedes this hidden-profile request; its
+        // listener starts a new context initialization with the profile ID.
         return false;
       }
-      return expectedProfileId == null || currentProfileId == expectedProfileId;
+      // If the profile row is hidden, profileId comes from the authenticated
+      // session-bound RPC and is checked again against authorized contexts.
+      return true;
     }
 
     if (isAuthenticated &&
         (initiatingUserId == null ||
             initiatingUserId.isEmpty ||
-            initiatingProfileId == null ||
-            initiatingProfileId.isEmpty ||
             initiatingAuthSessionId == null)) {
       state = const EntityContext(isGuest: false, isLoading: false);
       return;
