@@ -1000,7 +1000,7 @@ class MarketplaceRemoteDataSource {
   Future<List<Map<String, dynamic>>> fetchHomepagePromotedListings({
     int limit = 32,
   }) async {
-    final boundedLimit = limit.clamp(1, 32);
+    final boundedLimit = limit.clamp(1, 32).toInt();
     try {
       final response = await _client
           .schema('marketplace')
