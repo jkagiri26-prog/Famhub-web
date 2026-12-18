@@ -710,7 +710,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                 ),
               ],
             ),
-            PromotedListingsCarousel(listings: listings),
+            PromotedListingsCarousel(listings: listings, compact: false),
           ],
         ),
       );
