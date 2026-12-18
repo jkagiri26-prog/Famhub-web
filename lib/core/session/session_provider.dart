@@ -124,7 +124,9 @@ class SessionController extends Notifier<AppSession> {
             profile: const {},
             hasProfile: true,
             workspaceIds: savedWorkspaceIds,
-            defaultWorkspaceId: savedWorkspaceIds.first,
+            // The profile row (and therefore current_workspace_id) is not
+            // readable. Membership order is not an authoritative default.
+            defaultWorkspaceId: null,
             hasCompletedOnboarding: true,
           );
           return SessionStatus.authenticated;
@@ -169,8 +171,7 @@ class SessionController extends Notifier<AppSession> {
         profile: profile,
         hasProfile: true,
         workspaceIds: workspaceIds,
-        defaultWorkspaceId: defaultWorkspaceId ??
-            (workspaceIds.isNotEmpty ? workspaceIds.first : null),
+        defaultWorkspaceId: defaultWorkspaceId,
         hasCompletedOnboarding: workspaceIds.isNotEmpty,
       );
       return SessionStatus.authenticated;
@@ -426,8 +427,9 @@ class SessionController extends Notifier<AppSession> {
 
     final persistedIds =
         result.workspaceIds.isNotEmpty ? result.workspaceIds : workspaces;
-    final defaultWorkspaceId = result.defaultWorkspaceId ??
-        (persistedIds.isNotEmpty ? persistedIds.first : null);
+    // The Edge Function persisted the selections. Its returned default (or
+    // the authoritative profile field) is used; membership order is not a
+    // substitute for a missing default selection.
 
     // The Edge Function persisted the selections. Re-fetch the authoritative
     // profile row (is_complete / current_workspace_id were updated server-side)
@@ -446,6 +448,8 @@ class SessionController extends Notifier<AppSession> {
       );
     }
     if (!isCurrentOperation()) return staleResult();
+    final defaultWorkspaceId = result.defaultWorkspaceId ??
+        profile?['current_workspace_id']?.toString();
     if (profile?['id']?.toString() != initiatingProfileId ||
         (result.profileId != null &&
             result.profileId != initiatingProfileId)) {
