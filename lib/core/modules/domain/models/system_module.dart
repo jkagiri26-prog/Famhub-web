@@ -58,21 +58,15 @@ class SystemModule {
     this.bottomNavVisible = false,
     this.quickActionVisible = false,
     this.launcherVisible = false,
-
-    // ── Device (no restrictions) ──
     this.desktopOnly = false,
     this.mobileOnly = false,
     this.tabletOnly = false,
-
-    // ── Governance (defaults) ──
     this.premiumOnly = false,
     this.requiresSubscription = false,
     this.requiresEntity = false,
     this.requiresFarm = false,
     this.requiresBusiness = false,
     this.requiresVerification = false,
-
-    // ── Display (defaults) ──
     this.displayOrder = 999,
     this.badgeText,
     this.badgeColor,
@@ -88,6 +82,11 @@ class SystemModule {
   });
 
   factory SystemModule.fromMap(Map<String, dynamic> map) {
+    final requiredSubscription =
+        map['required_subscription']?.toString().trim().toLowerCase() ?? '';
+    final explicitlyRequiresSubscription =
+        map['requires_subscription'] == true;
+
     return SystemModule(
       moduleKey: map['module_key']?.toString() ?? '',
       displayName: map['module_name']?.toString() ?? map['display_name']?.toString() ?? 'Unknown',
@@ -103,8 +102,11 @@ class SystemModule {
       mobileOnly: map['mobile_only'] ?? false,
       tabletOnly: map['tablet_only'] ?? false,
       premiumOnly: map['is_premium'] == true || map['premium_only'] == true,
-      requiresSubscription: map['requires_subscription'] == true ||
-          (map['required_subscription']?.toString().trim().isNotEmpty ?? false),
+      // The backend uses 'free' to label modules available on the free tier.
+      // It must not be interpreted as a paid subscription requirement:
+      // doing so blocks the Profile dependency and consequently Farm itself.
+      requiresSubscription: explicitlyRequiresSubscription ||
+          (requiredSubscription.isNotEmpty && requiredSubscription != 'free'),
       requiresEntity: map['requires_entity'] ?? false,
       requiresFarm: map['requires_farm'] ?? false,
       requiresBusiness: map['requires_business'] ?? false,

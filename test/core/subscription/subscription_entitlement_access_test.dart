@@ -230,6 +230,39 @@ void main() {
       expect(module.premiumOnly, isTrue);
       expect(module.requiresSubscription, isTrue);
     });
+
+    test('free-tier module metadata does not require a paid entitlement', () {
+      final module = SystemModule.fromMap({
+        'module_key': 'profile',
+        'module_name': 'Profile',
+        'is_enabled': true,
+        'is_premium': false,
+        'required_subscription': 'free',
+      });
+      expect(module.requiresSubscription, isFalse);
+      expect(module.premiumOnly, isFalse);
+    });
+
+    test('free-tier label is case and whitespace insensitive', () {
+      final module = SystemModule.fromMap({
+        'module_key': 'profile',
+        'module_name': 'Profile',
+        'is_enabled': true,
+        'required_subscription': ' FREE ',
+      });
+      expect(module.requiresSubscription, isFalse);
+    });
+
+    test('explicit paid requirement remains enforced', () {
+      final module = SystemModule.fromMap({
+        'module_key': 'farm_management',
+        'module_name': 'Farm Management',
+        'is_enabled': true,
+        'requires_subscription': true,
+        'required_subscription': 'free',
+      });
+      expect(module.requiresSubscription, isTrue);
+    });
   });
 
 }
