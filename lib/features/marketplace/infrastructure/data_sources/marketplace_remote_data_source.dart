@@ -1007,7 +1007,7 @@ class MarketplaceRemoteDataSource {
           .eq('status', 'active')
           .eq('is_promoted', true)
           .order('created_at', ascending: false)
-          .limit(limit.clamp(1, 32));
+          .limit(limit.clamp(1, 32).toInt());
       return (response as List).cast<Map<String, dynamic>>();
     } on PostgrestException catch (e) {
       throw Exception('Failed to fetch homepage promoted listings: ${e.message}');
