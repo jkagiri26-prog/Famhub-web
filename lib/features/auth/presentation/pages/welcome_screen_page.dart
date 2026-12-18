@@ -19,7 +19,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Available ecosystem features shown on welcome screen
 const List<_EcosystemFeature> _features = [
@@ -65,9 +64,9 @@ class WelcomeScreenPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseTheme = Theme.of(context);
-    final theme = baseTheme.copyWith(
-      textTheme: GoogleFonts.interTextTheme(baseTheme.textTheme),
-    );
+    // Inherit the app's bundled/system text theme. Avoid fetching Google Fonts
+    // on the first unauthenticated screen, especially on limited connections.
+    final theme = baseTheme;
     final colorScheme = theme.colorScheme;
     final size = MediaQuery.of(context).size;
     final isMobile = size.width < 600;
