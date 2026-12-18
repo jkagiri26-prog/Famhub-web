@@ -55,17 +55,46 @@ class ContextSyncService {
 
   /// Fetch the canonical authenticated context through the session-bound RPC.
   ///
-  /// The server derives the user, profile and Auth session from the verified
-  /// request. No caller-supplied identity values are sent.
+  /// When a new Auth session has no context row bound to it, ask the backend
+  /// to restore the profile's last active context. The RPC derives identity
+  /// from auth.uid(), locks the current session/profile/context in order, and
+  /// revalidates the saved workspace, entity, membership and role before
+  /// rebinding it. No caller-supplied identity or workspace is sent.
   Future<Map<String, dynamic>?> fetchUserContext() async {
     final authUserId = SupabaseService.instance.currentUserId;
     final authSessionId = currentAuthSessionId;
     if (authUserId == null || authSessionId == null) return null;
 
-    final response = await SupabaseService.instance.client
+    var response = await _fetchCurrentWorkspaceContext();
+    if (currentAuthSessionId != authSessionId) return null;
+
+    var context = parseUserContext(response, expectedUserId: authUserId);
+    if (context == null) {
+      await SupabaseService.instance.client
+          .schema('users')
+          .rpc('restore_current_workspace_context');
+      if (currentAuthSessionId != authSessionId) return null;
+
+      response = await _fetchCurrentWorkspaceContext();
+      if (currentAuthSessionId != authSessionId) return null;
+      context = parseUserContext(response, expectedUserId: authUserId);
+    }
+
+    return context;
+  }
+
+  Future<Object?> _fetchCurrentWorkspaceContext() {
+    return SupabaseService.instance.client
         .schema('users')
         .rpc('get_current_workspace_context');
+  }
 
+  /// Parse the canonical RPC response without inferring missing identifiers.
+  /// Accepts the JSON object form and PostgREST's one-row list form.
+  static Map<String, dynamic>? parseUserContext(
+    Object? response, {
+    required String expectedUserId,
+  }) {
     Map<String, dynamic>? context;
     if (response is List && response.isNotEmpty && response.first is Map) {
       context = Map<String, dynamic>.from(response.first as Map);
@@ -81,13 +110,12 @@ class ContextSyncService {
     final roleId = _nonEmptyString(context['roleId']);
     final role = _nonEmptyString(context['role']);
 
-    if (userId != authUserId ||
+    if (userId != expectedUserId ||
         profileId == null ||
         workspaceId == null ||
         entityId == null ||
         roleId == null ||
-        role == null ||
-        currentAuthSessionId != authSessionId) {
+        role == null) {
       return null;
     }
 
@@ -102,7 +130,7 @@ class ContextSyncService {
     };
   }
 
-  String? _nonEmptyString(Object? value) {
+  static String? _nonEmptyString(Object? value) {
     if (value is! String) return null;
     final normalized = value.trim();
     return normalized.isEmpty ? null : normalized;
