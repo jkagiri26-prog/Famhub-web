@@ -228,9 +228,10 @@ class ContextController extends Notifier<EntityContext> {
       return;
     }
 
-    // Startup reconciliation (READ-ONLY): align the displayed workspace with
-    // the authoritative active entity context before publishing the context.
-    // This never activates a context or mutates entity_context_sessions.
+    // The context sync service first attempts a session-bound read and, only
+    // when needed, asks the backend to rebind the profile's saved context to
+    // this verified Auth session. This display reconciliation remains
+    // read-only: it never chooses or activates a different workspace.
     bool reconciled;
     try {
       reconciled = await ref
