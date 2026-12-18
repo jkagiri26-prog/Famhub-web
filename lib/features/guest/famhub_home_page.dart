@@ -374,47 +374,39 @@ class FamhubHomePage extends ConsumerWidget {
           ),
 
         // ── Scrollable Content ──
+        // Build homepage sections on demand as they approach the viewport.
+        // This keeps below-the-fold sections from doing work during first paint.
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                // ════════════════════════════════════════════
-                // SECTION 1: SPLIT-SCREEN HERO CAROUSEL
-                // Auth CTAs (Get Started / Explore as Guest) hidden for
-                // authenticated users; the carousel always displays.
-                // ════════════════════════════════════════════
-                _buildHeroSection(
-                  context,
+          child: Builder(
+            builder: (scrollContext) {
+              final sectionBuilders = <WidgetBuilder>[
+                // SECTION 1: Hero carousel.
+                (sectionContext) => _buildHeroSection(
+                  sectionContext,
                   theme,
                   colorScheme,
                   isMobile,
                   isAuthenticated,
                 ),
-
-                // ════════════════════════════════════════════
-                // WEATHER BAND (authenticated only)
-                // Compact current-conditions summary; tapping opens
-                // the dedicated Weather page.
-                // ════════════════════════════════════════════
+                // Authenticated-only weather band.
                 if (isAuthenticated)
-                  _buildWeatherSection(context, ref, theme, isMobile),
-
-                // ════════════════════════════════════════════
-                // SECTION 2: IMPACT NUMBERS (Count-up style)
-                // ════════════════════════════════════════════
-                _buildImpactSection(
+                  (sectionContext) => _buildWeatherSection(
+                    sectionContext,
+                    ref,
+                    theme,
+                    isMobile,
+                  ),
+                // SECTION 2: Impact numbers.
+                (sectionContext) => _buildImpactSection(
                   theme,
                   colorScheme,
                   isMobile,
                   isTablet,
                   size,
                 ),
-
-                // ════════════════════════════════════════════
-                // SECTION 3: Vunio MODULES (2 vertical + scrollable)
-                // ════════════════════════════════════════════
-                _buildFamhubModulesSection(
-                  context,
+                // SECTION 3: Module showcase.
+                (sectionContext) => _buildFamhubModulesSection(
+                  sectionContext,
                   ref,
                   theme,
                   colorScheme,
@@ -422,47 +414,56 @@ class FamhubHomePage extends ConsumerWidget {
                   isTablet,
                   size,
                 ),
-
-                // ════════════════════════════════════════════
-                // SECTION 4: MARKETPLACE LISTINGS PREVIEW
-                // ════════════════════════════════════════════
-                _buildMarketplacePreview(context, ref, colorScheme, isMobile),
-
-                // ════════════════════════════════════════════
-                // SECTION 5: WHY CHOOSE Vunio
-                // ════════════════════════════════════════════
-                _buildWhyChooseSection(
+                // SECTION 4: Marketplace preview.
+                (sectionContext) => _buildMarketplacePreview(
+                  sectionContext,
+                  ref,
+                  colorScheme,
+                  isMobile,
+                ),
+                // SECTION 5: Why choose Vunio.
+                (sectionContext) => _buildWhyChooseSection(
                   theme,
                   colorScheme,
                   isMobile,
                   isTablet,
                   size,
                 ),
-
-                // ════════════════════════════════════════════
-                // SECTION 6: SUCCESS STORIES / TESTIMONIALS
-                // ════════════════════════════════════════════
-                _buildTestimonialSection(context, theme, colorScheme, isMobile),
-
-                // ════════════════════════════════════════════
-                // SECTION 7: FINAL CTA
-                // (guest-only — Create Your Free Account)
-                // ════════════════════════════════════════════
+                // SECTION 6: Testimonials.
+                (sectionContext) => _buildTestimonialSection(
+                  sectionContext,
+                  theme,
+                  colorScheme,
+                  isMobile,
+                ),
+                // SECTION 7: Guest-only final CTA.
                 if (!isAuthenticated)
-                  _buildFinalCtaSection(theme, colorScheme, isMobile),
-
-                // ════════════════════════════════════════════
-                // SECTION 8: FOOTER
-                // ════════════════════════════════════════════
-                _buildFooterSection(
-                  theme,
+                  (sectionContext) => _buildFinalCtaSection(
+                    theme,
+                    colorScheme,
+                    isMobile,
+                  ),
+                // SECTION 8: Footer.
+                (sectionContext) => _buildFooterSection(
                   colorScheme,
                   isMobile,
                   isTablet,
                   size,
                 ),
-              ],
-            ),
+              ];
+
+              return CustomScrollView(
+                slivers: [
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (sectionContext, index) =>
+                          sectionBuilders[index](sectionContext),
+                      childCount: sectionBuilders.length,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],
