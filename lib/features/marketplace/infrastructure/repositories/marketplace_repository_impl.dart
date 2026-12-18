@@ -324,6 +324,12 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
   }
 
   @override
+  Future<List<Listing>> fetchPromotedListingsPreview({int limit = 32}) async {
+    final data = await dataSource.fetchPromotedListingsPreview(limit: limit);
+    return _enrichWithSellerProfiles(data);
+  }
+
+  @override
   Future<List<ListingSpecification>> fetchListingSpecifications(
     String variantId,
   ) {
