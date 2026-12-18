@@ -22,6 +22,17 @@ abstract class MarketplaceRepository {
     List<ListingStatus>? statusFilter,
   });
 
+  /// Fetch a bounded set of active promoted listings for the homepage preview.
+  ///
+  /// The default preserves compatibility with demo and test repositories;
+  /// production implementations should apply these filters on the server.
+  Future<List<Listing>> fetchPromotedListingsPreview({int limit = 32}) async {
+    final listings = await fetchListings(
+      statusFilter: [ListingStatus.active],
+    );
+    return listings.where((listing) => listing.isPromoted).take(limit).toList();
+  }
+
   Future<Listing?> fetchListingById(String id);
 
   /// Read public specifications attached to the listing's canonical product
