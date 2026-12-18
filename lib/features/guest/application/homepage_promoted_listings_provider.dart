@@ -10,12 +10,9 @@ import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart
 /// marketplace listings. The homepage heading remains Marketplace.
 final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) async {
   final repository = ref.read(marketplaceRepositoryProvider);
-  final eligible = (await repository.fetchListings())
-      .where(
-        (listing) =>
-            listing.status == ListingStatus.active && listing.isPromoted,
-      )
-      .toList();
+  // Fetch only a bounded set of active promoted listings for the homepage.
+  // The Marketplace feed continues to use its existing full listing query.
+  final eligible = await repository.fetchPromotedListingsPreview(limit: 32);
 
   // Shuffle on each provider load so the same sellers/categories do not
   // always occupy the first positions.
