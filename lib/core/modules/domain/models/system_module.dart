@@ -43,11 +43,16 @@ class SystemModule {
   final bool pinned;
 
   const SystemModule({
+    // ── Required ──
     required this.moduleKey,
     required this.displayName,
     required this.isEnabled,
+
+    // ── Core state (defaults) ──
     this.maintenanceMode = false,
     this.maintenanceMessage,
+
+    // ── Visibility (defaults) ──
     this.dashboardVisible = false,
     this.sidebarVisible = false,
     this.bottomNavVisible = false,
@@ -106,6 +111,8 @@ class SystemModule {
       requiresFarm: map['requires_farm'] ?? false,
       requiresBusiness: map['requires_business'] ?? false,
       requiresVerification: map['requires_verification'] ?? false,
+      // Live `system.modules` exposes `sort_order`; `display_order` is kept
+      // for forward compatibility. Ordering: display_order -> sort_order -> 999.
       displayOrder:
           (map['display_order'] as num?)?.toInt() ??
           (map['sort_order'] as num?)?.toInt() ??
