@@ -378,7 +378,7 @@ class FamhubHomePage extends ConsumerWidget {
         // This keeps below-the-fold sections from doing work during first paint.
         Expanded(
           child: Builder(
-            builder: (scrollContext) {
+            builder: (_) {
               final sectionBuilders = <WidgetBuilder>[
                 // SECTION 1: Hero carousel.
                 (sectionContext) => _buildHeroSection(
@@ -445,6 +445,7 @@ class FamhubHomePage extends ConsumerWidget {
                   ),
                 // SECTION 8: Footer.
                 (sectionContext) => _buildFooterSection(
+                  theme,
                   colorScheme,
                   isMobile,
                   isTablet,
