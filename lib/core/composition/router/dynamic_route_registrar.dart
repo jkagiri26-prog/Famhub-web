@@ -108,8 +108,10 @@ class ModulePageRegistry {
 /// DYNAMIC ROUTE REGISTRAR
 /// ============================================================
 ///
-/// Builds a GoRouter from the current set of enabled RuntimeModules.
-/// Only enabled, non-maintenance modules get routes registered.
+/// Builds a GoRouter from runtime modules plus stable canonical workspace
+/// routes. Ordinary module routes require an enabled runtime module; canonical
+/// workspace URLs remain registered and enforce availability in their route
+/// gate so startup timing cannot produce a false 404.
 /// ============================================================
 class DynamicRouteRegistrar {
   static List<(String, String)> routeSignature(
