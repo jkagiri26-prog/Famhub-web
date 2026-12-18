@@ -244,7 +244,7 @@ class ActiveWorkspaceNotifier extends Notifier<Workspace> {
         profileId.isEmpty ||
         session is! AuthenticatedSession ||
         session.userId != authenticatedUserId ||
-        sessionProfileId != profileId ||
+        (sessionProfileId != null && sessionProfileId != profileId) ||
         !session.workspaceIds.contains(workspaceId) ||
         SupabaseService.instance.currentUserId != authenticatedUserId) {
       clearDisplayedWorkspace();
