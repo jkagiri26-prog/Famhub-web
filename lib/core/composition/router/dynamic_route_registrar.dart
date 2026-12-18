@@ -116,7 +116,12 @@ class DynamicRouteRegistrar {
     List<RuntimeModule> enabledModules,
   ) {
     final signature = <(String, String)>[];
-    final workspaceBuilders = _workspaceBuilders(enabledModules);
+    // Canonical workspace URLs are stable route identities. Runtime access
+    // is enforced by _WorkspaceLandingRoute after navigation; it must not
+    // determine whether GoRouter knows the URL at all. This also prevents the
+    // dashboard's root dispatcher from navigating to /farm before the async
+    // runtime module registry has finished loading.
+    final workspaceBuilders = _registeredWorkspaceBuilders();
     for (final module in enabledModules) {
       if (!module.isEnabled ||
           module.maintenanceMode ||
@@ -202,7 +207,10 @@ class DynamicRouteRegistrar {
 
   static List<RouteBase> _buildRoutes(List<RuntimeModule> enabledModules) {
     final moduleRoutes = <GoRoute>[];
-    final workspaceBuilders = _workspaceBuilders(enabledModules);
+    // Keep canonical workspace routes registered independently of async
+    // module loading. The landing route still verifies module availability,
+    // active context, and authorization before rendering the workspace.
+    final workspaceBuilders = _registeredWorkspaceBuilders();
 
     for (final module in enabledModules) {
       if (!module.isEnabled || module.maintenanceMode) continue;
@@ -377,19 +385,11 @@ class DynamicRouteRegistrar {
 
   static const _workspaceKeys = ['farm_management', 'admin_console', 'trader'];
 
-  static Map<String, ModulePageBuilder> _workspaceBuilders(
-    List<RuntimeModule> modules,
-  ) {
+  static Map<String, ModulePageBuilder> _registeredWorkspaceBuilders() {
     final builders = <String, ModulePageBuilder>{};
-    for (final module in modules) {
-      if (!module.isEnabled || module.maintenanceMode) continue;
-      final key = _canonicalWorkspaceKey(module.moduleId);
-      if (key == null) continue;
-      final builder = _workspacePageBuilder(module.moduleId);
-      if (builder == null) continue;
-      if (!builders.containsKey(key) || module.moduleId == key) {
-        builders[key] = builder;
-      }
+    for (final key in _workspaceKeys) {
+      final builder = ModulePageRegistry.resolve(key);
+      if (builder != null) builders[key] = builder;
     }
     return builders;
   }
@@ -398,10 +398,6 @@ class DynamicRouteRegistrar {
     if (_workspaceKeys.contains(moduleId)) return moduleId;
     return moduleId == 'commerce' ? 'trader' : null;
   }
-
-  static ModulePageBuilder? _workspacePageBuilder(String moduleId) =>
-      ModulePageRegistry.resolve(moduleId) ??
-      (moduleId == 'commerce' ? ModulePageRegistry.resolve('trader') : null);
 
   static (String, String) _workspaceRoute(String key) {
     final route = WorkspaceDashboardCatalog.workspaceRouteForModuleKey(key);
