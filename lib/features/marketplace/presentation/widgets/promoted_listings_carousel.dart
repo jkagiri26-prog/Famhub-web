@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/listing.dart';
 import 'listing_tile.dart';
 
-/// Center-focused homepage preview with an effectively endless circular loop.
-/// Standard Marketplace card sizing is retained; only carousel motion differs.
+/// Compact homepage preview. Only the highlighted card resolves its image;
+/// the next image starts loading when that listing becomes highlighted.
 class PromotedListingsCarousel extends StatefulWidget {
   final List<Listing> listings;
 
