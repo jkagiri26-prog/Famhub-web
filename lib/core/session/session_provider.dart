@@ -427,11 +427,9 @@ class SessionController extends Notifier<AppSession> {
 
     final persistedIds =
         result.workspaceIds.isNotEmpty ? result.workspaceIds : workspaces;
-    // The Edge Function persisted the selections. Its returned default (or
-    // the authoritative profile field) is used; membership order is not a
-    // substitute for a missing default selection.
-
-    // The Edge Function persisted the selections. Re-fetch the authoritative
+    // Use the backend's returned default (or the authoritative profile field);
+    // membership order is not a substitute for a missing default selection.
+    // Re-fetch the authoritative
     // profile row (is_complete / current_workspace_id were updated server-side)
     // and publish it alongside the workspace state so the database remains the
     // source of truth. Fall back to the profile echoed by the response.
