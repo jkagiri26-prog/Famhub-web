@@ -992,6 +992,32 @@ class MarketplaceRemoteDataSource {
     }
   }
 
+  /// Fetch a bounded candidate set for the homepage Marketplace preview.
+  ///
+  /// Filtering is performed by PostgREST so unrelated/non-promoted listings
+  /// are never transferred to the homepage. The client still selects a
+  /// category-diverse subset of up to eight from these candidates.
+  Future<List<Map<String, dynamic>>> fetchHomepagePromotedListings({
+    int limit = 32,
+  }) async {
+    final boundedLimit = limit.clamp(1, 32).toInt();
+    try {
+      final response = await _client
+          .schema('marketplace')
+          .from('listings')
+          .select(_listingSelectQuery)
+          .eq('status', 'active')
+          .eq('is_promoted', true)
+          .order('created_at', ascending: false)
+          .limit(boundedLimit);
+      return (response as List).cast<Map<String, dynamic>>();
+    } on PostgrestException catch (e) {
+      throw Exception('Failed to fetch homepage promoted listings: ${e.message}');
+    } catch (e) {
+      throw Exception('Failed to fetch homepage promoted listings: $e');
+    }
+  }
+
   /// Fetch a single listing by ID.
   Future<Map<String, dynamic>?> fetchListingById(String id) async {
     try {

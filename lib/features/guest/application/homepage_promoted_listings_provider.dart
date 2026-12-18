@@ -5,12 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:famhub_app/features/marketplace/application/providers/marketplace_provider.dart';
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
 import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart';
+import 'package:famhub_app/features/marketplace/domain/repositories/homepage_promoted_listings_repository.dart';
 
 /// Supplies the homepage with a category-diverse preview of active promoted
 /// marketplace listings. The homepage heading remains Marketplace.
 final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) async {
   final repository = ref.read(marketplaceRepositoryProvider);
-  final eligible = (await repository.fetchListings())
+  // Fetch a bounded candidate set from Supabase instead of downloading the
+  // entire Marketplace feed and filtering it on the homepage.
+  final candidates = repository is HomepagePromotedListingsRepository
+      ? await repository.fetchHomepagePromotedListings(limit: 32)
+      : await repository.fetchListings();
+  final eligible = candidates
       .where(
         (listing) =>
             listing.status == ListingStatus.active && listing.isPromoted,

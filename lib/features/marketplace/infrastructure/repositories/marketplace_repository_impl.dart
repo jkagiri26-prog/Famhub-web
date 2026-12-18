@@ -20,6 +20,7 @@ import 'package:famhub_app/features/marketplace/domain/models/listing_publicatio
 import 'package:famhub_app/features/marketplace/domain/models/listing_specification.dart';
 import 'package:famhub_app/features/marketplace/domain/models/marketplace_order.dart';
 import 'package:famhub_app/features/marketplace/domain/repositories/marketplace_repository.dart';
+import 'package:famhub_app/features/marketplace/domain/repositories/homepage_promoted_listings_repository.dart';
 import 'package:famhub_app/features/marketplace/infrastructure/data_sources/marketplace_remote_data_source.dart';
 
 /// Local mapper implementation for marketplace listing JSON payloads.
@@ -83,7 +84,8 @@ class ListingMapper {
 ///
 /// Delegates data operations to [MarketplaceRemoteDataSource]
 /// and maps raw data to domain entities via [ListingMapper].
-class MarketplaceRepositoryImpl implements MarketplaceRepository {
+class MarketplaceRepositoryImpl
+    implements MarketplaceRepository, HomepagePromotedListingsRepository {
   final MarketplaceRemoteDataSource dataSource;
 
   MarketplaceRepositoryImpl(this.dataSource);
@@ -320,6 +322,12 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
       sellerId: sellerId,
       statusFilter: statusValue,
     );
+    return _enrichWithSellerProfiles(data);
+  }
+
+  @override
+  Future<List<Listing>> fetchHomepagePromotedListings({int limit = 32}) async {
+    final data = await dataSource.fetchHomepagePromotedListings(limit: limit);
     return _enrichWithSellerProfiles(data);
   }
 
