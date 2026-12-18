@@ -427,12 +427,10 @@ class SessionController extends Notifier<AppSession> {
 
     final persistedIds =
         result.workspaceIds.isNotEmpty ? result.workspaceIds : workspaces;
-    // Use the backend's returned default (or the authoritative profile field);
-    // membership order is not a substitute for a missing default selection.
-    // Re-fetch the authoritative
-    // profile row (is_complete / current_workspace_id were updated server-side)
-    // and publish it alongside the workspace state so the database remains the
-    // source of truth. Fall back to the profile echoed by the response.
+    // Re-fetch the authoritative profile row (is_complete /
+    // current_workspace_id were updated server-side) and publish it alongside
+    // the workspace state. Use the backend-returned default or the profile's
+    // current_workspace_id; membership order is not an authoritative default.
     Map<String, dynamic>? profile = result.profile ?? current.profile;
     try {
       final fresh = await _loadProfile(initiatingUserId);
