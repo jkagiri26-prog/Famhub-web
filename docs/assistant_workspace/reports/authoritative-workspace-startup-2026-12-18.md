@@ -35,6 +35,6 @@ The authenticated workspace display could be initialized from inferred or synthe
 ## Validation
 
 - Reviewed the four-file branch diff against `main`; it contains only the changes described above.
-- Confirmed the branch is four commits ahead of `main` and has no base-branch divergence at comparison time.
+- Confirmed the source diff is limited to the four listed files, plus this report; the branch has no base-branch divergence at comparison time.
 - Flutter analyze, automated tests, browser refresh/back-forward tests, and live authenticated-session verification were not run in this environment. These remain required before considering the behavior runtime-verified.
 - In particular, verify that a fresh login lands on the backend's active workspace; missing/ambiguous context must not display a fabricated workspace; browser back/forward within one app runtime should still restore only a currently authorized context.
