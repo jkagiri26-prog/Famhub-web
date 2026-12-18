@@ -14,20 +14,23 @@ class ListingTile extends ConsumerWidget {
   final Listing listing;
   final bool compact;
   final bool showPromotedBadge;
+  final bool loadImage;
 
   const ListingTile({
     super.key,
     required this.listing,
     this.compact = false,
     this.showPromotedBadge = true,
+    this.loadImage = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final showBadge = listing.status != ListingStatus.active;
 
-    final resolvedImages =
-        ref.watch(listingImageUrlsProvider(listing.id)).value ?? const [];
+    final resolvedImages = loadImage
+        ? ref.watch(listingImageUrlsProvider(listing.id)).value ?? const []
+        : const <String>[];
 
     return GestureDetector(
       onTap: () {

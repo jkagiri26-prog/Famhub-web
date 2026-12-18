@@ -5,16 +5,17 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/listing.dart';
 import 'listing_tile.dart';
 
-/// Compact, center-focused marketplace preview carousel.
-///
-/// The active listing is slightly enlarged, adjacent listings remain visible,
-/// and autoplay pauses while the user is touching or swiping the carousel.
+/// Shared circular promoted-listings carousel for Home and Marketplace.
+/// Only the highlighted listing resolves its image; the next starts loading
+/// when it becomes highlighted. Card density is selected by the caller.
 class PromotedListingsCarousel extends StatefulWidget {
   final List<Listing> listings;
+  final bool compact;
 
   const PromotedListingsCarousel({
     super.key,
     required this.listings,
+    this.compact = false,
   });
 
   @override
@@ -23,6 +24,7 @@ class PromotedListingsCarousel extends StatefulWidget {
 }
 
 class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
+  static const _initialVirtualPage = 10000;
   static const _rotationInterval = Duration(seconds: 5);
   static const _resumeDelay = Duration(seconds: 6);
 
@@ -36,7 +38,13 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.30);
+    _activeIndex = widget.listings.isEmpty
+        ? 0
+        : _initialVirtualPage % widget.listings.length;
+    _pageController = PageController(
+      initialPage: _initialVirtualPage,
+      viewportFraction: 0.30,
+    );
   }
 
   @override
@@ -62,12 +70,8 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
       _cancelRotation();
       return;
     }
-    if (_activeIndex >= widget.listings.length) {
-      _activeIndex = 0;
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(0);
-      }
-    }
+
+    _activeIndex = _currentVirtualPage % widget.listings.length;
     _scheduleRotation();
   }
 
@@ -98,16 +102,21 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     if (!mounted || !_pageController.hasClients || widget.listings.length < 2) {
       return;
     }
-    final nextIndex = (_activeIndex + 1) % widget.listings.length;
+    final currentPage = _currentVirtualPage;
     _pageController.animateToPage(
-      nextIndex,
+      currentPage + 1,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOutCubic,
     );
     _scheduleRotation();
   }
 
-  void _onPageChanged(int index) {
+  int get _currentVirtualPage => _pageController.hasClients
+      ? (_pageController.page?.round() ?? _initialVirtualPage)
+      : _initialVirtualPage;
+
+  void _onPageChanged(int virtualIndex) {
+    final index = virtualIndex % widget.listings.length;
     if (_activeIndex == index) return;
     setState(() => _activeIndex = index);
     if (!_isInteracting) _scheduleRotation();
@@ -139,10 +148,12 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
             onPointerCancel: _onPointerUp,
             child: PageView.builder(
               controller: _pageController,
-              itemCount: widget.listings.length,
+              // No itemCount: virtual pages repeat the finite listing set
+              // continuously, so reaching either end never exposes a gap.
               onPageChanged: _onPageChanged,
               physics: const BouncingScrollPhysics(),
-              itemBuilder: (context, index) {
+              itemBuilder: (context, virtualIndex) {
+                final listingIndex = virtualIndex % widget.listings.length;
                 return AnimatedBuilder(
                   animation: _pageController,
                   child: Padding(
@@ -151,9 +162,10 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                       vertical: 4,
                     ),
                     child: ListingTile(
-                      listing: widget.listings[index],
-                      compact: true,
-                      showPromotedBadge: false,
+                      listing: widget.listings[listingIndex],
+                      compact: widget.compact,
+                      showPromotedBadge: true,
+                      loadImage: listingIndex == _activeIndex,
                     ),
                   ),
                   builder: (context, child) {
@@ -162,7 +174,8 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                         _pageController.position.haveDimensions) {
                       final page = _pageController.page ??
                           _pageController.initialPage.toDouble();
-                      distance = (page - index).abs().clamp(0.0, 1.0).toDouble();
+                      distance =
+                          (page - virtualIndex).abs().clamp(0.0, 1.0).toDouble();
                     }
                     final scale = 1.04 - (distance * 0.12);
                     return Transform.scale(
