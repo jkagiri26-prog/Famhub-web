@@ -14,7 +14,8 @@ final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) asy
   // Fetch a bounded candidate set from Supabase instead of downloading the
   // entire Marketplace feed and filtering it on the homepage.
   final candidates = repository is HomepagePromotedListingsRepository
-      ? await repository.fetchHomepagePromotedListings(limit: 32)
+      ? await (repository as HomepagePromotedListingsRepository)
+          .fetchHomepagePromotedListings(limit: 32)
       : await repository.fetchListings();
   final eligible = candidates
       .where(
