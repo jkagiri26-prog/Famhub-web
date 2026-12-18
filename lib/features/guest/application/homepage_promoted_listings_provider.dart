@@ -6,8 +6,8 @@ import 'package:famhub_app/features/marketplace/application/providers/marketplac
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
 import 'package:famhub_app/features/marketplace/domain/enums/listing_status.dart';
 
-/// Supplies the homepage with a compact, category-diverse preview of active
-/// promoted marketplace listings. The homepage heading remains Marketplace.
+/// Supplies the homepage with a category-diverse preview of active promoted
+/// marketplace listings. The homepage heading remains Marketplace.
 final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) async {
   final repository = ref.read(marketplaceRepositoryProvider);
   final eligible = (await repository.fetchListings())
@@ -36,7 +36,7 @@ final homepagePromotedListingsProvider = FutureProvider<List<Listing>>((ref) asy
 
     if (seenCategories.add(category)) {
       selected.add(listing);
-      if (selected.length == 4) break;
+      if (selected.length == 8) break;
     }
   }
 
