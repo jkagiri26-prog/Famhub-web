@@ -36,9 +36,13 @@ class _BrowserHistoryEvent {
 }
 
 class WorkspaceHistoryRestoreCoordinator {
-  WorkspaceHistoryRestoreCoordinator(this._ref);
+  WorkspaceHistoryRestoreCoordinator(this._ref)
+      : _runtimeKey = DateTime.now().microsecondsSinceEpoch.toString();
 
   final Ref _ref;
+  // Browser history survives a page reload, but its workspace context must
+  // not silently reactivate a workspace from an earlier app session.
+  final String _runtimeKey;
   GoRouter? _router;
   _BrowserHistoryEvent? _browserEvent;
   int _nextBrowserEventId = 0;
@@ -82,6 +86,7 @@ class WorkspaceHistoryRestoreCoordinator {
     extra[workspaceHistoryExtraKey] = <String, Object?>{
       'entryId':
           '${DateTime.now().microsecondsSinceEpoch}-${++_nextEntryId}',
+      'runtimeKey': _runtimeKey,
       'workspaceId': workspaceId,
       'userId': context.userId,
       'profileId': context.profileId,
@@ -104,6 +109,10 @@ class WorkspaceHistoryRestoreCoordinator {
     final routeExtra = _stringKeyedMap(extra);
     if (!routeExtra.containsKey(workspaceHistoryExtraKey)) return null;
     final metadata = _stringKeyedMap(routeExtra[workspaceHistoryExtraKey]);
+    // Ignore history metadata created before this app runtime (including
+    // browser history restored after reload/login). The route will instead
+    // resolve from the backend's currently active workspace context.
+    if (metadata['runtimeKey']?.toString() != _runtimeKey) return null;
     final entryId = metadata['entryId']?.toString();
     if (_handledEventId == event.id &&
         _handledEntryId == entryId &&

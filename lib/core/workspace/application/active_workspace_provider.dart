@@ -61,10 +61,9 @@ class ActiveWorkspaceNotifier extends Notifier<Workspace> {
 
   @override
   Workspace build() {
-    // Start with the persisted default workspace (users.profiles
-    // .current_workspace_id) when available, falling back to the first
-    // restored workspace selection. This keeps the active workspace
-    // consistent with the backend on every startup / refresh.
+    // The session's current_workspace_id is the only acceptable startup
+    // selection. Do not infer a default from membership order or invent a
+    // synthetic workspace while the authoritative entity context is loading.
     final session = ref.watch(sessionProvider);
     final workspaceId = _defaultWorkspaceId(session);
     return Workspace(
@@ -78,9 +77,8 @@ class ActiveWorkspaceNotifier extends Notifier<Workspace> {
     if (session is AuthenticatedSession) {
       final id = session.defaultWorkspaceId;
       if (id != null && id.isNotEmpty) return id;
-      if (session.workspaceIds.isNotEmpty) return session.workspaceIds.first;
     }
-    return 'workspace-default-001';
+    return '';
   }
 
   /// ============================================================
@@ -92,8 +90,9 @@ class ActiveWorkspaceNotifier extends Notifier<Workspace> {
   /// ============================================================
   Future<void> init() async {
     final engine = ref.read(workspaceEngineProvider);
-    final snapshot =
-        await _loadFromStorage(engine, 'workspace-default-001');
+    final workspaceId = state.workspaceId;
+    if (workspaceId.isEmpty) return;
+    final snapshot = await _loadFromStorage(engine, workspaceId);
     if (snapshot != null) {
       state = Workspace.fromSnapshot(snapshot);
     }
@@ -453,8 +452,8 @@ class ActiveWorkspaceNotifier extends Notifier<Workspace> {
   /// ============================================================
   void clear() {
     state = const Workspace(
-      workspaceId: 'workspace-default-001',
-      displayName: 'Default Workspace',
+      workspaceId: '',
+      displayName: 'Workspace',
     );
   }
 

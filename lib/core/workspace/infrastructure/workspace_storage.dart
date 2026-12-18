@@ -11,7 +11,7 @@
 /// ✅ CURRENT STATE (Stage 3):
 ///   - In-memory implementation
 ///   - Stores workspaces in a Map
-///   - Returns default workspace
+///   - Returns null until a real workspace snapshot is saved
 ///
 /// ✅ FUTURE STATE:
 ///   - Supabase Workspace Storage
@@ -85,7 +85,7 @@ abstract class WorkspaceStorage {
 /// ============================================================
 class InMemoryWorkspaceStorage implements WorkspaceStorage {
   /// Currently active workspace ID
-  String _activeWorkspaceId = 'workspace-default-001';
+  String _activeWorkspaceId = '';
 
   /// Stored workspace snapshots by workspace ID
   final Map<String, WorkspaceSnapshot> _workspaces = {};
@@ -101,6 +101,7 @@ class InMemoryWorkspaceStorage implements WorkspaceStorage {
 
   @override
   Future<WorkspaceSnapshot?> loadActiveWorkspace() async {
+    if (_activeWorkspaceId.isEmpty) return null;
     return _workspaces[_activeWorkspaceId] ?? _defaultSnapshot;
   }
 
@@ -119,7 +120,7 @@ class InMemoryWorkspaceStorage implements WorkspaceStorage {
   Future<void> deleteWorkspace(String workspaceId) async {
     _workspaces.remove(workspaceId);
     if (_activeWorkspaceId == workspaceId) {
-      _activeWorkspaceId = 'workspace-default-001';
+      _activeWorkspaceId = '';
     }
   }
 
@@ -147,7 +148,7 @@ class InMemoryWorkspaceStorage implements WorkspaceStorage {
   Future<void> clearAll() async {
     _workspaces.clear();
     _organizationWorkspaces.clear();
-    _activeWorkspaceId = 'workspace-default-001';
+    _activeWorkspaceId = '';
   }
 
   // ── Test Helpers ──

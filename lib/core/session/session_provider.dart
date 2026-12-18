@@ -124,7 +124,9 @@ class SessionController extends Notifier<AppSession> {
             profile: const {},
             hasProfile: true,
             workspaceIds: savedWorkspaceIds,
-            defaultWorkspaceId: savedWorkspaceIds.first,
+            // The profile row (and therefore current_workspace_id) is not
+            // readable. Membership order is not an authoritative default.
+            defaultWorkspaceId: null,
             hasCompletedOnboarding: true,
           );
           return SessionStatus.authenticated;
@@ -169,8 +171,7 @@ class SessionController extends Notifier<AppSession> {
         profile: profile,
         hasProfile: true,
         workspaceIds: workspaceIds,
-        defaultWorkspaceId: defaultWorkspaceId ??
-            (workspaceIds.isNotEmpty ? workspaceIds.first : null),
+        defaultWorkspaceId: defaultWorkspaceId,
         hasCompletedOnboarding: workspaceIds.isNotEmpty,
       );
       return SessionStatus.authenticated;
@@ -426,13 +427,10 @@ class SessionController extends Notifier<AppSession> {
 
     final persistedIds =
         result.workspaceIds.isNotEmpty ? result.workspaceIds : workspaces;
-    final defaultWorkspaceId = result.defaultWorkspaceId ??
-        (persistedIds.isNotEmpty ? persistedIds.first : null);
-
-    // The Edge Function persisted the selections. Re-fetch the authoritative
-    // profile row (is_complete / current_workspace_id were updated server-side)
-    // and publish it alongside the workspace state so the database remains the
-    // source of truth. Fall back to the profile echoed by the response.
+    // Re-fetch the authoritative profile row (is_complete /
+    // current_workspace_id were updated server-side) and publish it alongside
+    // the workspace state. Use the backend-returned default or the profile's
+    // current_workspace_id; membership order is not an authoritative default.
     Map<String, dynamic>? profile = result.profile ?? current.profile;
     try {
       final fresh = await _loadProfile(initiatingUserId);
@@ -446,6 +444,8 @@ class SessionController extends Notifier<AppSession> {
       );
     }
     if (!isCurrentOperation()) return staleResult();
+    final defaultWorkspaceId = result.defaultWorkspaceId ??
+        profile?['current_workspace_id']?.toString();
     if (profile?['id']?.toString() != initiatingProfileId ||
         (result.profileId != null &&
             result.profileId != initiatingProfileId)) {
