@@ -1,4 +1,0 @@
-# SPA fallback is handled by Cloudflare Pages for the application routes below.
-# Keep a scoped rewrite so static assets and .well-known files are never shadowed.
-
-/r/* /index.html 200
