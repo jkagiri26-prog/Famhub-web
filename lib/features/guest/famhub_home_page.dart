@@ -836,7 +836,7 @@ class FamhubHomePage extends ConsumerWidget {
                       style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),
                   )
-                : PromotedListingsCarousel(listings: listings),
+                : PromotedListingsCarousel(listings: listings, compact: true),
           ),
         ],
       ),
