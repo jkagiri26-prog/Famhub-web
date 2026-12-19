@@ -344,7 +344,7 @@ Future<void> _bootstrap() async {
   // Registers all policy rule declarations. Must happen before
   // any policy queries are made. After capability bootstrap.
   try {
-    await bootstrapPolicies();
+    bootstrapPoliciesSync();
     debugPrint('[BOOT] Policy framework bootstrapped successfully.');
   } catch (e, stack) {
     debugPrint('[BOOT] Policy framework bootstrap failed: $e');
