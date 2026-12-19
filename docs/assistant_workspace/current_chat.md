@@ -2046,3 +2046,13 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Recommended next zero-cost candidate: expiry-aware signed-URL reuse/refresh, followed by lazy request behavior and byte/cache measurement. Upload-time derivatives remain a separate future design due to storage and cleanup costs.
 - Report: `docs/assistant_workspace/reports/free-tier-image-delivery-feasibility-audit-2026-12-19.md`.
 - Audit only: no app code, Edge Function, database, Storage, billing, deployment, or `main` changes. Report and handover committed only to `Assistant_workspace`.
+
+
+## 19 December 2026 — Signed image URL lifecycle implementation plan
+
+- Inspected current Marketplace and Agri Connect URL providers and their consumers on Assistant_workspace.
+- Confirmed the display URL providers re-sign when invalidated/reloaded, but have no scheduled refresh ahead of the one-hour URL expiry. Manual image retry remains available.
+- Identified three display URL providers for a narrowly scoped client-only change: Marketplace listing, Agri Connect discussion, and Agri Connect post/comment images. Seller edit provider is kept separate because it combines file IDs and signed URLs.
+- Proposed a shared active-listener-only refresh helper with a 55-minute safety margin, timer cancellation on disposal, no duplicate refreshes, and deterministic fake-clock tests. Must not trigger background network calls for unseen content.
+- Report: docs/assistant_workspace/reports/signed-image-url-lifecycle-implementation-plan-2026-12-19.md.
+- Plan only: no code, tests, production, Supabase, billing, or deployment changes. Implementation awaits explicit approval.
