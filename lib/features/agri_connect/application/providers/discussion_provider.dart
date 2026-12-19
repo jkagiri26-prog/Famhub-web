@@ -109,7 +109,7 @@ final postMediaEntriesProvider =
             context: AgriConnectMediaDataSource.postContext,
             contextId: postId,
           );
-      markSignedUrlsFetched();
+      if (entries.isNotEmpty) markSignedUrlsFetched();
       return entries;
     });
 
