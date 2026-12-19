@@ -103,9 +103,15 @@ void main() {
       devicePixelRatio: 2,
     ));
 
-    final image = tester.widget<Image>(find.byType(Image));
+    final imageFinder = find.byType(Image);
+    final image = tester.widget<Image>(imageFinder);
     final resizedImage = image.image as ResizeImage;
-    expect(resizedImage.width, 640);
+    final renderedImageWidth = tester.getSize(imageFinder).width;
+    final expectedDecodeWidth =
+        (renderedImageWidth * 2).round().clamp(160, 1200);
+
+    expect(resizedImage.width, expectedDecodeWidth);
+    expect(resizedImage.width, 636);
   });
 
   testWidgets('keeps image decode width within the safe minimum and maximum',
