@@ -730,20 +730,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       rows.add(
         SizedBox(
           height: shelfHeight,
-          child: SingleChildScrollView(
+          child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = start; i < end; i++) ...[
-                  if (i > start) const SizedBox(width: 12),
-                  SizedBox(
-                    width: cardWidth,
-                    child: ListingTile(listing: listings[i]),
-                  ),
-                ],
-              ],
+            itemCount: end - start,
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => SizedBox(
+              width: cardWidth,
+              child: ListingTile(listing: listings[start + index]),
             ),
           ),
         ),
