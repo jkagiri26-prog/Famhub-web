@@ -2067,3 +2067,12 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Implementation report: `docs/assistant_workspace/reports/signed-image-url-lifecycle-implementation-2026-12-19.md`.
 - Flutter tests, analyzer, formatter, and device/network profiling were not executable in the GitHub connector environment. The code and tests are committed, but validation remains pending in the Flutter environment; no passing status is claimed.
 - No Supabase, production, billing, Storage, Edge Function, deployment, or `main` changes.
+
+
+## 19 December 2026 — Signed image URL lifecycle validation
+
+- Validated on `Assistant_workspace`, starting at `de44e72d666836855979076bc78bd98e284a3e3e`, with Riverpod 3.3.2 locked.
+- Fixed overdue resume invalidation inside Riverpod's lifecycle callback and prevented timers from running without active listeners; added regression coverage. Fix commit: `19e65cd8ee04ffad85079885ee6225488eb7f81a`.
+- Format check passed (4 files); lifecycle tests passed (7), Marketplace passed (146), and Agri Connect passed (59).
+- Full analyzer returned 87 workspace findings (0 errors, 39 warnings, 48 infos), with none in lifecycle files; counts match the prior recorded project baseline. No pre-existing findings were changed.
+- Validation report: `docs/assistant_workspace/reports/signed-image-url-lifecycle-validation-2026-12-19.md`. Device/network profiling remains outstanding; no push, merge, deployment, or `main` changes.
