@@ -22,7 +22,7 @@ import '../../application/providers/discussion_provider.dart';
 import '../../application/providers/agri_connect_providers.dart';
 import '../../application/providers/community_provider.dart';
 import '../format.dart';
-import '../widgets/post_tile.dart';
+import '../widgets/discussion_thread_comment.dart';
 import '../widgets/report_sheet.dart';
 import 'edit_discussion_dialog.dart';
 
@@ -394,126 +394,207 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
     );
     final canModerate = _canModerate(discussion);
     final cs = Theme.of(context).colorScheme;
+    final posts = postsAsync.value ?? const <Post>[];
+    final isWaiting = postsAsync.isLoading && postsAsync.value == null;
+    final hasError = postsAsync.hasError && postsAsync.value == null;
+    final hasStatus = isWaiting || hasError || posts.isEmpty;
+    final itemCount = hasStatus ? 2 : posts.length + 2;
 
     return Column(
       children: [
         Expanded(
-          child: ListView(
+          child: ListView.builder(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.all(16),
-            children: [
-              // ── ONE CONTAINER: post + comments + replies ──
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: cs.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: 0.5),
+            itemCount: itemCount,
+            itemBuilder: (context, index) {
+              final isFirst = index == 0;
+              final isLast = index == itemCount - 1;
+
+              if (isFirst) {
+                return _cardSegment(
+                  cs,
+                  first: true,
+                  last: isLast,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _header(context, discussion, canModerate),
+                        // Resolve discussion media through the existing
+                        // authorized provider; the signed URL lifecycle is
+                        // unchanged by this lazy thread rendering.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: _images(context, discussion),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Divider(
+                            height: 1,
+                            color: cs.outlineVariant.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                );
+              }
+
+              if (hasStatus) {
+                final Widget status;
+                if (isWaiting) {
+                  status = const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(),
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── The post ──
-                    Padding(
+                  );
+                } else if (hasError) {
+                  status = Center(
+                    child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: _header(context, discussion, canModerate),
-                    ),
-                    // Always resolve media for this discussion (one bounded
-                    // call) — also self-heals discussions whose metadata
-                    // write failed at creation time.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: _images(context, discussion),
-                    ),
-                    Divider(
-                      height: 1,
-                      indent: 16,
-                      endIndent: 16,
-                      color: cs.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                    // ── Comments + replies ──
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: postsAsync.when(
-                        loading: () => const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: CircularProgressIndicator(),
-                          ),
-                        ),
-                        error: (e, _) => Center(
-                          child: Text(
-                            'Could not load posts.',
-                            style: TextStyle(color: cs.outline),
-                          ),
-                        ),
-                        data: (posts) {
-                          if (posts.isEmpty) {
-                            return _noComments(discussion, cs);
-                          }
-                          final children = <Widget>[
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.mode_comment_outlined,
-                                    size: 14,
-                                    color: cs.tertiary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Comments',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: cs.onSurfaceVariant,
-                                      letterSpacing: 0.3,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ];
-                          for (var i = 0; i < posts.length; i++) {
-                            if (i > 0) {
-                              children.add(
-                                Divider(
-                                  height: 8,
-                                  indent: 30,
-                                  endIndent: 2,
-                                  color: cs.outlineVariant.withValues(
-                                    alpha: 0.5,
-                                  ),
-                                ),
-                              );
-                            }
-                            children.add(_post(context, discussion, posts[i]));
-                          }
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: children,
-                          );
-                        },
+                      child: Text(
+                        'Could not load posts.',
+                        style: TextStyle(color: cs.outline),
                       ),
                     ),
-                  ],
+                  );
+                } else {
+                  status = _noComments(discussion, cs);
+                }
+                return _cardSegment(
+                  cs,
+                  first: false,
+                  last: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: status,
+                  ),
+                );
+              }
+
+              if (index == 1) {
+                return _cardSegment(
+                  cs,
+                  first: false,
+                  last: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.mode_comment_outlined,
+                          size: 14,
+                          color: cs.tertiary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Comments',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: cs.onSurfaceVariant,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final post = posts[index - 2];
+              return _cardSegment(
+                cs,
+                first: false,
+                last: isLast,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (index > 2)
+                        Divider(
+                          height: 8,
+                          indent: 14,
+                          endIndent: 2,
+                          color: cs.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      DiscussionThreadComment(
+                        key: ValueKey(post.id),
+                        post: post,
+                        discussionId: discussion.id,
+                        isLocked: discussion.isLocked,
+                        isReplying: _replyingTo == post.id,
+                        authorProfileId: ref.read(agriConnectProfileIdProvider),
+                        onReply: () => setState(() => _replyingTo = post.id),
+                        onReport: (target) => showAgriReportSheet(
+                          context,
+                          ref,
+                          targetType: ReportTargetType.post,
+                          targetId: target.id,
+                        ),
+                        onEdit: _editPost,
+                        replyComposer: _replyingTo == post.id
+                            ? Padding(
+                                padding: const EdgeInsets.only(left: 30, top: 4),
+                                child: _replyComposer(
+                                  context,
+                                  discussion,
+                                  post.id,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
         if (!discussion.isLocked) _composer(context, discussion),
       ],
+    );
+  }
+
+  /// Each builder row paints one segment of the same continuous thread
+  /// surface. This keeps the single-scroll layout compatible with the
+  /// project's older Flutter SDK range without shrink-wrapped nested lists
+  /// or newer sliver-decoration APIs.
+  Widget _cardSegment(
+    ColorScheme cs, {
+    required bool first,
+    required bool last,
+    required Widget child,
+  }) {
+    final borderColor = cs.outlineVariant.withValues(alpha: 0.5);
+    return Container(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.vertical(
+          top: first ? const Radius.circular(16) : Radius.zero,
+          bottom: last ? const Radius.circular(16) : Radius.zero,
+        ),
+        border: Border(
+          left: BorderSide(color: borderColor),
+          right: BorderSide(color: borderColor),
+          top: first ? BorderSide(color: borderColor) : BorderSide.none,
+          bottom: last ? BorderSide(color: borderColor) : BorderSide.none,
+        ),
+        boxShadow: first
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: child,
     );
   }
 
@@ -680,72 +761,6 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
           color: color,
         ),
       ),
-    );
-  }
-
-  Widget _post(BuildContext context, Discussion discussion, Post post) {
-    final repliesAsync = ref.watch(
-      postsProvider((discussionId: discussion.id, parentId: post.id)),
-    );
-    final cs = Theme.of(context).colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Comment — green accent.
-        PostTile(
-          post: post,
-          accent: cs.primary,
-          bodyColor: cs.onSurface,
-          canReply: !discussion.isLocked,
-          onReply: () => setState(() => _replyingTo = post.id),
-          onReport: () => showAgriReportSheet(
-            context,
-            ref,
-            targetType: ReportTargetType.post,
-            targetId: post.id,
-          ),
-          onEdit: () => _editPost(post),
-          authorProfileId: ref.read(agriConnectProfileIdProvider),
-        ),
-        repliesAsync.when(
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
-          data: (replies) {
-            if (replies.isEmpty) return const SizedBox.shrink();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Reply — indented under the comment, orange accent.
-                for (final reply in replies)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 30, top: 6),
-                    child: PostTile(
-                      post: reply,
-                      nested: true,
-                      accent: cs.tertiary,
-                      bodyColor: cs.onSurfaceVariant,
-                      onReport: () => showAgriReportSheet(
-                        context,
-                        ref,
-                        targetType: ReportTargetType.post,
-                        targetId: reply.id,
-                      ),
-                      onEdit: () => _editPost(reply),
-                      authorProfileId: ref.read(agriConnectProfileIdProvider),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        if (_replyingTo == post.id)
-          Padding(
-            padding: const EdgeInsets.only(left: 30, top: 4),
-            child: _replyComposer(context, discussion, post.id),
-          ),
-        const SizedBox(height: 2),
-      ],
     );
   }
 
