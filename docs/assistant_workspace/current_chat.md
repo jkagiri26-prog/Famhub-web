@@ -2000,3 +2000,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 **Next:** complete A2.7S table classification and RPC/session-context reconciliation; then design least-privilege policies and disposable hosted-equivalent tests. Keep Agritech schema private, permissions unmapped, device credentials unissued and devices unprovisioned until the respective approval/test gates pass.
 
 - Follow-up schema-shape review classified all 37 Agritech tables into reference catalogue, device identity/credentials, resource/installation graph, role/authority governance, sharing agreements, dataset rights/stewardship, and telemetry/ingestion domains. This is preliminary classification only; table-specific owners, actions, scope predicates, lifecycle rules and negative tests remain to be defined before policy SQL.
+
+
+## 19 December 2026 — Image delivery optimization implementation
+
+- Implemented client-side decode-size hints for Marketplace listing cards, detail thumbnails and edit previews, plus Agri Connect feed attachments and edit previews. Existing discussion-card and main discussion-image decode sizing was retained.
+- Flutter's normal `Image.network` in-memory cache remains in use. The installed `cached_network_image` package was not applied to private signed URLs because persistent disk caching needs an explicit auth/expiry policy.
+- These changes reduce decoded bitmap size for compact UI surfaces; they do not reduce source download bytes. Server-side thumbnails and image transformations remain unimplemented and need a separate private-media-safe design.
+- Changed files: `listing_card_widget.dart`, `product_details_page.dart`, `listing_edit_images_widget.dart`, `post_tile.dart`, `edit_discussion_dialog.dart`, and `discussion_details_page.dart`.
+- Implementation report: `docs/assistant_workspace/reports/image-delivery-optimization-2026-12-19.md`.
+- Commits: `ad38719`, `d2022f2`, `0474ca1`, `80a4f0f`, `693cf2e`, `70d4176`.
+- All changed files were re-fetched and checked for the intended hints. Dart format/analyze/tests and device/network profiling were not run in this environment. No production changes, deployment, or main-branch changes occurred.
+
+**Next:** run formatter, focused tests and analyzer on the exact workspace checkout; then profile low-bandwidth Android behavior. Design server-generated thumbnails separately and verify actual transfer-size reduction before claiming bandwidth improvement.
