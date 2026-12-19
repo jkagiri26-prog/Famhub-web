@@ -12,7 +12,7 @@ void main() {
     expect(redirects, isNot(contains('/r/* /index.html 200')));
     expect(
       RegExp(
-        r'^\\s*/\\*\\s+/index\\.html\\s+200\\s*$',
+        r'^\s*/\*\s+/index\.html\s+200\s*$',
         multiLine: true,
       ).hasMatch(redirects),
       isFalse,
