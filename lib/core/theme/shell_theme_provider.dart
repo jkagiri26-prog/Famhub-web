@@ -190,7 +190,7 @@ final shellThemeProvider = Provider<ShellTheme>((ref) {
       tagline: 'Your Complete Agricultural Platform',
     ),
     assets: const ShellAssets(
-      logoAsset: 'assets/images/vunio_logo_appbar.png',
+      logoAsset: 'assets/images/vunio_logo_appbar.webp',
     ),
   );
 });
