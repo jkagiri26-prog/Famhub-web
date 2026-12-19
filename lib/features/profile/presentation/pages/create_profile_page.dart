@@ -22,7 +22,6 @@ library famhub_app.features.profile.presentation.pages.create_profile_page;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:famhub_app/core/services/auth_service.dart';
 import 'package:famhub_app/core/session/session_provider.dart';
 import 'package:famhub_app/core/session/providers/session_country_provider.dart';
@@ -274,7 +273,7 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
                           Center(
                             child: Text(
                               'Create Your Profile',
-                              style: GoogleFonts.inter(
+                              style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
                                 color: colorScheme.onSurface,
@@ -286,7 +285,7 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
                           Center(
                             child: Text(
                               'Tell us a bit about yourself.',
-                              style: GoogleFonts.inter(
+                              style: TextStyle(
                                 fontSize: 14,
                                 color: colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w400,
@@ -304,14 +303,14 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
                             textCapitalization:
                                 TextCapitalization.words,
                             textInputAction: TextInputAction.next,
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                               color: colorScheme.onSurface,
                             ),
                             decoration: InputDecoration(
                               hintText: 'e.g. Samuel',
-                              hintStyle: GoogleFonts.inter(
+                              hintStyle: TextStyle(
                                 fontSize: 14,
                                 color:
                                     colorScheme.onSurfaceVariant,
@@ -413,7 +412,7 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
                                     )
                                   : Text(
                                       'Create Profile',
-                                      style: GoogleFonts.inter(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight:
                                             FontWeight.w600,
@@ -440,7 +439,7 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
   Widget _sectionLabel(ThemeData theme, String text) {
     return Text(
       text,
-      style: GoogleFonts.inter(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
         color: theme.colorScheme.primary,
@@ -467,7 +466,7 @@ class _CreateProfilePageState extends ConsumerState<CreateProfilePage> {
           Expanded(
             child: Text(
               _error!,
-              style: GoogleFonts.inter(
+              style: TextStyle(
                   color: colorScheme.error,
                   fontSize: 13,
                   fontWeight: FontWeight.w500),
@@ -508,7 +507,7 @@ class _InlineLoader extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: TextStyle(
                 fontSize: 13, color: cs.onSurfaceVariant),
           ),
         ],
