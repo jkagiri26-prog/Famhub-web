@@ -414,6 +414,7 @@ class _ExistingPhotoTile extends StatelessWidget {
               width: 96,
               height: 96,
               fit: BoxFit.cover,
+              cacheWidth: 240,
               errorBuilder: (_, __, ___) => Container(
                 color: const Color(0xfff1f5f2),
                 child: const Icon(
