@@ -5,6 +5,7 @@ Adjusted only the compact Marketplace carousel used by the homepage. The full Ma
 
 ## Changes
 - Reduced the compact carousel viewport height from 194 px to 168 px so the homepage cards no longer reserve as much unused space beneath their content.
+- Scaled the compact `PROMOTED` badge down (smaller type, padding, corner radius, and inset) while preserving the original badge sizing on full-size Marketplace cards.
 - Changed compact preview tiles to resolve images for every page currently built by the lazy `PageView`, rather than only the highlighted tile.
 - Kept the full Marketplace carousel's active-page-only image loading unchanged.
 - Kept listing selection, rotation, page layout, image URL resolution, and listing data behavior unchanged.
