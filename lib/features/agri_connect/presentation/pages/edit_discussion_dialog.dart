@@ -277,6 +277,7 @@ class _EditDiscussionDialogState extends ConsumerState<EditDiscussionDialog> {
         width: 96,
         height: 96,
         fit: BoxFit.cover,
+        cacheWidth: 240,
         errorBuilder: (_, __, ___) =>
             _placeholderTile(cs, Icons.broken_image_outlined),
       );
