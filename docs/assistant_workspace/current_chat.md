@@ -2104,3 +2104,12 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Report commit: `c643ef63b795ce7a540ad774dac43a004af66179`.
 - Implementation commits: `fb208b014a9e21ec6a9ee1e90a609911ff4428df`, `edd7c28712186495c2d806404bd881e4b34d79d0`, `8cde83248b55c4a9d6931809541d3a04307c39db`, `a0be7ad81d4e60864e6898a20b1346e315448d67`, `71d5386e7597f6f11346bc610041e43264e3a136`, `4b85a80b77bbcd232a6612cb2b249875eb66246f`, `08b6718588b59becf69a9b67b1b2ec4cfc85d8d9`.
 - Flutter tests, format and analyzer have not been run in the GitHub connector environment. Validation is pending; no passing result is claimed. No Supabase, database, Storage, Edge Function, billing, deployment or `main` changes.
+
+
+## 19 December 2026 — Lazy image loading validation
+
+- Validated `Assistant_workspace` from `d09ef735c65a184f8274697d313c00915db3df82`.
+- Focused Agri Connect comment-image tests passed (10); full Agri Connect passed (59); Marketplace passed (146). Final format check passed on all five requested Dart files.
+- Full analysis exits 1 with 87 existing findings (0 errors, 39 warnings, 48 infos). One implementation-related `prefer_const_declarations` info was corrected; final analysis has no findings in the five implementation files.
+- Validation report: `docs/assistant_workspace/reports/lazy-image-loading-validation-2026-12-19.md`.
+- The known text-only media lookup and eager discussion-detail thread remain outside this client-only scope; device/network transfer measurement is outstanding. No backend, production, deployment, or `main` changes.

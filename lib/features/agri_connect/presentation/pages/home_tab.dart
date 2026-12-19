@@ -207,35 +207,31 @@ class HomeTab extends ConsumerWidget {
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  if (index == shown.length) {
-                    return SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => onNavigate(2),
-                        icon: const Icon(Icons.forum_outlined, size: 18),
-                        label: const Text('See all discussions'),
-                      ),
-                    );
-                  }
-
-                  final discussion = shown[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: DiscussionCard(
-                      discussion: discussion,
-                      authorName: authors[discussion.createdBy],
-                      communityName: discussion.communityId == null
-                          ? null
-                          : communityNames[discussion.communityId],
-                      onTap: () =>
-                          _openDiscussion(context, discussion.id),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                if (index == shown.length) {
+                  return SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => onNavigate(2),
+                      icon: const Icon(Icons.forum_outlined, size: 18),
+                      label: const Text('See all discussions'),
                     ),
                   );
-                },
-                childCount: shown.length + (hasMore ? 1 : 0),
-              ),
+                }
+
+                final discussion = shown[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: DiscussionCard(
+                    discussion: discussion,
+                    authorName: authors[discussion.createdBy],
+                    communityName: discussion.communityId == null
+                        ? null
+                        : communityNames[discussion.communityId],
+                    onTap: () => _openDiscussion(context, discussion.id),
+                  ),
+                );
+              }, childCount: shown.length + (hasMore ? 1 : 0)),
             ),
           ),
         ];

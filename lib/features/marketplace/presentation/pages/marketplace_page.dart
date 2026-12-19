@@ -225,29 +225,34 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     );
                   }
 
-                  final categories = const [
+                  const categories = [
                     'Livestock',
                     'Equipment',
                     'Crops',
                     'Inputs',
                     'Other',
                   ];
-                  final shelves = <({String title, List<Listing> listings, bool promoted})>[
-                    (
-                      title: 'Promoted',
-                      listings: filtered.where((l) => l.isPromoted).toList(),
-                      promoted: true,
-                    ),
-                    for (final category in categories)
-                      (
-                        title: category,
-                        listings: filtered
-                            .where((listing) =>
-                                _listingCategory(listing) == category)
-                            .toList(),
-                        promoted: false,
-                      ),
-                  ].where((shelf) => shelf.listings.isNotEmpty).toList();
+                  final shelves =
+                      <({String title, List<Listing> listings, bool promoted})>[
+                        (
+                          title: 'Promoted',
+                          listings: filtered
+                              .where((l) => l.isPromoted)
+                              .toList(),
+                          promoted: true,
+                        ),
+                        for (final category in categories)
+                          (
+                            title: category,
+                            listings: filtered
+                                .where(
+                                  (listing) =>
+                                      _listingCategory(listing) == category,
+                                )
+                                .toList(),
+                            promoted: false,
+                          ),
+                      ].where((shelf) => shelf.listings.isNotEmpty).toList();
 
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
