@@ -113,20 +113,15 @@ final postMediaEntriesProvider =
       return entries;
     });
 
-/// Short-lived signed URLs for a comment's attached images (max 2, the
-/// backend-enforced slot per post). Fetches the entries directly (the
-/// same pattern as [discussionMediaUrlsProvider]) so lookup failures
-/// surface as this provider's error state — the tile's tap-to-retry
-/// re-runs signing; an expired URL is never reused.
+/// Signed display URLs derived from the shared media-entry lookup. Watching
+/// [postMediaEntriesProvider] keeps the edit dialog and display path on one
+/// context request and one active signed-URL refresh lifecycle.
 final postMediaUrlsProvider = FutureProvider.family<List<String>, String>((
   ref,
   postId,
 ) async {
   final media = ref.watch(agriConnectMediaProvider);
-  final entries = await media.fetchMediaEntries(
-    context: AgriConnectMediaDataSource.postContext,
-    contextId: postId,
-  );
+  final entries = await ref.watch(postMediaEntriesProvider(postId).future);
   final urls = <String>[];
   for (final entry in entries) {
     if (urls.length >= 2) break;
