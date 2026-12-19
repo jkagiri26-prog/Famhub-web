@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
+import 'package:famhub_app/core/services/media/signed_url_refresh.dart';
 import '../../domain/entities/listing.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../domain/enums/listing_status.dart';
@@ -745,8 +746,11 @@ final listingImageUrlsProvider = FutureProvider.family<List<String>, String>((
   ref,
   listingId,
 ) async {
+  final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
   final repo = ref.read(marketplaceRepositoryProvider);
-  return repo.fetchListingImageUrls(listingId);
+  final urls = await repo.fetchListingImageUrls(listingId);
+  markSignedUrlsFetched();
+  return urls;
 });
 
 /// Resolves a listing's photos (file id + temporary signed URL) via
@@ -759,8 +763,11 @@ final listingMediaFilesProvider =
       ref,
       listingId,
     ) async {
+      final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
       final repo = ref.read(marketplaceRepositoryProvider);
-      return repo.fetchListingImageFiles(listingId);
+      final files = await repo.fetchListingImageFiles(listingId);
+      if (files.isNotEmpty) markSignedUrlsFetched();
+      return files;
     });
 
 /// ============================================================
