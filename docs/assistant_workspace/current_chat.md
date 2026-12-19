@@ -2076,3 +2076,18 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Format check passed (4 files); lifecycle tests passed (7), Marketplace passed (146), and Agri Connect passed (59).
 - Full analyzer returned 87 workspace findings (0 errors, 39 warnings, 48 infos), with none in lifecycle files; counts match the prior recorded project baseline. No pre-existing findings were changed.
 - Validation report: `docs/assistant_workspace/reports/signed-image-url-lifecycle-validation-2026-12-19.md`. Device/network profiling remains outstanding; no push, merge, deployment, or `main` changes.
+
+
+## 19 December 2026 — Lazy image loading audit
+
+- Completed a source-only audit of Marketplace and Agri Connect image URL lookup and rendering behavior on `Assistant_workspace` (source snapshot `c06dda73b68edbc3430c396f35323deb84511bdd`).
+- Confirmed Marketplace eagerly builds category shelves and up to 16 listing tiles per shelf; every tile watches its per-listing signed-URL provider. Horizontal shelves use `SingleChildScrollView + Row`, so they do not lazily build cards entering the horizontal viewport.
+- Confirmed Agri Connect HomeTab eagerly creates up to 10 discussion cards in a normal `ListView(children: ...)`; media-bearing cards can start signed-URL lookups before they are scrolled into view.
+- Confirmed discussion details builds all comments and loaded replies into nested `Column` widgets. Every non-deleted `PostTile` watches `postMediaUrlsProvider`, even when the post has no image, causing unnecessary media-context lookups for text-only posts and replies.
+- Confirmed the post image action dialog watches both `postMediaEntriesProvider` and `postMediaUrlsProvider`; each independently fetches the same post media context, producing a duplicate lookup path.
+- Positive controls: DiscussionsPage uses lazy `ListView.separated`; DiscussionCard gates media lookup on `mediaFileIds`; family providers reuse state for identical keys while retained. Do not interpret every rebuild or repeated consumer as a duplicate image-byte download.
+- Distinguished context/signing lookups from actual image byte downloads. Actual HTTP transfer counts, bytes, cache hits and slow-network timings were not measured. Existing `cacheWidth` only reduces decode memory, not source transfer bytes.
+- Recommended implementation order: add an authoritative post-attachment-presence gate; lazy Marketplace vertical/horizontal shelves; lazy Agri Connect home feed; consolidate dialog entry/URL lookup; then measure request counts and bytes on a slow connection.
+- Audit report: `docs/assistant_workspace/reports/lazy-image-loading-audit-2026-12-19.md`.
+- Report-only commit: `35dab1fc7a52805656adf33e9a58b212670a4b93`.
+- Audit only. No code, tests, Supabase, Storage, database, billing, deployment, or `main` changes. Implementation awaits separate review and approval.
