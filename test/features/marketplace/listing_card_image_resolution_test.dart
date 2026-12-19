@@ -104,7 +104,8 @@ void main() {
     ));
 
     final image = tester.widget<Image>(find.byType(Image));
-    expect(image.cacheWidth, 640);
+    final resizedImage = image.image as ResizeImage;
+    expect(resizedImage.width, 640);
   });
 
   testWidgets('keeps image decode width within the safe minimum and maximum',
@@ -120,7 +121,8 @@ void main() {
       devicePixelRatio: 0.25,
     ));
 
-    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 160);
+    final minimumImage = tester.widget<Image>(find.byType(Image));
+    expect((minimumImage.image as ResizeImage).width, 160);
 
     await tester.pumpWidget(_wrap(
       const ListingCardWidget(
@@ -133,6 +135,7 @@ void main() {
       devicePixelRatio: 5,
     ));
 
-    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 1200);
+    final maximumImage = tester.widget<Image>(find.byType(Image));
+    expect((maximumImage.image as ResizeImage).width, 1200);
   });
 }
