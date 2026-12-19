@@ -220,7 +220,7 @@ class PostTile extends ConsumerWidget {
         return const SizedBox.shrink();
       }
       return GestureDetector(
-        onTap: () => ref.invalidate(postMediaUrlsProvider(post.id)),
+        onTap: () => ref.invalidate(postMediaEntriesProvider(post.id)),
         child: Container(
           height: 72,
           margin: const EdgeInsets.only(top: 4),
@@ -258,7 +258,7 @@ class PostTile extends ConsumerWidget {
       borderRadius: BorderRadius.circular(12),
       child: GestureDetector(
         // A failed/expired URL re-signs by re-running the urls provider.
-        onTap: () => ref.invalidate(postMediaUrlsProvider(post.id)),
+        onTap: () => ref.invalidate(postMediaEntriesProvider(post.id)),
         child: Image.network(
           url,
           height: 160,
