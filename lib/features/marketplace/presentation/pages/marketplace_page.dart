@@ -615,7 +615,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     final cardWidth = compact ? 142.0 : 176.0;
     final imageHeight = (cardWidth / 1.35).clamp(108.0, 152.0);
     final shelfHeight = imageHeight + 74;
-    final rowCount = (listings.length.clamp(0, 16) / 8).ceil();
+    final rowCount = (listings.length.clamp(0, 16).toInt() / 8).ceil();
 
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -646,7 +646,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                itemCount: (listings.length - row * 8).clamp(0, 8),
+                itemCount: (listings.length - row * 8).clamp(0, 8).toInt(),
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final listing = listings[row * 8 + index];
