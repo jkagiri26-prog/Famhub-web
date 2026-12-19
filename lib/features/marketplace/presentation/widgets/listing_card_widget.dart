@@ -115,24 +115,24 @@ class ListingCardWidget extends StatelessWidget {
               ),
               if (badge != null)
                 Positioned(
-                  top: 8,
-                  left: 8,
+                  top: compact ? 6 : 8,
+                  left: compact ? 6 : 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
+                      horizontal: compact ? 5 : 7,
+                      vertical: compact ? 2 : 3,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(compact ? 4 : 5),
                     ),
                     child: Text(
                       badge!,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 9,
+                        fontSize: compact ? 7 : 9,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
+                        letterSpacing: compact ? 0.2 : 0.4,
                       ),
                     ),
                   ),
