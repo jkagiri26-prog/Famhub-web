@@ -30,7 +30,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:famhub_app/core/services/auth_service.dart';
 import 'package:famhub_app/core/services/supabase_service.dart';
 import 'package:famhub_app/features/auth/domain/models/otp_session.dart';
@@ -382,7 +381,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly
           ],
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: cs.onSurface,
@@ -507,7 +506,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
             .map((c) => DropdownMenuItem(
                 value: c.id,
                 child: Text(c.dialingCodeWithPlus,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600))))
             .toList(),
         onChanged: (v) {
@@ -520,7 +519,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
             .map((c) => Align(
                 alignment: Alignment.centerLeft,
                 child: Text(c.dialingCode,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600))))
             .toList(),
       ),
@@ -555,7 +554,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(msg,
-                style: GoogleFonts.inter(
+                style: TextStyle(
                     fontSize: 13, color: fg)),
           ),
         ],
@@ -681,7 +680,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                             Center(
                               child: Text(
                                 widget.title,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 22,
                                   fontWeight:
                                       FontWeight.w700,
@@ -695,7 +694,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                             Center(
                               child: Text(
                                 widget.subtitle,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 14,
                                   color: cs.onSurfaceVariant,
                                   fontWeight:
@@ -734,7 +733,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                                           .digitsOnly
                                     ],
                                     enabled: !_otpSent,
-                                    style: GoogleFonts.inter(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight:
                                           FontWeight.w500,
@@ -744,7 +743,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                                         InputDecoration(
                                       hintText: 'Phone number',
                                       hintStyle:
-                                          GoogleFonts.inter(
+                                          TextStyle(
                                               fontSize: 14,
                                               color: cs
                                                   .onSurfaceVariant),
@@ -847,7 +846,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                                             _otpSent
                                                 ? 'OTP Sent'
                                                 : 'Send OTP',
-                                            style: GoogleFonts.inter(
+                                            style: TextStyle(
                                                 fontWeight:
                                                     FontWeight
                                                         .w600),
@@ -863,7 +862,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                               Center(
                                 child: Text(
                                   'Enter the 6‑digit code',
-                                  style: GoogleFonts.inter(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight:
                                         FontWeight.w600,
@@ -908,7 +907,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                                         )
                                       : Text(
                                           'Verify OTP',
-                                          style: GoogleFonts.inter(
+                                          style: TextStyle(
                                               fontSize: 15,
                                               fontWeight:
                                                   FontWeight
@@ -925,7 +924,7 @@ class _SignInScreenPageState extends State<SignInScreenPage> {
                                       _canResend ? _resendOtp : null,
                                   child: Text(
                                     _resendLabel,
-                                    style: GoogleFonts.inter(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       fontWeight:
                                           FontWeight.w500,
