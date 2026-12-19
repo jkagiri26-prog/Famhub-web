@@ -13,7 +13,7 @@ Implemented the approved client-side refresh improvement on `Assistant_workspace
   - Agri Connect `discussionMediaUrlsProvider`
   - Agri Connect `postMediaUrlsProvider`
 - Kept the seller editor's `listingMediaFilesProvider` unchanged because it carries media file IDs used by edit/delete actions. `postMediaEntriesProvider`, feature-specific deletion RPCs, signed URL TTL, private bucket, and full-size discussion viewer remain unchanged.
-- Added deterministic-in-structure lifecycle tests using short controlled durations for the refresh deadline, listener cancellation/resume, and failed lookup behavior.
+- Added lifecycle tests using short configurable durations for the refresh deadline, listener cancellation/resume, and failed lookup behavior.
 
 ## Validation status
 
