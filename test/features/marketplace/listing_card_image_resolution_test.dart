@@ -16,52 +16,6 @@ Widget _wrap(
       ),
     ),
   );
-  testWidgets('sizes image decoding to card width and device pixel ratio',
-      (tester) async {
-    await tester.pumpWidget(_wrap(
-      const ListingCardWidget(
-        title: 'Fresh Tomatoes',
-        subtitle: 'Test crop',
-        price: 'KSh 150',
-        location: 'Nairobi',
-        imageUrl: 'https://example.com/listing.webp',
-      ),
-      devicePixelRatio: 2,
-    ));
-
-    final image = tester.widget<Image>(find.byType(Image));
-    expect(image.cacheWidth, 640);
-  });
-
-  testWidgets('keeps image decode width within the safe minimum and maximum',
-      (tester) async {
-    await tester.pumpWidget(_wrap(
-      const ListingCardWidget(
-        title: 'Fresh Tomatoes',
-        subtitle: 'Test crop',
-        price: 'KSh 150',
-        location: 'Nairobi',
-        imageUrl: 'https://example.com/listing.webp',
-      ),
-      devicePixelRatio: 0.25,
-    ));
-
-    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 160);
-
-    await tester.pumpWidget(_wrap(
-      const ListingCardWidget(
-        title: 'Fresh Tomatoes',
-        subtitle: 'Test crop',
-        price: 'KSh 150',
-        location: 'Nairobi',
-        imageUrl: 'https://example.com/listing.webp',
-      ),
-      devicePixelRatio: 5,
-    ));
-
-    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 1200);
-  });
-
 }
 
 void main() {
@@ -134,5 +88,51 @@ void main() {
 
     expect(find.text('JK Agrovet · James'), findsOneWidget);
     expect(find.text('Nairobi, Kenya'), findsOneWidget);
+  });
+
+  testWidgets('sizes image decoding to card width and device pixel ratio',
+      (tester) async {
+    await tester.pumpWidget(_wrap(
+      const ListingCardWidget(
+        title: 'Fresh Tomatoes',
+        subtitle: 'Test crop',
+        price: 'KSh 150',
+        location: 'Nairobi',
+        imageUrl: 'https://example.com/listing.webp',
+      ),
+      devicePixelRatio: 2,
+    ));
+
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.cacheWidth, 640);
+  });
+
+  testWidgets('keeps image decode width within the safe minimum and maximum',
+      (tester) async {
+    await tester.pumpWidget(_wrap(
+      const ListingCardWidget(
+        title: 'Fresh Tomatoes',
+        subtitle: 'Test crop',
+        price: 'KSh 150',
+        location: 'Nairobi',
+        imageUrl: 'https://example.com/listing.webp',
+      ),
+      devicePixelRatio: 0.25,
+    ));
+
+    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 160);
+
+    await tester.pumpWidget(_wrap(
+      const ListingCardWidget(
+        title: 'Fresh Tomatoes',
+        subtitle: 'Test crop',
+        price: 'KSh 150',
+        location: 'Nairobi',
+        imageUrl: 'https://example.com/listing.webp',
+      ),
+      devicePixelRatio: 5,
+    ));
+
+    expect(tester.widget<Image>(find.byType(Image)).cacheWidth, 1200);
   });
 }
