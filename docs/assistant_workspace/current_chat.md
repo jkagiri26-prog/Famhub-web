@@ -2091,3 +2091,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Audit report: `docs/assistant_workspace/reports/lazy-image-loading-audit-2026-12-19.md`.
 - Report-only commit: `35dab1fc7a52805656adf33e9a58b212670a4b93`.
 - Audit only. No code, tests, Supabase, Storage, database, billing, deployment, or `main` changes. Implementation awaits separate review and approval.
+
+
+## 19 December 2026 — Approved lazy image loading implementation
+
+- Implemented on `Assistant_workspace` after the user's approval; source branch started at `9a817bf4c20033f356ef94b61e41488e436baa8a`.
+- Marketplace: vertical shelf list now uses `ListView.builder`; horizontal shelf rows use `ListView.separated` builders, preserving promoted/category ordering, two-row cap, card dimensions and navigation.
+- Agri Connect HomeTab: replaced eager child list with `CustomScrollView` and lazy `SliverList` builders for placeholders and up to 10 discussion cards; hero, empty/error states, See all and communities strip preserved.
+- Post media: `postMediaEntriesProvider` now owns the shared context lookup and 55-minute refresh; `postMediaUrlsProvider` derives URLs from it. Edit dialog and tile now share one lookup. Retry/attach/remove invalidate entries; empty results do not create refresh timers. Added assertion in `test/features/agri_connect/comment_image_flow_test.dart` that the edit dialog does not duplicate the tile's post context lookup.
+- Not completed: text-only post lookup gate is blocked because current `Post`/fetchPosts contract exposes no authoritative media-presence field; introducing one requires a separately approved backend contract change. Discussion detail comments/replies remain eagerly built; a safe lazy refactor requires dedicated thread-widget work and regression tests.
+- Implementation report: `docs/assistant_workspace/reports/lazy-image-loading-implementation-2026-12-19.md`.
+- Report commit: `c643ef63b795ce7a540ad774dac43a004af66179`.
+- Implementation commits: `fb208b014a9e21ec6a9ee1e90a609911ff4428df`, `edd7c28712186495c2d806404bd881e4b34d79d0`, `8cde83248b55c4a9d6931809541d3a04307c39db`, `a0be7ad81d4e60864e6898a20b1346e315448d67`, `71d5386e7597f6f11346bc610041e43264e3a136`, `4b85a80b77bbcd232a6612cb2b249875eb66246f`, `08b6718588b59becf69a9b67b1b2ec4cfc85d8d9`.
+- Flutter tests, format and analyzer have not been run in the GitHub connector environment. Validation is pending; no passing result is claimed. No Supabase, database, Storage, Edge Function, billing, deployment or `main` changes.
