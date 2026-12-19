@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:famhub_app/core/services/media/signed_url_refresh.dart';
+
 import '../../domain/entities/discussion.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/reaction_summary.dart';
@@ -70,6 +72,7 @@ final postReactionsProvider = FutureProvider.family<ReactionSummary, String>((
 /// per discussion (same pattern as Marketplace's `listingImageUrlsProvider`).
 final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
   (ref, discussionId) async {
+    final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
     final media = ref.watch(agriConnectMediaProvider);
     final entries = await media.fetchMediaEntries(
       context: AgriConnectMediaDataSource.discussionLookupContext,
@@ -80,6 +83,7 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
       if (urls.length >= 2) break;
       urls.add(await media.resolveDisplayUrl(entry));
     }
+    markSignedUrlsFetched();
     return urls;
   },
 );
@@ -92,13 +96,21 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
 /// invalidated after an attach/remove so the next watch re-fetches and
 /// re-signs.
 final postMediaEntriesProvider =
-    FutureProvider.family<List<Map<String, String>>, String>((ref, postId) {
-      return ref
+    FutureProvider.family<List<Map<String, String>>, String>((
+      ref,
+      postId,
+    ) async {
+      // The edit dialog and display provider share this lookup and refresh
+      // lifecycle, avoiding duplicate media-context requests.
+      final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
+      final entries = await ref
           .watch(agriConnectMediaProvider)
           .fetchMediaEntries(
             context: AgriConnectMediaDataSource.postContext,
             contextId: postId,
           );
+      if (entries.isNotEmpty) markSignedUrlsFetched();
+      return entries;
     });
 
 /// Short-lived signed URLs for a comment's attached images (max 2, the
