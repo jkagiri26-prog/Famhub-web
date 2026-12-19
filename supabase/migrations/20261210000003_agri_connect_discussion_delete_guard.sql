@@ -4,7 +4,7 @@
 -- history for version 20261210000003. The original source file was unavailable.
 -- Do not reapply this migration to an environment where this version is applied.
 -- ============================================================================
-BEGIN
+BEGIN;
 CREATE OR REPLACE FUNCTION agri_connect.guard_discussion_content_update()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -83,4 +83,4 @@ BEGIN
   RETURN NEW;
 END;
 $function$; 
-COMMIT
+COMMIT;
