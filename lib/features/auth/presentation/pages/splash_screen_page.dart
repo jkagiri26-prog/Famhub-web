@@ -189,7 +189,7 @@ class _SplashScreenPageState extends ConsumerState<SplashScreenPage>
                     // ── Brand Logo ──
                     ClipOval(
                       child: Image.asset(
-                        'assets/images/vunio_logo.png',
+                        'assets/images/vunio_logo.webp',
                         width: 150,
                         height: 150,
                         fit: BoxFit.cover,

@@ -50,7 +50,7 @@ const List<_CarouselSlide> _slides = [
     subtext:
         'Manage your farm, track crops, access market prices, and improve productivity with Vunio.',
     ctaText: 'Explore Farm Management',
-    imagePath: 'assets/images/farm1.png',
+    imagePath: 'assets/images/farm1.webp',
     accentColor: Color(0xFF22C55E),
   ),
   _CarouselSlide(
@@ -58,7 +58,7 @@ const List<_CarouselSlide> _slides = [
     subtext:
         'Buy and sell agricultural products faster through Vunio\'s trusted marketplace.',
     ctaText: 'Visit Marketplace',
-    imagePath: 'assets/images/farm2.png',
+    imagePath: 'assets/images/farm2.webp',
     accentColor: FamhubBrandTokens.orange,
   ),
   _CarouselSlide(
@@ -66,7 +66,7 @@ const List<_CarouselSlide> _slides = [
     subtext:
         'Showcase your products and grow your agricultural business with Vunio.',
     ctaText: 'Become a Supplier',
-    imagePath: 'assets/images/farm3.png',
+    imagePath: 'assets/images/farm3.webp',
     accentColor: Color(0xFF3B82F6),
   ),
   _CarouselSlide(
@@ -74,7 +74,7 @@ const List<_CarouselSlide> _slides = [
     subtext:
         'Support farmers through finance, logistics, knowledge, and extension services.',
     ctaText: 'Partner with Vunio',
-    imagePath: 'assets/images/farm1.png',
+    imagePath: 'assets/images/farm1.webp',
     accentColor: Color(0xFF8B5CF6),
   ),
 ];
@@ -488,7 +488,7 @@ class _SplitScreenHeroState extends State<SplitScreenHero> {
 
     return ClipOval(
       child: Image.asset(
-        'assets/images/vunio_logo.png',
+        'assets/images/vunio_logo.webp',
         width: logoSide,
         height: logoSide,
         fit: BoxFit.cover,
