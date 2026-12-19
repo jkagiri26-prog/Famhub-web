@@ -2056,3 +2056,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Proposed a shared active-listener-only refresh helper with a 55-minute safety margin, timer cancellation on disposal, no duplicate refreshes, and deterministic fake-clock tests. Must not trigger background network calls for unseen content.
 - Report: docs/assistant_workspace/reports/signed-image-url-lifecycle-implementation-plan-2026-12-19.md.
 - Plan only: no code, tests, production, Supabase, billing, or deployment changes. Implementation awaits explicit approval.
+
+
+## 19 December 2026 — Signed image URL lifecycle implementation
+
+- Implemented the approved client-only signed URL refresh on `Assistant_workspace`.
+- Added a shared Riverpod lifecycle helper with a 55-minute refresh safety margin, active-listener-only timers, cancellation when unobserved/disposed, immediate refresh on late resume, and no refresh timer after a failed URL lookup.
+- Applied only to Marketplace listing display URLs and Agri Connect discussion/post display URLs. Seller image editor provider and media file IDs/deletion semantics remain unchanged.
+- Added helper lifecycle tests for refresh timing, listener cancellation/resume, and failed lookup behavior.
+- Implementation report: `docs/assistant_workspace/reports/signed-image-url-lifecycle-implementation-2026-12-19.md`.
+- Flutter tests, analyzer, formatter, and device/network profiling were not executable in the GitHub connector environment. The code and tests are committed, but validation remains pending in the Flutter environment; no passing status is claimed.
+- No Supabase, production, billing, Storage, Edge Function, deployment, or `main` changes.

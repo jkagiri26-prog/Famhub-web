@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:famhub_app/core/services/media/signed_url_refresh.dart';
+
 import '../../domain/entities/discussion.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/reaction_summary.dart';
@@ -70,6 +72,7 @@ final postReactionsProvider = FutureProvider.family<ReactionSummary, String>((
 /// per discussion (same pattern as Marketplace's `listingImageUrlsProvider`).
 final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
   (ref, discussionId) async {
+    final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
     final media = ref.watch(agriConnectMediaProvider);
     final entries = await media.fetchMediaEntries(
       context: AgriConnectMediaDataSource.discussionLookupContext,
@@ -80,6 +83,7 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
       if (urls.length >= 2) break;
       urls.add(await media.resolveDisplayUrl(entry));
     }
+    markSignedUrlsFetched();
     return urls;
   },
 );
@@ -110,6 +114,7 @@ final postMediaUrlsProvider = FutureProvider.family<List<String>, String>((
   ref,
   postId,
 ) async {
+  final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
   final media = ref.watch(agriConnectMediaProvider);
   final entries = await media.fetchMediaEntries(
     context: AgriConnectMediaDataSource.postContext,
@@ -120,6 +125,7 @@ final postMediaUrlsProvider = FutureProvider.family<List<String>, String>((
     if (urls.length >= 2) break;
     urls.add(await media.resolveDisplayUrl(entry));
   }
+  markSignedUrlsFetched();
   return urls;
 });
 
