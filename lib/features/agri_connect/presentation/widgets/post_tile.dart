@@ -264,6 +264,8 @@ class PostTile extends ConsumerWidget {
           height: 160,
           width: double.infinity,
           fit: BoxFit.cover,
+          // Feed attachments are previews, not full-screen images.
+          cacheWidth: 720,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
             return Container(
