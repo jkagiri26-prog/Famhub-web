@@ -304,6 +304,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                   ];
                 }
 
+                const categories = [
+                  'Livestock',
+                  'Equipment',
+                  'Crops',
+                  'Inputs',
+                  'Other',
+                ];
+
                 return [
                   SliverToBoxAdapter(
                     child: _buildShelf(
@@ -313,25 +321,24 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       promoted: true,
                     ),
                   ),
-                  for (final category in const [
-                    'Livestock',
-                    'Equipment',
-                    'Crops',
-                    'Inputs',
-                    'Other',
-                  ])
-                    SliverToBoxAdapter(
-                      child: _buildShelf(
-                        context,
-                        category,
-                        filtered
-                            .where(
-                              (listing) =>
-                                  _listingCategory(listing) == category,
-                            )
-                            .toList(),
-                      ),
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final category = categories[index];
+                        return _buildShelf(
+                          context,
+                          category,
+                          filtered
+                              .where(
+                                (listing) =>
+                                    _listingCategory(listing) == category,
+                              )
+                              .toList(),
+                        );
+                      },
+                      childCount: categories.length,
                     ),
+                  ),
                   const SliverToBoxAdapter(
                     child: SizedBox(height: 20),
                   ),
