@@ -67,6 +67,7 @@ import 'core/dashboard_engine/presentation/builders/phase_d_dashboard_bootstrap.
 // ║  POLICY FRAMEWORK                                           ║
 // ╚══════════════════════════════════════════════════════════════╝
 import 'core/policies/bootstrap/policy_bootstrap.dart';
+import 'core/startup/startup_loading_app.dart';
 
 /// 🚪 Session Gate — startup orchestration with splash → welcome → app flow
 import 'core/session/session_gate.dart';
@@ -116,8 +117,16 @@ void main() async {
   // ── Phase 0c: Wrap all remaining startup in runZonedGuarded ──
   // This captures asynchronous uncaught exceptions that would
   // otherwise be lost (timers, stream callbacks, raw futures, etc.)
-  runZonedGuarded(() async {
-    await _bootstrap();
+  runZonedGuarded(() {
+    // Render a network-independent first frame before starting any backend
+    // initialization. The normal application replaces this shell only after
+    // Supabase and the existing local bootstrap safeguards are ready.
+    runApp(const StartupLoadingApp());
+    debugPrint('[BOOT] Initial startup shell rendered; bootstrap is deferred.');
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_bootstrap());
+    });
   }, (Object error, StackTrace stack) {
     // Fallback for any async error that:
     // - Wasn't caught by FlutterError.onError (non-Flutter errors)
