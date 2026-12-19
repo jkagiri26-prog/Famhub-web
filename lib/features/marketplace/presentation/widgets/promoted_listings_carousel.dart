@@ -6,8 +6,9 @@ import '../../domain/entities/listing.dart';
 import 'listing_tile.dart';
 
 /// Shared circular promoted-listings carousel for Home and Marketplace.
-/// Only the highlighted listing resolves its image; the next starts loading
-/// when it becomes highlighted. Card density is selected by the caller.
+/// Compact homepage previews resolve images for every page currently built by
+/// PageView, while the full Marketplace carousel keeps active-page-only loading.
+/// Card density and height are selected by the caller.
 class PromotedListingsCarousel extends StatefulWidget {
   final List<Listing> listings;
   final bool compact;
@@ -141,7 +142,9 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 194,
+          // Compact homepage cards fit their image and content without the
+          // unused lower space reserved by the taller Marketplace cards.
+          height: widget.compact ? 168 : 194,
           child: Listener(
             onPointerDown: _onPointerDown,
             onPointerUp: _onPointerUp,
@@ -165,7 +168,8 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                       listing: widget.listings[listingIndex],
                       compact: widget.compact,
                       showPromotedBadge: true,
-                      loadImage: listingIndex == _activeIndex,
+                      loadImage:
+                          widget.compact || listingIndex == _activeIndex,
                     ),
                   ),
                   builder: (context, child) {
