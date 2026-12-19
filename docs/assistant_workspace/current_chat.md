@@ -2124,3 +2124,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Plan report: `docs/assistant_workspace/reports/lazy-discussion-thread-refactor-plan-2026-12-19.md`.
 - Report commit: `54b4e69d46d55c5d5f62b0a6a676a52523036e20`.
 - No application code, tests, database, Edge Function, Storage, billing, deployment, or `main` changes in this planning step.
+
+
+## 19 December 2026 — Lazy discussion thread refactor implementation
+
+- Implemented the approved client-only lazy comment-row slice on `Assistant_workspace`.
+- Discussion detail now uses one `ListView.builder` scroll owner; the fixed composer remains outside it. The header, discussion media, comments heading and loading/error/empty states remain in the same scroll sequence and retain the continuous card surface.
+- Added keyed `DiscussionThreadComment` ConsumerWidget rows. Each row starts its per-comment replies lookup only when built near the viewport; its reaction and post-media consumers are deferred with the row. Existing reply order, 30 px indentation, report/edit callbacks, image removal flow and reply composer parent are retained.
+- Added widget regression tests for off-screen reply lookup deferral, loading the final comment after scroll, and provider reuse after scrolling away/back.
+- Top-level posts still use the existing unpaginated query; replies for a visible parent still load together. Text-only media gating remains deferred until an authoritative attachment-presence contract exists.
+- Implementation report: `docs/assistant_workspace/reports/lazy-discussion-thread-refactor-implementation-2026-12-19.md`.
+- Flutter tests, formatter and analyzer have not been run in the GitHub editing environment; validation remains pending. No database, Edge Function, Storage, RLS, billing, subscription, production, deployment or `main` changes.

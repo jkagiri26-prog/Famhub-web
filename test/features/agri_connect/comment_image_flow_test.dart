@@ -83,6 +83,7 @@ class _FakeDiscussionRepository implements DiscussionRepository {
 
   Discussion discussion;
   final List<Post> posts = [];
+  final List<String?> fetchedPostParents = [];
   final List<String> createdBodies = [];
   final List<String> editPostCalls = [];
   final List<Map<String, dynamic>> metadataWrites = [];
@@ -104,6 +105,7 @@ class _FakeDiscussionRepository implements DiscussionRepository {
     required String discussionId,
     String? parentPostId,
   }) async {
+    fetchedPostParents.add(parentPostId);
     return [
       for (final p in posts)
         if (p.parentPostId == parentPostId) p,
@@ -675,4 +677,73 @@ void main() {
       },
     );
   });
+
+  group('lazy discussion comment rows', () {
+    late _FakeDiscussionRepository repo;
+    late _FakeMedia media;
+
+    setUp(() {
+      repo = _FakeDiscussionRepository();
+      media = _FakeMedia();
+      repo.posts.addAll([
+        for (var i = 0; i < 40; i++) _post(id: 'lazy-p$i', body: 'Comment $i'),
+      ]);
+    });
+
+    testWidgets(
+      'does not fetch replies for every off-screen comment and loads on scroll',
+      (tester) async {
+        await _pumpDetailsPage(tester, _overrides(repo, media));
+
+        final initialReplyLookups = repo.fetchedPostParents
+            .whereType<String>()
+            .toSet();
+        expect(initialReplyLookups, isNotEmpty);
+        expect(
+          initialReplyLookups.length,
+          lessThan(repo.posts.length),
+          reason: 'off-screen comment rows must not subscribe to replies',
+        );
+
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -6000),
+        );
+        await tester.pumpAndSettle();
+
+        expect(repo.fetchedPostParents, contains('lazy-p39'));
+      },
+    );
+
+    testWidgets(
+      'retained reply providers are not fetched again after scrolling away and back',
+      (tester) async {
+        await _pumpDetailsPage(tester, _overrides(repo, media));
+
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -6000),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.fetchedPostParents.where((id) => id == 'lazy-p39').length, 1);
+
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, 6000),
+        );
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -6000),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          repo.fetchedPostParents.where((id) => id == 'lazy-p39').length,
+          1,
+        );
+      },
+    );
+  });
+
 }
