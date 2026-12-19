@@ -26,7 +26,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:famhub_app/core/session/app_session.dart';
 import 'package:famhub_app/core/session/session_destination.dart';
@@ -325,7 +324,7 @@ class _SessionGateState extends ConsumerState<SessionGate> {
                               Text(
                                 'Something went wrong',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
                                   color: cs.onSurface,
@@ -336,7 +335,7 @@ class _SessionGateState extends ConsumerState<SessionGate> {
                               Text(
                                 message,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
                                   fontSize: 14,
                                   height: 1.5,
                                   color: cs.onSurfaceVariant,
