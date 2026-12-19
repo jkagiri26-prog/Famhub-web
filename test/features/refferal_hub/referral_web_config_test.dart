@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Cloudflare Pages rewrites only referral routes to the Flutter app', () {
+  test('Cloudflare Pages uses its automatic SPA fallback for referral routes', () {
     final redirects = File('web/_redirects').readAsStringSync();
 
-    expect(redirects, contains('/r/* /index.html 200'));
+    // Cloudflare Pages serves index.html for unmatched routes when no root
+    // 404.html exists. An explicit /r/* rewrite is unnecessary and is ignored
+    // by Pages as an infinite loop.
+    expect(redirects, isNot(contains('/r/* /index.html 200')));
     expect(
       RegExp(
-        r'^\s*/\*\s+/index\.html\s+200\s*$',
+        r'^\\s*/\\*\\s+/index\\.html\\s+200\\s*$',
         multiLine: true,
       ).hasMatch(redirects),
       isFalse,
