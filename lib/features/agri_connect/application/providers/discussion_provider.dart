@@ -266,7 +266,8 @@ class DiscussionController extends Notifier<void> {
   /// historical records. Authorization is enforced by the database RPC.
   Future<void> deleteDiscussion(String discussionId) async {
     final discussion = await _repo.fetchDiscussionById(discussionId);
-    if (discussion == null) throw Exception('This discussion is no longer available.');
+    if (discussion == null)
+      throw Exception('This discussion is no longer available.');
     await _repo.deleteDiscussion(discussionId);
     ref.invalidate(discussionsProvider(discussion.communityId));
     ref.invalidate(discussionAuthorNamesProvider(discussion.communityId));

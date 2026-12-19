@@ -628,7 +628,8 @@ void main() {
         expect(
           media.fetchedContexts.where((c) => c == 'agri_connect_post'),
           hasLength(1),
-          reason: 'the tile and edit dialog share one post media-context lookup',
+          reason:
+              'the tile and edit dialog share one post media-context lookup',
         );
 
         final imageTile = find.byKey(const ValueKey('comment_image_tile'));
@@ -707,10 +708,7 @@ void main() {
           reason: 'off-screen comment rows must not subscribe to replies',
         );
 
-        await tester.drag(
-          find.byType(ListView).first,
-          const Offset(0, -6000),
-        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
         await tester.pumpAndSettle();
 
         expect(repo.fetchedPostParents, contains('lazy-p39'));
@@ -722,22 +720,16 @@ void main() {
       (tester) async {
         await _pumpDetailsPage(tester, _overrides(repo, media));
 
-        await tester.drag(
-          find.byType(ListView).first,
-          const Offset(0, -6000),
-        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
         await tester.pumpAndSettle();
-        expect(repo.fetchedPostParents.where((id) => id == 'lazy-p39').length, 1);
+        expect(
+          repo.fetchedPostParents.where((id) => id == 'lazy-p39').length,
+          1,
+        );
 
-        await tester.drag(
-          find.byType(ListView).first,
-          const Offset(0, 6000),
-        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, 6000));
         await tester.pumpAndSettle();
-        await tester.drag(
-          find.byType(ListView).first,
-          const Offset(0, -6000),
-        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
         await tester.pumpAndSettle();
 
         expect(
@@ -747,6 +739,4 @@ void main() {
       },
     );
   });
-
-
 }
