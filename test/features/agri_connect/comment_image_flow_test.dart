@@ -625,6 +625,11 @@ void main() {
         await tester.tap(tileEdit);
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          media.fetchedContexts.where((c) => c == 'agri_connect_post'),
+          hasLength(1),
+          reason: 'the tile and edit dialog share one post media-context lookup',
+        );
 
         final imageTile = find.byKey(const ValueKey('comment_image_tile'));
         expect(imageTile, findsOneWidget);
