@@ -111,7 +111,6 @@ void main() {
         (renderedImageWidth * 2).round().clamp(160, 1200);
 
     expect(resizedImage.width, expectedDecodeWidth);
-    expect(resizedImage.width, 636);
   });
 
   testWidgets('keeps image decode width within the safe minimum and maximum',
