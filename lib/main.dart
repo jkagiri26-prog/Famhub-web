@@ -83,10 +83,10 @@ import 'features/settings/application/providers/settings_provider.dart';
 ///   runZonedGuarded()
 ///     ↓ WidgetsFlutterBinding.ensureInitialized()
 ///     ↓ configureGlobalErrorHandling()
-///     ↓ Environment Validation
-///     ↓ Supabase Initialization
+///     ↓ runApp(StartupLoadingApp) — first frame, no backend dependency
+///     ↓ Environment Validation + Supabase Initialization
 ///     ↓ Core Services & Composition Bootstrap
-///     ↓ ProviderScope + runApp()
+///     ↓ ProviderScope + runApp(MyApp) — authenticated app flow
 /// ─────────────────────────────────────────────────────────────
 void main() async {
   // ── Phase 0: Platform initialization (must be outside zone) ──
@@ -171,7 +171,8 @@ Future<void> _bootstrap() async {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // PHASE 2: CRITICAL — Must complete before first frame
+  // PHASE 2: Backend and local bootstrap — before mounting the full app.
+  // The independent startup shell is already visible at this point.
   // ─────────────────────────────────────────────────────────────
 
         // Stage 1: Supabase initialization (critical, with timeout & error handling)
@@ -385,7 +386,7 @@ Future<void> _bootstrap() async {
   debugPrint('4. runApp()');
 
   // ─────────────────────────────────────────────────────────────
-  // PHASE 3: runApp() — First frame MUST render now
+  // PHASE 3: Mount the full app after backend and local bootstrap.
   // ─────────────────────────────────────────────────────────────
 
   runApp(
