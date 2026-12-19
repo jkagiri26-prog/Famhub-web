@@ -225,34 +225,43 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     );
                   }
 
-                  return ListView(
+                  final categories = const [
+                    'Livestock',
+                    'Equipment',
+                    'Crops',
+                    'Inputs',
+                    'Other',
+                  ];
+                  final shelves = <({String title, List<Listing> listings, bool promoted})>[
+                    (
+                      title: 'Promoted',
+                      listings: filtered.where((l) => l.isPromoted).toList(),
+                      promoted: true,
+                    ),
+                    for (final category in categories)
+                      (
+                        title: category,
+                        listings: filtered
+                            .where((listing) =>
+                                _listingCategory(listing) == category)
+                            .toList(),
+                        promoted: false,
+                      ),
+                  ].where((shelf) => shelf.listings.isNotEmpty).toList();
+
+                  return ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.only(bottom: 24),
-                    children: [
-                      _buildShelf(
+                    itemCount: shelves.length,
+                    itemBuilder: (context, index) {
+                      final shelf = shelves[index];
+                      return _buildShelf(
                         context,
-                        'Promoted',
-                        filtered.where((l) => l.isPromoted).toList(),
-                        promoted: true,
-                      ),
-                      for (final category in const [
-                        'Livestock',
-                        'Equipment',
-                        'Crops',
-                        'Inputs',
-                        'Other',
-                      ])
-                        _buildShelf(
-                          context,
-                          category,
-                          filtered
-                              .where(
-                                (listing) =>
-                                    _listingCategory(listing) == category,
-                              )
-                              .toList(),
-                        ),
-                    ],
+                        shelf.title,
+                        shelf.listings,
+                        promoted: shelf.promoted,
+                      );
+                    },
                   );
                 },
               ),
@@ -600,39 +609,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     bool promoted = false,
   }) {
     if (listings.isEmpty) return const SizedBox.shrink();
-    final rows = <Widget>[];
-    // Card width mirrors the responsive shelf sizing below. The shelf height
-    // is derived from the card's image area + compact details block so the
-    // horizontal viewport does not force taller cards (which would leave an
-    // empty band under the details).
-    final bool compact = MediaQuery.sizeOf(context).width < 420;
-    final double cardWidth = compact ? 142.0 : 176.0;
-    final double imageHeight = (cardWidth / 1.35).clamp(108.0, 152.0);
-    final double shelfHeight = imageHeight + 74;
-    for (var start = 0; start < listings.length && start < 16; start += 8) {
-      final end = start + 8 < listings.length ? start + 8 : listings.length;
-      rows.add(
-        SizedBox(
-          height: shelfHeight,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = start; i < end; i++) ...[
-                  if (i > start) const SizedBox(width: 12),
-                  SizedBox(
-                    width: cardWidth,
-                    child: ListingTile(listing: listings[i]),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    // Keep the existing two-row cap and responsive card dimensions, but
+    // build cards only as they approach the horizontal viewport.
+    final compact = MediaQuery.sizeOf(context).width < 420;
+    final cardWidth = compact ? 142.0 : 176.0;
+    final imageHeight = (cardWidth / 1.35).clamp(108.0, 152.0);
+    final shelfHeight = imageHeight + 74;
+    final rowCount = (listings.length.clamp(0, 16) / 8).ceil();
+
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(
@@ -656,7 +640,23 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               ),
             ],
           ),
-          ...rows,
+          for (var row = 0; row < rowCount; row++)
+            SizedBox(
+              height: shelfHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: (listings.length - row * 8).clamp(0, 8),
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final listing = listings[row * 8 + index];
+                  return SizedBox(
+                    width: cardWidth,
+                    child: ListingTile(listing: listing),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
