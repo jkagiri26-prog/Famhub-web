@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:famhub_app/core/services/media/signed_url_refresh.dart';
+
 import '../../domain/entities/discussion.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/reaction_summary.dart';
@@ -70,6 +72,7 @@ final postReactionsProvider = FutureProvider.family<ReactionSummary, String>((
 /// per discussion (same pattern as Marketplace's `listingImageUrlsProvider`).
 final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
   (ref, discussionId) async {
+    final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
     final media = ref.watch(agriConnectMediaProvider);
     final entries = await media.fetchMediaEntries(
       context: AgriConnectMediaDataSource.discussionLookupContext,
@@ -80,6 +83,7 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
       if (urls.length >= 2) break;
       urls.add(await media.resolveDisplayUrl(entry));
     }
+    markSignedUrlsFetched();
     return urls;
   },
 );
@@ -92,29 +96,32 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
 /// invalidated after an attach/remove so the next watch re-fetches and
 /// re-signs.
 final postMediaEntriesProvider =
-    FutureProvider.family<List<Map<String, String>>, String>((ref, postId) {
-      return ref
+    FutureProvider.family<List<Map<String, String>>, String>((
+      ref,
+      postId,
+    ) async {
+      // The edit dialog and display provider share this lookup and refresh
+      // lifecycle, avoiding duplicate media-context requests.
+      final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
+      final entries = await ref
           .watch(agriConnectMediaProvider)
           .fetchMediaEntries(
             context: AgriConnectMediaDataSource.postContext,
             contextId: postId,
           );
+      if (entries.isNotEmpty) markSignedUrlsFetched();
+      return entries;
     });
 
-/// Short-lived signed URLs for a comment's attached images (max 2, the
-/// backend-enforced slot per post). Fetches the entries directly (the
-/// same pattern as [discussionMediaUrlsProvider]) so lookup failures
-/// surface as this provider's error state — the tile's tap-to-retry
-/// re-runs signing; an expired URL is never reused.
+/// Signed display URLs derived from the shared media-entry lookup. Watching
+/// [postMediaEntriesProvider] keeps the edit dialog and display path on one
+/// context request and one active signed-URL refresh lifecycle.
 final postMediaUrlsProvider = FutureProvider.family<List<String>, String>((
   ref,
   postId,
 ) async {
   final media = ref.watch(agriConnectMediaProvider);
-  final entries = await media.fetchMediaEntries(
-    context: AgriConnectMediaDataSource.postContext,
-    contextId: postId,
-  );
+  final entries = await ref.watch(postMediaEntriesProvider(postId).future);
   final urls = <String>[];
   for (final entry in entries) {
     if (urls.length >= 2) break;
@@ -259,7 +266,8 @@ class DiscussionController extends Notifier<void> {
   /// historical records. Authorization is enforced by the database RPC.
   Future<void> deleteDiscussion(String discussionId) async {
     final discussion = await _repo.fetchDiscussionById(discussionId);
-    if (discussion == null) throw Exception('This discussion is no longer available.');
+    if (discussion == null)
+      throw Exception('This discussion is no longer available.');
     await _repo.deleteDiscussion(discussionId);
     ref.invalidate(discussionsProvider(discussion.communityId));
     ref.invalidate(discussionAuthorNamesProvider(discussion.communityId));
