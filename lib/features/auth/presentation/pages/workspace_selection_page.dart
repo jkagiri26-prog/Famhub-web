@@ -23,7 +23,6 @@ library famhub_app.features.auth.presentation.pages.workspace_selection_page;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:famhub_app/core/services/auth_service.dart';
 import 'package:famhub_app/core/workspace/application/workspace_catalog_provider.dart';
@@ -173,7 +172,7 @@ class _WorkspaceSelectionPageState
           child: Text(
             'Select Your Workspaces',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w700,
               color: cs.onSurface,
@@ -187,7 +186,7 @@ class _WorkspaceSelectionPageState
             'Pick the areas you work in — you can always add or '
             'remove them later.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               height: 1.5,
               color: cs.onSurfaceVariant,
@@ -234,7 +233,7 @@ class _WorkspaceSelectionPageState
               Text(
                 'No workspaces are available yet.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 14,
                   color: cs.onSurfaceVariant,
                 ),
@@ -264,7 +263,7 @@ class _WorkspaceSelectionPageState
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
           category,
-          style: GoogleFonts.inter(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.5,
@@ -326,7 +325,7 @@ class _WorkspaceSelectionPageState
               Expanded(
                 child: Text(
                   _saveError!,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     color: cs.error,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -393,7 +392,7 @@ class _WorkspaceSelectionPageState
                           _selectedIds.isEmpty
                               ? 'Select at least one workspace'
                               : 'Continue with ${_selectedIds.length} workspace${_selectedIds.length > 1 ? 's' : ''}',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -557,7 +556,7 @@ class _CatalogLoading extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Loading workspaces…',
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               color: cs.onSurfaceVariant,
             ),
@@ -596,7 +595,7 @@ class _CatalogError extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 14,
               color: cs.onSurfaceVariant,
               height: 1.4,
