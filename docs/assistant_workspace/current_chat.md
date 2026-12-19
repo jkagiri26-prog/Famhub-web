@@ -2033,3 +2033,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Design report: `docs/assistant_workspace/reports/private-image-thumbnail-delivery-design-2026-12-19.md`.
 - Report-only commit: `e2f7d39e937a447f54cb75eb75112bca895d87ab`.
 - No application code, Edge Function, database, storage configuration, production data, deployment, or `main` changes. Next step is backend contract discovery and project plan/cost verification before any implementation approval.
+
+
+## 19 December 2026 — Free-tier image delivery feasibility audit
+
+- Confirmed the linked Supabase organization is on the Free plan. Standard Storage CDN is available, while image transformations and Smart CDN are Pro-and-above; no upgrade or paid feature is needed for the current plan.
+- Recovered and inspected deployed `media_get_by_context` (v33), `upload_media` (v41), and `delete_media` (v31). The private `media` bucket and context-specific authorization flows remain in place; lookup creates 3,600-second signed URLs.
+- Existing Marketplace and Agri Connect discussion uploads share the WebP compression service (1,920 px initial bound, adaptive quality, 2 MiB cap). No extra generic compression layer is required.
+- Read-only Storage snapshot: 37 bucket objects / 30.19 MiB. The reviewed active media rows include 11 listing images, 10 discussion images, and 2 post images. The 14-object difference is not assumed to be orphaned and must be classified before any cleanup.
+- Available rolling 24-hour Storage logs: 179 image GETs, 175 cache misses and 4 hits (about 2.2% hit ratio), across 16 object paths. The grouped path field omits signed URL tokens, so the precise cause of each miss is not proven. Actual transferred bytes were not established.
+- Flagged a signed-URL lifecycle risk: providers retain signed URL results without an explicit one-hour expiry refresh, so a retained provider may hold an expired URL until refreshed. Persistent disk caching and longer expiry remain out of scope.
+- Recommended next zero-cost candidate: expiry-aware signed-URL reuse/refresh, followed by lazy request behavior and byte/cache measurement. Upload-time derivatives remain a separate future design due to storage and cleanup costs.
+- Report: `docs/assistant_workspace/reports/free-tier-image-delivery-feasibility-audit-2026-12-19.md`.
+- Audit only: no app code, Edge Function, database, Storage, billing, deployment, or `main` changes. Report and handover committed only to `Assistant_workspace`.
