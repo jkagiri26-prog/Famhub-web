@@ -159,6 +159,7 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
                                       width: 96,
                                       height: 96,
                                       fit: BoxFit.cover,
+                                      cacheWidth: 240,
                                       errorBuilder: (_, _, _) =>
                                           placeholder(false),
                                     )
