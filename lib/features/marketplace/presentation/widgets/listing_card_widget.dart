@@ -32,8 +32,13 @@ class ListingCardWidget extends StatelessWidget {
   /// and would trigger a doomed network request. Until a private media
   /// retrieval mechanism resolves those paths into http(s) URLs, any
   /// non-http(s) / failed reference falls back to the shared placeholder.
-  Widget _buildImageArea(double imageHeight) {
+  Widget _buildImageArea(double imageHeight, double imageWidth) {
     final resolvedUrl = _networkSafeUrl(imageUrl);
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final decodeWidth = (imageWidth * pixelRatio)
+        .round()
+        .clamp(160, 1200);
+
     return SizedBox(
       width: double.infinity,
       height: imageHeight,
@@ -41,6 +46,7 @@ class ListingCardWidget extends StatelessWidget {
           ? _placeholder()
           : Image.network(
               resolvedUrl,
+              cacheWidth: decodeWidth,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => _placeholder(),
             ),
@@ -101,7 +107,7 @@ class ListingCardWidget extends StatelessWidget {
                   return SizedBox(
                     width: double.infinity,
                     height: imageHeight,
-                    child: _buildImageArea(imageHeight),
+                    child: _buildImageArea(imageHeight, constraints.maxWidth),
                   );
                 },
               ),
