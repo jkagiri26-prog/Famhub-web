@@ -2012,4 +2012,12 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Commits: `ad38719`, `d2022f2`, `0474ca1`, `80a4f0f`, `693cf2e`, `70d4176`.
 - All changed files were re-fetched and checked for the intended hints. Dart format/analyze/tests and device/network profiling were not run in this environment. No production changes, deployment, or main-branch changes occurred.
 
-**Next:** run formatter, focused tests and analyzer on the exact workspace checkout; then profile low-bandwidth Android behavior. Design server-generated thumbnails separately and verify actual transfer-size reduction before claiming bandwidth improvement.
+## 19 December 2026 — Image delivery optimization validation
+
+- Validated on `Assistant_workspace` after rebasing the three preserved local commits onto `origin/Assistant_workspace` at `930f200660a9e33d5b3b260e0e93216e8278eb69`; the code snapshot tested was `f7d371b29aeba446a2464407fb069b496e822bbd`. No push or merge to `main`.
+- Focused Marketplace and Agri Connect media/widget tests: **121 passed** across 11 test files.
+- Full Flutter analysis: 87 unrelated project findings (0 errors, 39 warnings, 48 infos); no diagnostics in the six changed Dart files. Targeted analysis of those files: **No issues found**.
+- Dart format check: five files passed; `listing_edit_images_widget.dart` has a formatter mismatch that is identical in its pre-optimization version. No formatting changes were applied.
+- Signed/private media flow, upload compression, loading/error handling, and Agri Connect full-screen zoom remain unchanged. `cacheWidth` only reduces decoded image size, not downloaded bytes. Marketplace product details has no existing full-resolution zoom viewer.
+- Validation report: `docs/assistant_workspace/reports/image-delivery-validation-2026-12-19.md`.
+- No implementation fixes, production/database/storage changes, or deployments.
