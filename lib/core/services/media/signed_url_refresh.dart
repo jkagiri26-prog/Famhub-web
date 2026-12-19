@@ -17,11 +17,12 @@ final signedUrlRefreshDelayProvider = Provider<Duration>(
 /// immediately instead of waiting for another full interval.
 void Function() registerSignedUrlRefresh(Ref ref) {
   final refreshDelay = ref.watch(signedUrlRefreshDelayProvider);
-  var hasListeners = true;
   DateTime? refreshAt;
   Timer? timer;
+  var scheduleGeneration = 0;
 
   void cancelTimer() {
+    scheduleGeneration++;
     timer?.cancel();
     timer = null;
   }
@@ -29,33 +30,43 @@ void Function() registerSignedUrlRefresh(Ref ref) {
   void scheduleRefresh() {
     cancelTimer();
     final deadline = refreshAt;
-    if (!hasListeners || deadline == null) return;
+    if (deadline == null) return;
+    final generation = scheduleGeneration;
 
-    final remaining = deadline.difference(DateTime.now());
-    if (remaining <= Duration.zero) {
+    void refreshIfCurrent() {
+      if (generation != scheduleGeneration ||
+          !ref.mounted ||
+          ref.isPaused ||
+          refreshAt != deadline) {
+        return;
+      }
       refreshAt = null;
       ref.invalidateSelf();
-      return;
     }
 
-    timer = Timer(remaining, () {
-      timer = null;
-      if (!hasListeners) return;
-      refreshAt = null;
-      ref.invalidateSelf();
+    scheduleMicrotask(() {
+      if (generation != scheduleGeneration || !ref.mounted || ref.isPaused) {
+        return;
+      }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        refreshIfCurrent();
+        return;
+      }
+
+      timer = Timer(remaining, () {
+        timer = null;
+        refreshIfCurrent();
+      });
     });
   }
 
   ref.onCancel(() {
-    hasListeners = false;
     cancelTimer();
   });
-  ref.onResume(() {
-    hasListeners = true;
-    scheduleRefresh();
-  });
+  ref.onAddListener(scheduleRefresh);
+  ref.onResume(scheduleRefresh);
   ref.onDispose(() {
-    hasListeners = false;
     refreshAt = null;
     cancelTimer();
   });
