@@ -2113,3 +2113,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Full analysis exits 1 with 87 existing findings (0 errors, 39 warnings, 48 infos). One implementation-related `prefer_const_declarations` info was corrected; final analysis has no findings in the five implementation files.
 - Validation report: `docs/assistant_workspace/reports/lazy-image-loading-validation-2026-12-19.md`.
 - The known text-only media lookup and eager discussion-detail thread remain outside this client-only scope; device/network transfer measurement is outstanding. No backend, production, deployment, or `main` changes.
+
+
+## 19 December 2026 — Lazy discussion thread refactor plan
+
+- Reviewed the validated lazy image-loading branch at `95278c1c135245e39a6a9711d9535f1d1175ebd1`.
+- Confirmed DiscussionDetailsPage eagerly builds all top-level comments in a Column; `_post` watches a replies provider for every comment immediately, and all returned replies build in nested Columns. Each PostTile also watches reaction and media providers.
+- Confirmed current `fetchPosts` selects no attachment-presence or per-parent reply-count field and has no pagination/range argument. Do not guess an image flag or claim a shrink-wrapped nested ListView is lazy.
+- Prepared a client-only plan for a single page scroll owner and builder-backed top-level comment rows that defer each comment's replies query until the row approaches the viewport, while preserving the thread actions and continuous visual treatment. Very large per-parent reply pagination remains a separate contract/UX decision.
+- Plan report: `docs/assistant_workspace/reports/lazy-discussion-thread-refactor-plan-2026-12-19.md`.
+- Report commit: `54b4e69d46d55c5d5f62b0a6a676a52523036e20`.
+- No application code, tests, database, Edge Function, Storage, billing, deployment, or `main` changes in this planning step.
