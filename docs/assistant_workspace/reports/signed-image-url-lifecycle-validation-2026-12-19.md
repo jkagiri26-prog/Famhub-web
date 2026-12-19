@@ -49,5 +49,6 @@ Run only the focused checks affected by the final reconciliation; the earlier fu
 dart format --output=none --set-exit-if-changed lib/features/agri_connect/application/providers/discussion_provider.dart lib/features/agri_connect/presentation/widgets/post_tile.dart test/features/agri_connect/comment_image_flow_test.dart
 flutter test test/features/agri_connect/comment_image_flow_test.dart
 flutter analyze lib/core/services/media/signed_url_refresh.dart lib/features/marketplace/application/providers/marketplace_provider.dart lib/features/agri_connect/application/providers/discussion_provider.dart lib/features/agri_connect/presentation/widgets/post_tile.dart
+flutter build web
 ```
 The Flutter web build is still unverified. PR remains draft until the focused checks are confirmed. No merge, push to `main`, or deployment has been performed.
