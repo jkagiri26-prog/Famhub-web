@@ -589,8 +589,18 @@ class _CarouselSlideWidgetState extends State<_CarouselSlideWidget>
   }
 
   Widget _buildBackgroundImage(String imagePath) {
+    // The hero is a cropped background, so decoding the full source image
+    // wastes memory on mobile screens. Decode near the physical screen height
+    // (accounting for the source's landscape aspect ratio), with a safe cap.
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final decodeWidth = (screenHeight * pixelRatio * 1.5)
+        .round()
+        .clamp(480, 1280);
+
     return Image.asset(
       imagePath,
+      cacheWidth: decodeWidth,
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,
