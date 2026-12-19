@@ -2021,3 +2021,15 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Signed/private media flow, upload compression, loading/error handling, and Agri Connect full-screen zoom remain unchanged. `cacheWidth` only reduces decoded image size, not downloaded bytes. Marketplace product details has no existing full-resolution zoom viewer.
 - Validation report: `docs/assistant_workspace/reports/image-delivery-validation-2026-12-19.md`.
 - No implementation fixes, production/database/storage changes, or deployments.
+
+
+## 19 December 2026 — Private image thumbnail delivery design
+
+- Completed a design-only proposal to reduce actual image download bytes while preserving the existing private `media` bucket, signed-URL authorization, and feature-specific deletion contracts.
+- Recommended direction: Supabase Storage on-demand image transformations for the existing private objects, with allowlisted signed rendition profiles (`avatar`, `card`, `feed`, `edit_preview`, `detail`, and untransformed `original`). This avoids duplicate thumbnail objects, a new bucket, and a database migration.
+- Supabase documents signed transformed URLs for private buckets, but image transformations are plan-gated (Pro and above) and usage-billed. The actual linked project plan, feature toggle, quota and cost are not verified; no setting was enabled and no paid change was made.
+- Key security constraint: signed URLs are bearer credentials until expiry; Supabase documents token-specific CDN cache keys and cache/expiry caveats. Reuse valid URLs rather than minting them on every widget build; do not introduce persistent disk caching or extend existing expiry periods.
+- The deployed `media_get_by_context` Edge Function source was not found in the repository. It must be recovered and its authorization contract inspected before implementation. Preserve the existing Agri Connect feature-specific delete RPCs and the current private-storage fallback behavior.
+- Design report: `docs/assistant_workspace/reports/private-image-thumbnail-delivery-design-2026-12-19.md`.
+- Report-only commit: `e2f7d39e937a447f54cb75eb75112bca895d87ab`.
+- No application code, Edge Function, database, storage configuration, production data, deployment, or `main` changes. Next step is backend contract discovery and project plan/cost verification before any implementation approval.
