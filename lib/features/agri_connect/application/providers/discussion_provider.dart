@@ -96,36 +96,37 @@ final discussionMediaUrlsProvider = FutureProvider.family<List<String>, String>(
 /// invalidated after an attach/remove so the next watch re-fetches and
 /// re-signs.
 final postMediaEntriesProvider =
-    FutureProvider.family<List<Map<String, String>>, String>((ref, postId) {
-      return ref
+    FutureProvider.family<List<Map<String, String>>, String>((
+      ref,
+      postId,
+    ) async {
+      // Own the signed-URL refresh here so the edit dialog and display
+      // provider share one media-context lookup and one refresh lifecycle.
+      final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
+      final entries = await ref
           .watch(agriConnectMediaProvider)
           .fetchMediaEntries(
             context: AgriConnectMediaDataSource.postContext,
             contextId: postId,
           );
+      markSignedUrlsFetched();
+      return entries;
     });
 
-/// Short-lived signed URLs for a comment's attached images (max 2, the
-/// backend-enforced slot per post). Fetches the entries directly (the
-/// same pattern as [discussionMediaUrlsProvider]) so lookup failures
-/// surface as this provider's error state — the tile's tap-to-retry
-/// re-runs signing; an expired URL is never reused.
+/// Signed display URLs derived from the shared media-entry lookup. Watching
+/// [postMediaEntriesProvider] means the edit dialog can obtain file ids and
+/// image URLs without issuing two identical context requests.
 final postMediaUrlsProvider = FutureProvider.family<List<String>, String>((
   ref,
   postId,
 ) async {
-  final markSignedUrlsFetched = registerSignedUrlRefresh(ref);
   final media = ref.watch(agriConnectMediaProvider);
-  final entries = await media.fetchMediaEntries(
-    context: AgriConnectMediaDataSource.postContext,
-    contextId: postId,
-  );
+  final entries = await ref.watch(postMediaEntriesProvider(postId).future);
   final urls = <String>[];
   for (final entry in entries) {
     if (urls.length >= 2) break;
     urls.add(await media.resolveDisplayUrl(entry));
   }
-  markSignedUrlsFetched();
   return urls;
 });
 
@@ -461,7 +462,6 @@ class DiscussionController extends Notifier<void> {
       postId: postId,
     );
     ref.invalidate(postMediaEntriesProvider(postId));
-    ref.invalidate(postMediaUrlsProvider(postId));
   }
 
   /// Remove a comment/reply image through the authorized RPC
@@ -475,7 +475,6 @@ class DiscussionController extends Notifier<void> {
     final media = ref.read(agriConnectMediaProvider);
     await media.removePostMedia(postId: postId, fileId: fileId);
     ref.invalidate(postMediaEntriesProvider(postId));
-    ref.invalidate(postMediaUrlsProvider(postId));
   }
 
   Future<void> editPost({
