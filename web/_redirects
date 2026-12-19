@@ -1,4 +1,2 @@
-# SPA fallback is handled by Cloudflare Pages for the application routes below.
-# Keep a scoped rewrite so static assets and .well-known files are never shadowed.
-
-/r/* /index.html 200
+# Cloudflare Pages provides the SPA fallback automatically when no top-level
+# 404.html exists. Do not add an /r/* rewrite here: Pages detects it as a loop.
