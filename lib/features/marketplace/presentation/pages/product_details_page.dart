@@ -150,6 +150,7 @@ class _ProductDetailContent extends ConsumerWidget {
                         width: 88,
                         height: 72,
                         fit: BoxFit.cover,
+                        cacheWidth: 220,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
                     );
