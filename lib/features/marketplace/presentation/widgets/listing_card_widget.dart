@@ -40,6 +40,8 @@ class ListingCardWidget extends StatelessWidget {
           : Image.network(
               resolvedUrl,
               fit: BoxFit.cover,
+              // Listing cards are compact; avoid decoding full-resolution files.
+              cacheWidth: 720,
               errorBuilder: (_, __, ___) => _placeholder(),
             ),
     );
