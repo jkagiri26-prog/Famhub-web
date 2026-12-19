@@ -23,8 +23,10 @@ The release branch was compared with previously validated commit `d09ef735c65a18
 - The shared lifecycle helper is byte-for-byte identical to the previously validated version (blob SHA `3a755264fed3822f380c013387d0260597e98aec`).
 - The seven focused lifecycle tests are byte-for-byte identical to the previously validated version (blob SHA `27f8df53816e960d6ea5607a20c762460e1b4750`); the earlier run reported **7 passed**.
 - Earlier runs reported **146 Marketplace tests passed** and **59 Agri Connect tests passed**. These are retained as prior regression evidence, not represented as a fresh run of this latest-main branch.
-- Earlier formatting reported four files passed. The current branch has since changed additional provider/widget/test files, so the latest three-file formatting check remains outstanding.
-- Earlier full Flutter analysis reported 0 errors, 39 warnings and 48 infos (87 pre-existing findings); the lifecycle helper files had no diagnostics. A fresh targeted analysis on this branch remains outstanding.
+- On isolated PR #41 checkout at `fc69ae52`, the focused lifecycle test reported **7 passed** and `test/features/agri_connect/comment_image_flow_test.dart` reported **12 passed**.
+- Targeted `flutter analyze` across the four changed source files reported **No issues found**.
+- On the same isolated checkout, `dart format --output=none --set-exit-if-changed` across all six changed Dart files reported **Formatted 6 files (0 changed)** after applying formatting. `git diff --check` was clean; the resulting two-file formatting-only commit was pushed as `00efdabb`.
+- Earlier full Flutter analysis reported 0 errors, 39 warnings and 48 infos (87 pre-existing findings); those broader results remain historical evidence, not a fresh full-project analysis.
 - No confirmed web-build result for this signed-URL release is available; web build remains unverified.
 
 ## Review findings and correction
@@ -44,11 +46,7 @@ Marketplace's listing-editor media provider now registers refresh bookkeeping af
 - No production database/storage changes or deployment actions were performed.
 
 ## Remaining release gates
-Run only the focused checks affected by the final reconciliation; the earlier full suites do not need to be repeated:
-```bash
-dart format --output=none --set-exit-if-changed lib/features/agri_connect/application/providers/discussion_provider.dart lib/features/agri_connect/presentation/widgets/post_tile.dart test/features/agri_connect/comment_image_flow_test.dart
-flutter test test/features/agri_connect/comment_image_flow_test.dart
-flutter analyze lib/core/services/media/signed_url_refresh.dart lib/features/marketplace/application/providers/marketplace_provider.dart lib/features/agri_connect/application/providers/discussion_provider.dart lib/features/agri_connect/presentation/widgets/post_tile.dart
-flutter build web
-```
-The Flutter web build is still unverified. PR remains draft until the focused checks are confirmed. No merge, push to `main`, or deployment has been performed.
+- The focused lifecycle and Agri Connect widget tests, targeted analysis, formatter check, and `git diff --check` are complete as recorded above; do not repeat them without a code change.
+- The Flutter web build remains unverified. It must run in GitHub Actions/CI or another suitable CI environment, not in the user's Termux/PRoot session.
+- GitHub Actions returned no `pull_request` workflow run for head `00efdabb` at the time of this report update. Confirm an appropriate CI build is configured/triggered before considering the PR ready.
+- PR remains draft pending CI validation and review. No merge, push to `main`, or deployment has been performed.
