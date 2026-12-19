@@ -1,0 +1,80 @@
+name: Compare Web Icon Tree Shaking
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/compare-icon-tree-shaking.yml'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'lib/**'
+      - 'web/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: tree-shaking-enabled
+            icon_flag: ''
+          - variant: tree-shaking-disabled
+            icon_flag: '--no-tree-shake-icons'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.8'
+          cache: true
+
+      - name: Cache Pub Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get Dependencies
+        run: flutter pub get
+
+      - name: Build Web (WASM)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build web --release --wasm --base-href / --source-maps=false --no-pub ${{ matrix.icon_flag }} \\
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Record generated output sizes
+        run: |
+          {
+            echo "Variant: ${{ matrix.variant }}"
+            echo "Flutter: $(flutter --version | head -n 1)"
+            echo
+            echo "Total build/web bytes:"
+            du -sb build/web
+            echo
+            echo "Largest generated files and directories (bytes):"
+            du -ab build/web | sort -nr | head -n 40
+            echo
+            echo "Startup-related files:"
+            find build/web -type f \\( -name 'main.dart.js' -o -name 'main.dart.wasm' -o -name 'main.dart.mjs' -o -name 'flutter_bootstrap.js' -o -name 'flutter.js' \\) -exec wc -c {} \\;
+          } | tee build/web/size-report.txt
+
+      - name: Upload comparison artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: icon-tree-shaking-${{ matrix.variant }}
+          path: build/web
+          if-no-files-found: error
+          retention-days: 7
