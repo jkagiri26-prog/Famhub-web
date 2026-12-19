@@ -38,31 +38,49 @@ class HomeTab extends ConsumerWidget {
     final myCommunities =
         ref.watch(myCommunitiesProvider).value ?? const <Community>[];
 
-    return ListView(
+    return CustomScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
-        _hero(context),
-        const SizedBox(height: 18),
-        _sectionHeader(
-          context,
-          'Public discussions',
-          actionLabel: 'See all',
-          onAction: () => onNavigate(2),
-        ),
-        const SizedBox(height: 6),
-        ..._feed(context, ref, discussionsAsync, authors, communityNames),
-        if (myCommunities.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          _sectionHeader(
-            context,
-            'My communities',
-            actionLabel: 'See all',
-            onAction: () => onNavigate(1),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              _hero(context),
+              const SizedBox(height: 18),
+              _sectionHeader(
+                context,
+                'Public discussions',
+                actionLabel: 'See all',
+                onAction: () => onNavigate(2),
+              ),
+              const SizedBox(height: 6),
+            ]),
           ),
-          const SizedBox(height: 8),
-          _communityStrip(context, myCommunities),
-        ],
+        ),
+        ..._feedSlivers(
+          context,
+          ref,
+          discussionsAsync,
+          authors,
+          communityNames,
+        ),
+        if (myCommunities.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                _sectionHeader(
+                  context,
+                  'My communities',
+                  actionLabel: 'See all',
+                  onAction: () => onNavigate(1),
+                ),
+                const SizedBox(height: 8),
+                _communityStrip(context, myCommunities),
+              ]),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
     );
   }
@@ -135,7 +153,7 @@ class HomeTab extends ConsumerWidget {
 
   // ── Feed ───────────────────────────────────────────────────
 
-  List<Widget> _feed(
+  List<Widget> _feedSlivers(
     BuildContext context,
     WidgetRef ref,
     AsyncValue<List<Discussion>> async,
@@ -144,42 +162,82 @@ class HomeTab extends ConsumerWidget {
   ) {
     return async.when(
       loading: () => [
-        for (var i = 0; i < 3; i++)
-          const AgriFeedCardPlaceholderWidget(
-            title: 'Discussion',
-            subtitle: '',
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: AgriFeedCardPlaceholderWidget(
+                  title: 'Discussion',
+                  subtitle: '',
+                ),
+              ),
+              childCount: 3,
+            ),
           ),
+        ),
       ],
-      error: (e, _) => [_errorBox(context, ref)],
+      error: (e, _) => [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _errorBox(context, ref),
+          ),
+        ),
+      ],
       data: (discussions) {
-        if (discussions.isEmpty) return [_emptyFeed(context)];
+        if (discussions.isEmpty) {
+          return [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _emptyFeed(context),
+              ),
+            ),
+          ];
+        }
 
         final shown = discussions.length > _feedLimit
             ? discussions.sublist(0, _feedLimit)
             : discussions;
+        final hasMore = discussions.length > _feedLimit;
 
         return [
-          for (final d in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: DiscussionCard(
-                discussion: d,
-                authorName: authors[d.createdBy],
-                communityName: d.communityId == null
-                    ? null
-                    : communityNames[d.communityId],
-                onTap: () => _openDiscussion(context, d.id),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index == shown.length) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => onNavigate(2),
+                        icon: const Icon(Icons.forum_outlined, size: 18),
+                        label: const Text('See all discussions'),
+                      ),
+                    );
+                  }
+
+                  final discussion = shown[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: DiscussionCard(
+                      discussion: discussion,
+                      authorName: authors[discussion.createdBy],
+                      communityName: discussion.communityId == null
+                          ? null
+                          : communityNames[discussion.communityId],
+                      onTap: () =>
+                          _openDiscussion(context, discussion.id),
+                    ),
+                  );
+                },
+                childCount: shown.length + (hasMore ? 1 : 0),
               ),
             ),
-          if (discussions.length > _feedLimit)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => onNavigate(2),
-                icon: const Icon(Icons.forum_outlined, size: 18),
-                label: const Text('See all discussions'),
-              ),
-            ),
+          ),
         ];
       },
     );
