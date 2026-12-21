@@ -2148,3 +2148,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Report updated: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Report update commit: 733642248a04e6be5d75b931ecb2d3ec546e1118.
 - Next: finish FK/trigger dependency tracing and inspect the remaining SECURITY DEFINER functions; resolve PostgREST schema configuration from an authoritative settings surface; draft repo-only ACL/context hardening and negative tests. A3.2 can proceed independently where it does not require exposing these tables. No production DDL, ACL, RLS, permissions, credentials, deployment or API exposure changes.
+
+
+## 21 December 2026 — Agritech A2.7S FK, trigger and evaluator trace
+
+- Additional read-only live catalog review found 122 Agritech foreign-key constraints, 78 enabled non-internal triggers and 44 distinct trigger functions.
+- All 18 non-trigger SECURITY DEFINER functions have an explicit pinned empty search_path. Seven authenticated-only sharing RPCs are the only non-trigger definer entry points granted to authenticated; internal evaluator/helper functions are owner-only.
+- Full evaluate_authorization review confirms it binds auth.uid() to a current auth.sessions row and exactly one active Entity context row carrying the same session_id; it also checks active membership, active Agritech role/permission, exact subject/action authority, verified dataset rights, active stewardship, retention and exactly one valid dataset grant. It fails closed on errors.
+- direct_authority_prerequisites_valid checks the authority grantor's active accepted role/permission, active profiles/memberships and exact owner device/resource. direct_authority_action_compatible restricts command eligibility to published control/combined capabilities. Both are owner-only.
+- record_authorization_decision and evaluate_authorization are owner-only and not current authenticated RPC entry points; trusted caller path still needs confirmation before future exposure.
+- Sharing signatory/lifecycle RPCs remain the key context-binding gap; this must be closed before client exposure. No evidence of public callability under current schema USAGE and function ACL posture.
+- Report extended: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Latest report commit: 76726b3f3862d1c5a10521e6fff3a6cfdd67d4cf.
+- No production changes.
