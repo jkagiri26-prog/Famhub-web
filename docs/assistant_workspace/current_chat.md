@@ -2182,3 +2182,15 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Existing access test covers PUBLIC schema/relation ACLs, schema USAGE, direct relation/sequence grants and PUBLIC execution of non-trigger functions. Baseline test covers seven authenticated-only sharing RPCs and six trigger-only helper ACLs. These are contract tests, not hosted-runtime validation.
 - No SQL/test source changed. Report updated at docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Report commit: 3cb141c3b3fe333a12fe8687672195a9b5b63e1b.
+
+
+## 21 December 2026 — Agritech A3.2 secure ingestion gateway design
+
+- Prepared a repository-only design for a passive-monitoring device-ingestion Edge Function. No Edge Function, SQL, Vault secret, credential, permission or deployment was created.
+- Confirmed production has no device-ingestion Edge Function. A3.1 provides private credential, telemetry and receipt tables with RLS enabled, no policies and no direct API-role table grants. Same-device installation/capability/dataset foreign keys and device/message idempotency constraints are present.
+- Confirmed Supabase Vault is installed (supabase_vault 0.3.1). anon/authenticated lack Vault schema USAGE; service_role has USAGE and SELECT on vault.decrypted_secrets. Supabase docs currently classify Vault as public alpha.
+- Key design issue identified: a keyed verifier alone cannot verify later HMAC requests signed by the original raw device secret. Before implementation, define how the request-signing key is held/resolved. Design compares Vault-backed HMAC with an asymmetric-signature alternative; recommends evaluating Vault-backed HMAC for the low-cost pilot but requires a decision on verifier_hash semantics, key reference, access, rotation and recovery.
+- Proposed endpoint uses custom device HMAC (not Supabase user JWT), strict canonical signed message/body digest, timestamp window, constant-time comparison, transactional validation and observation+receipt insertion, same-ID/same-hash idempotent retry, changed-hash conflict, passive monitoring-only capabilities, and no direct client/schema access.
+- Design report: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
+- Report commit: 7440a7d1bf311d3a98425ea74863d0b7ac018745.
+- Next design decision: settle device credential/key storage contract, then implementation can be prepared in repo and tested in a disposable environment. No production changes are authorized by this design.
