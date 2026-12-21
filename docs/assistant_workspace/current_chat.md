@@ -2161,3 +2161,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Report extended: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Latest report commit: 76726b3f3862d1c5a10521e6fff3a6cfdd67d4cf.
 - No production changes.
+
+
+## 21 December 2026 — Agritech SECURITY DEFINER trigger guard review
+
+- Reviewed live trigger-to-function mapping for the 78 enabled triggers and 44 distinct trigger functions. Twenty-four trigger functions are SECURITY DEFINER and 20 are SECURITY INVOKER; all inspected trigger functions have an explicit empty or pg_catalog search_path.
+- SECURITY DEFINER trigger guards cover append-only audit/history, role-assignment lifecycle, direct-authority grants/scopes, dataset rights/grants/stewardship/retention/deletion, sharing agreement identity/version/scope and direct-authority invalidation. Six sharing trigger helpers retain default PUBLIC EXECUTE; all other reviewed trigger SECURITY DEFINER ACLs are owner-only.
+- Role-assignment guards enforce canonical owner root issuance, active profile/entity/membership/role, exact recipient acceptance and owner lifecycle transitions. Direct-authority guards enforce active Authority Steward assignment/permission, exact owner subject, active recipient membership and compatible actions. Dataset/sharing guards enforce classification, exact parties, accepted terms/hash, scopes, grant validity and lifecycle immutability.
+- Several trigger guards do not themselves validate A2.7T active session/entity context. Because the underlying tables have no direct API grants, the correct future route is a narrow wrapper that validates current Auth session and active Entity before triggering DML, not table access grants.
+- Report extended: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Latest report commit: 641c08e4b08fced8cb5ba8888edeaffa203c57cd.
+- No production DDL, RLS, ACL, role, data or deployment changes. Runtime negative tests remain pending.
