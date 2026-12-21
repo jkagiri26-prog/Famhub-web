@@ -2135,3 +2135,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Top-level posts still use the existing unpaginated query; replies for a visible parent still load together. Text-only media gating remains deferred until an authoritative attachment-presence contract exists.
 - Implementation report: `docs/assistant_workspace/reports/lazy-discussion-thread-refactor-implementation-2026-12-19.md`.
 - Flutter tests, formatter and analyzer have not been run in the GitHub editing environment; validation remains pending. No database, Edge Function, Storage, RLS, billing, subscription, production, deployment or `main` changes.
+
+
+## 21 December 2026 — Agritech A2.7S live catalogue and RPC ACL refinement
+
+- Resumed A2.7S with read-only inspection of production project erbxiqdfjmqnoeyjupru (PostgreSQL 17.6.1). No production changes were made.
+- Confirmed 37 Agritech tables: 20 RLS-enabled, 17 RLS-disabled, zero policies. Direct SELECT/INSERT/UPDATE/DELETE table privileges are absent for anon, authenticated and service_role. Schema USAGE and CREATE are false for those three roles; no schema-specific default-privilege entry was found.
+- PostgREST runtime settings pgrst.db_schemas and pgrst.db_extra_search_path returned NULL, so exposed-schema configuration remains unverified through SQL. One view, dataset_access_grant_validity, has no security_invoker reloption and must remain inaccessible pending explicit view/RLS review.
+- Catalog contains 42 SECURITY DEFINER functions. Six trigger-only functions retain default PUBLIC EXECUTE (and are therefore executable by anon/authenticated at function ACL level); these are trigger-attached helpers, not intended RPC entry points. No ACL revokes were performed. Seven authenticated-only sharing business RPCs were confirmed: create, publish, accept, expire, suspend, resume and revoke.
+- Sharing signatory helper verifies auth.uid()-bound active profile, canonical Entity ownership and active membership, but does not bind the represented Entity to the current A2.7T Auth-session-bound active Entity context. Recommended contract: require exact active Entity/session for create/publish, accept and lifecycle transitions before client exposure; retain canonical-owner signing unless separately reviewed.
+- Expanded table-by-table handling matrix for all 37 tables in report. Device owner, host operator, delegated operator, technician, data steward, rights holder, recipient and ingestion identity remain distinct principals. Device credentials, authorization decisions, acceptance evidence, deletion/retention evidence and raw telemetry remain restricted.
+- Report updated: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Report update commit: 733642248a04e6be5d75b931ecb2d3ec546e1118.
+- Next: finish FK/trigger dependency tracing and inspect the remaining SECURITY DEFINER functions; resolve PostgREST schema configuration from an authoritative settings surface; draft repo-only ACL/context hardening and negative tests. A3.2 can proceed independently where it does not require exposing these tables. No production DDL, ACL, RLS, permissions, credentials, deployment or API exposure changes.
