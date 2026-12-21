@@ -2172,3 +2172,13 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Report extended: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Latest report commit: 641c08e4b08fced8cb5ba8888edeaffa203c57cd.
 - No production DDL, RLS, ACL, role, data or deployment changes. Runtime negative tests remain pending.
+
+
+## 21 December 2026 — Agritech RLS baseline draft inventory reconciliation
+
+- Reviewed existing branch-only draft migration supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql and its contract test plus supabase/tests/agri_tech_lab_access_contract_test.sql.
+- Draft migration enables RLS on 34 tables and revokes PUBLIC/client/service EXECUTE from six trigger-only sharing functions. It is not applied to production.
+- Live schema has 37 tables. Draft and test omit device_credentials, device_ingestion_receipts and telemetry_observations; all three are already RLS-enabled in production, so no current RLS-disabled gap was observed from these omissions. However, the test's hard-coded 34-table inventory is stale and must be updated to 37 before the draft is validated or used.
+- Existing access test covers PUBLIC schema/relation ACLs, schema USAGE, direct relation/sequence grants and PUBLIC execution of non-trigger functions. Baseline test covers seven authenticated-only sharing RPCs and six trigger-only helper ACLs. These are contract tests, not hosted-runtime validation.
+- No SQL/test source changed. Report updated at docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Report commit: 3cb141c3b3fe333a12fe8687672195a9b5b63e1b.
