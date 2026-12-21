@@ -179,3 +179,20 @@ The inventory contains all 37 tables. No direct table grants or RLS policies sho
 - Dataset grant guards enforce classified/active datasets, current grantor role assignment, disabled export, valid exact sharing version/parties/acceptances/scopes and immutable grant terms. Rights, stewardship, retention and deletion triggers preserve lifecycle/evidence constraints. Sharing guards enforce immutable identity/terms, pending-only exact scopes, bilateral current canonical-owner acceptance, exact terms hash, and owner-preserving active subject scopes.
 - These trigger guards are not public RPC entry points. Current table ACLs provide no direct data privileges to anon/authenticated/service_role, and most corresponding helper functions are owner-only. However, several trigger guards validate caller/profile/membership/role but do not themselves check the A2.7T session-bound active Entity context. Their future write path must therefore be a narrow wrapper that binds the caller's current Auth session and active Entity before any triggering DML. Do not grant table access as a shortcut.
 - No trigger or function ACL was changed. This is a source/catalog review, not a runtime negative-test proof.
+
+
+## 21 December 2026 — Existing RLS baseline draft reconciliation
+
+Reviewed the branch-only migration and tests already present in Assistant_workspace:
+
+- Migration: supabase/migrations/20261217000002_agri_tech_lab_rls_baseline_hardening.sql
+- Contract: supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql
+- Existing access contract: supabase/tests/agri_tech_lab_access_contract_test.sql
+
+The baseline migration is explicitly marked branch-only and has not been applied to production. It enables RLS on 34 tables and revokes PUBLIC/anon/authenticated/service_role EXECUTE from the six trigger-only sharing functions. Its intent matches the current recommendation: no client policies or table grants, and trigger functions should not be callable as RPCs.
+
+**Inventory drift found:** the live schema now has 37 tables. The baseline migration and its test omit device_credentials, device_ingestion_receipts and telemetry_observations. All three currently have RLS enabled in production, so this omission does not create an observed live RLS-disabled table; however, the migration's "all existing tables" claim and test coverage are stale. The test hard-codes 34 and therefore does not protect the complete current inventory. Before this draft is validated or used, update its inventory/assertion to cover all 37 tables (and retain the no-policy/no-client-grant checks).
+
+The existing access contract correctly checks PUBLIC schema/relation privileges, schema USAGE for anon/authenticated/service_role, direct relation/sequence privileges, and PUBLIC execution of non-trigger routines. The baseline contract separately checks the seven authenticated-only sharing RPCs and the six trigger-only helper ACLs. These tests are useful but are contract tests, not evidence that the migration has passed on a hosted-equivalent database.
+
+No repository SQL or test was changed in this inspection. The report records this as a required correction before the branch-only draft can be considered validated.
