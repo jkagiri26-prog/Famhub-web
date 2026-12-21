@@ -158,3 +158,14 @@ The inventory contains all 37 tables. No direct table grants or RLS policies sho
 5. Continue A3.2 design/implementation preparation independently where it does not depend on exposing these tables or bypassing the unfinished access contract.
 
 **Change boundary:** all 21 December checks were read-only. No production data, schema, grants, RLS, policies, role mappings, credentials, deployment or API exposure was changed.
+
+
+## 21 December 2026 — Agritech FK, trigger and authorization evaluator trace
+
+- Live catalog relationship inspection found 122 foreign-key constraints across the Agritech schema and 78 non-internal triggers attached to 44 distinct trigger functions. Trigger status is enabled for the inspected trigger set.
+- All 18 SECURITY DEFINER functions that are not trigger functions have an explicit pinned empty search_path. The seven authenticated sharing RPCs are the only non-trigger definer entry points granted to authenticated; the other inspected helpers/evaluators are owner-only.
+- Reviewed the full live evaluate_authorization function. It explicitly requires auth.uid(), a current auth session that matches auth.sessions, exactly one active entity_context_sessions row bound to that Auth session, active Entity membership, active Agritech role assignment and permission mapping, and exact subject/action authority. Dataset requests additionally require verified rights holder, active stewardship, retention clearance and exactly one active purpose/action grant. Errors fail closed to deny. This is a stronger and already session-bound authorization path than the sharing signatory wrappers.
+- direct_authority_prerequisites_valid checks the active authority-granting Entity, required accepted role assignment/permission, active grantor and recipient profiles, exact owner device/resource, and active memberships. direct_authority_action_compatible restricts control actions to published control/combined capabilities. Both helpers are owner-only.
+- record_authorization_decision and evaluate_authorization are owner-only; they are not currently exposed as authenticated RPC entry points. Confirm the trusted caller path before any future exposure.
+- The remaining key gap remains the sharing workflow's lack of exact current Auth-session/active-Entity binding. No proof of public exploitability: schema USAGE is absent for anon/authenticated/service_role, and business RPCs have no anon EXECUTE. Keep this gap closed before exposing the sharing RPCs.
+- No production changes. The detailed table matrix and prior results remain in the A2.7S report.
