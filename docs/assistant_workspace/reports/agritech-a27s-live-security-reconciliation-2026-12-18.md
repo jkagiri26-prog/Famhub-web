@@ -77,3 +77,84 @@ All 37 tables are private by default until a narrower access contract is approve
 - Treat `device_credentials`, `authorization_decisions`, acceptance evidence and deletion/retention evidence as restricted even where a parent Entity can read ordinary device or dataset metadata.
 
 No policy SQL should be generated from this classification alone. Each table needs a declared owner/subject, permitted actions, scope predicate, lifecycle condition, RPC/direct-read choice and negative tests before an RLS/ACL migration is drafted.
+
+
+## 21 December 2026 — A2.7S live catalogue and RPC ACL refinement
+
+A second read-only production inspection was run against the active Supabase project (erbxiqdfjmqnoeyjupru, PostgreSQL 17.6.1).
+
+### Confirmed live posture
+
+| Check | Live result |
+|---|---:|
+| Agritech tables | 37 |
+| RLS enabled | 20 |
+| RLS disabled | 17 |
+| Tables with policies | 0 |
+| Direct table SELECT/INSERT/UPDATE/DELETE for anon | 0 |
+| Direct table SELECT/INSERT/UPDATE/DELETE for authenticated | 0 |
+| Direct table SELECT/INSERT/UPDATE/DELETE for service_role | 0 |
+| SECURITY DEFINER functions | 42 |
+| Functions executable by anon | 6 |
+| Functions executable by authenticated | 13 |
+
+- Schema USAGE and CREATE are false for anon, authenticated and service_role on agri_tech_lab.
+- No schema-specific default-privilege entry was present in pg_default_acl.
+- The SQL session returned NULL for current_setting('pgrst.db_schemas', true) and pgrst.db_extra_search_path. PostgREST exposed-schema configuration is therefore not established by this SQL inspection. Do not report it as confirmed private solely from that setting. The catalog confirms the three API roles currently lack schema USAGE.
+- One view exists: agri_tech_lab.dataset_access_grant_validity. Its reloptions are NULL, so it is not marked security_invoker=true; it remains inaccessible to the three API roles under the current schema-usage posture. If the schema is ever exposed or grants are changed, this view requires an explicit owner-rights/RLS review.
+- The six functions executable by anon are trigger-only SECURITY DEFINER functions with default PUBLIC EXECUTE: guard_sharing_agreement_identity, guard_sharing_version_activation, guard_sharing_version_scope_insert, guard_sharing_version_update, reject_sharing_history_mutation, and sync_sharing_agreement_summary. They are trigger-attached, not intended RPC entry points. Their direct PUBLIC EXECUTE is unnecessary and is a candidate for a narrowly tested ACL hardening migration; no revoke was performed.
+- Seven authenticated-only business RPCs were confirmed (not six): create, publish, accept, expire, suspend, resume and revoke sharing-agreement versions. Their SECURITY DEFINER wrappers use an empty/pinned search_path and call owner/signatory/lifecycle helpers. Internal implementation/helper functions inspected have owner-only EXECUTE. No anon execution was found for these business RPCs.
+
+### Sharing authority decision
+
+The current assert_sharing_signatory helper verifies caller profile against auth.uid(), active profile/account state, canonical Entity ownership and active membership. It does not require that Entity to match the caller's current A2.7T Auth-session-bound active Entity context. The lifecycle/expiry wrappers similarly choose the represented party by canonical ownership, then invoke the signatory helper.
+
+Recommended contract before client exposure:
+- Context-scoped create and publish operations must require the granting Entity to equal the exact current Auth-session-bound active Entity.
+- Accept must require the current active Entity to equal the party represented by the accepting owner (granting or receiving).
+- Suspend/resume/revoke/expire must require the current active Entity to equal the party the actor is representing for that action.
+- The context resolver must fail closed when the Auth session is absent, stale, revoked or mismatched; do not fall back to a profile-wide or GUC-only Entity selection.
+- Keep canonical-owner signing as the initial authority rule unless a reviewed role/permission model deliberately expands it.
+- Add negative tests for wrong active Entity, stale session, switched session, non-owner member, inactive membership and unrelated Entity, plus positive tests for each legitimate party's workflow.
+
+This is a context-integrity gap to close before client exposure, not evidence that the currently non-usable schema is publicly callable. The database has not been changed.
+
+### Table-by-table handling matrix (classification, not policy SQL)
+
+| Table(s) | Subject / sensitivity | Intended access path and rule |
+|---|---|---|
+| capability_definitions, capability_versions | Capability catalogue and publication governance | No direct table access. A future narrow read RPC/view may return only published, approved, non-sensitive capability fields. Drafts, reviewer identity and governance changes stay private. |
+| dataset_classification_catalog, dataset_classification_catalog_audit | Classification vocabulary and change history | Internal governance. Public meanings/defaults may be projected later; audit history remains administrator/governance-only. |
+| device_registry, device_identifiers, device_capabilities | Device identity, owner and verified capability state | Provider/manufacturer owner and delegated operational access are distinct. Use scoped RPCs; do not reveal identifiers to unrelated Entities. |
+| device_credentials | Credential verifier hashes, key IDs and lifecycle | Highly restricted server/ingestion-only. Never direct client-readable; credential issuance/rotation/revocation must be a separate guarded workflow. |
+| device_ingestion_receipts | Device message receipt, payload hash and rejection evidence | Ingestion identity/service path only; human clients receive only purpose-limited status projections if needed. |
+| resource_registry, resource_canonical_links, resource_relations | Farm/field/infrastructure resource graph and owner | Owner and host/operator access are not interchangeable. Resolve canonical links server-side and scope to the relevant operation/authority. |
+| operational_locations, location_canonical_links | Host location and canonical farm/field links | Host-Operation-scoped projections; avoid exposing location graph or cross-Entity links outside authorized operation. |
+| device_resource_links, installation_episodes | Device-to-resource association and installation lifecycle | Separate device owner, host Entity, appointed technician and installation coordinator. Mutations through commissioning/work-order RPCs only. |
+| role_assignments, role_assignment_events | Entity role grant, acceptance and immutable history | Recipient/grantor/issuer scoped; history append-only and visible only through controlled participant/audit projections. |
+| authority_assignments, authority_assignment_scopes | Delegated operational authority and exact action scopes | Grantor, recipient, subject and action scope must all match; revocation/expiry checked at use time. No generic Entity-membership policy. |
+| authorization_decisions | Sensitive policy decision and evidence | Internal authorization/audit path only; never a direct client table. |
+| audit_events | Cross-domain security/operational audit | Restricted append-only audit path; participant views must redact unrelated parties and sensitive evidence. |
+| sharing_agreements, sharing_agreement_scopes | Agreement parties and current high-level scopes | Bilateral participant projections only; mutation through guarded RPCs. |
+| sharing_agreement_versions, sharing_agreement_version_scopes | Immutable versioned terms and scoped targets | Bilateral participants only, exact version/hash; preserve history and supersession. |
+| sharing_agreement_acceptances | Signatory identity and terms-hash evidence | Highly restricted bilateral legal/operational evidence; never broad membership-readable. |
+| sharing_agreement_events | Append-only bilateral lifecycle events | Controlled party-specific projection; redact authority evidence not belonging to caller. |
+| data_stewardship_links | Stewardship relationship and retention/deletion duties | Access limited to current participants and responsible steward; valid dates/revocation apply. |
+| dataset_registry | Dataset origin, classification, rights holder and lifecycle | Internal registry. Read only via a rights-aware dataset resolver, not ownership of a device alone. |
+| dataset_access_grants, dataset_agreement_version_scopes | Purpose/action-scoped dataset grants | Grantor and recipient scoped; grant must be active, time-valid, unrevoked and linked to valid agreement/authority evidence. |
+| dataset_data_rights_assertions | Rights-holder assertions and supporting evidence | Rights-holder/steward/governance only; no automatic inference from device or farm ownership. |
+| dataset_deletion_requests, dataset_retention_controls | Deletion, retention, legal/operational holds | Requester and responsible steward workflow; preserve decision and evidence; deletion only after eligibility/hold checks. |
+| dataset_provenance_references | Source chain and lineage | Rights-aware internal resolver; expose only lineage needed by an authorized recipient. |
+| telemetry_observations | Raw device measurements and source metadata | Separate device ingestion from human reads. Farmer/host access must derive from dataset rights, host-operation scope and active sharing; device ownership alone is not sufficient. |
+
+The inventory contains all 37 tables. No direct table grants or RLS policies should be inferred from this matrix. RLS is enabled on 20 tables and disabled on 17; none has a policy. All remain non-client-accessible under current schema-usage/table-grant evidence. Future policy design must explicitly test owner, host, delegated operator, technician, rights holder, recipient, ingestion identity and administrator/service paths.
+
+### Remaining A2.7S work
+
+1. Finish FK/relationship and trigger dependency tracing for the 37-table matrix; confirm every append-only trigger and every privileged function's caller path.
+2. Review all 42 SECURITY DEFINER definitions for authorization, search_path, row locking, idempotency and whether definer mode is necessary. The sharing RPC family is the current high-priority slice; do not treat the other 35 functions as already approved.
+3. Resolve PostgREST exposed-schema configuration through an authoritative configuration surface; SQL runtime settings were unavailable.
+4. Draft (repo-only) the narrow function ACL hardening and session-bound sharing contract, then build disposable Auth/session negative tests. No production changes until reviewed and explicitly approved.
+5. Continue A3.2 design/implementation preparation independently where it does not depend on exposing these tables or bypassing the unfinished access contract.
+
+**Change boundary:** all 21 December checks were read-only. No production data, schema, grants, RLS, policies, role mappings, credentials, deployment or API exposure was changed.
