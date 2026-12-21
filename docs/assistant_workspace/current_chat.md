@@ -2194,3 +2194,15 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Design report: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
 - Report commit: 7440a7d1bf311d3a98425ea74863d0b7ac018745.
 - Next design decision: settle device credential/key storage contract, then implementation can be prepared in repo and tested in a disposable environment. No production changes are authorized by this design.
+
+
+## 21 December 2026 — A3.2 existing contract reconciliation
+
+- Found and reviewed the existing detailed A3.2 contract, A3.1 credential lifecycle design and A3.1 retention/deletion design. These remain the authoritative architecture; no parallel protocol is being introduced.
+- Corrected the initial A3.2 review: the established credential flow is a high-entropy per-device bearer secret presented over TLS; server computes HMAC-SHA-256(secret, managed pepper) and constant-time compares with the stored verifier. Raw secret is delivered once and not stored in the database. This is not request-body HMAC signing. Vault-backed raw-secret storage was rejected as inconsistent with the existing contract.
+- The live device_credentials table still lacks explicit pepper/key-version metadata. Resolve that before issuing real credentials.
+- A3.1 retention/deletion architecture already exists. The controlled purge executor is not implemented; immutable receipt-to-observation FK and trigger behavior must be addressed in a disposable environment before real ingestion.
+- Confirmed no device-ingestion Edge Function exists. The private schema and direct table privileges remain closed. A future narrow backend database operation will require a reviewed minimal server-only path; do not grant broad table access or expose agri_tech_lab.
+- Report path: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
+- Latest report commit: a56e29fdfe904a00493c980426bdc1fa311877ba.
+- No SQL, Edge Function, Vault secret, credential, permission, schema grant, device or deployment was created or changed.
