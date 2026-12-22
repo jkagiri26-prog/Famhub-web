@@ -101,8 +101,113 @@ The current production schema already has unique indexes on `telemetry_observati
 ## 4. Authentication and credential lifecycle
 
 - Issue cryptographically random, high-entropy device credentials individually. Reveal raw secret material once at provisioning and never store it in plaintext.
-- Use the existing keyed HMAC-SHA-256 verifier design; the server-side pepper/key must live in managed secrets, never in source control, SQL literals or device firmware.
-- Add or explicitly define a verifier-key version before provisioning the first real device. The current A3.1 table has an algorithm field but no separate pepper/key-version field. Pepper rotation must support old credentials during a controlled overlap and then revoke/retire them; do not silently invalidate all devices.
+- Use the existing keyed HMAC-SHA-256 verifier design; the server-side pepper/key must live in managed Edge Function secrets, never in source control, SQL literals, database rows or device firmware.
+- Every credential row must carry a separate `verifier_key_version` label. It identifies the pepper used to calculate `verifier_hash`; it is not secret material and is not inferred from `credential_key_id`. The column is mandatory, has no default, and accepts only a bounded lowercase version label matching `^[a-z][a-z0-9._-]{0,63}# Agritech A3.2 — Secure Device Ingestion Contract
+
+**Status:** Architecture contract plus repository-side HTTP/authentication starter; database gateway and deployment not implemented  
+**Date:** 17 December 2026  
+**Branch:** Assistant_workspace  
+**Production project inspected:** erbxiqdfjmqnoeyjupru
+
+## 1. Purpose and boundary
+
+Define the smallest secure, affordable and recoverable path for registered devices to submit sensor observations to Vunio Agritech. The first implementation must support simulated devices and passive monitoring only.
+
+A3.2 is not a device-command service. It must not activate pumps, valves, motors, feeders, gates, sprayers or other physical equipment. It does not create a farmer-facing telemetry read API, device marketplace, provisioning UI or arbitrary-code runtime.
+
+The live A3.1 migration is applied, but its hosted runtime contract tests remain unrun. This does not block repository-level gateway implementation, synthetic fixtures, interface design or parallel retention/key-version work. The live ingestion path, real credential issuance and deployment remain gated until the A3.1 runtime contract, controlled retention/deletion path, key-version lifecycle and authoritative dataset/capability mapping have been implemented and validated in a safe disposable environment.
+
+## 2. Existing foundations to reuse
+
+The live schema already contains the following relevant records:
+
+- `device_registry`: device identity, lifecycle and security status.
+- `device_identifiers`: manufacturer/serial/external identifiers.
+- `device_credentials`: per-device credential verifier, lifecycle and expiry.
+- `capability_definitions`, `capability_versions`, `device_capabilities`: canonical capability definitions, published versions and per-device runtime availability.
+- `installation_episodes`: device installation and operational lifecycle.
+- `dataset_registry`: dataset origin, rights status, lifecycle and schema reference.
+- `data_stewardship_links`, dataset rights assertions, access grants, retention controls and deletion requests: data rights and lifecycle governance.
+- `telemetry_observations`: immutable sensor observation storage.
+- `device_ingestion_receipts`: per-device/message idempotency and outcome record.
+
+Do not create a second device registry, capability catalogue, installation model, dataset registry, identity system, authority model or audit ledger. Reconcile exact contracts before coding.
+
+## 3. Proposed request boundary
+
+### 3.1 Device-facing endpoint
+
+Proposed endpoint slug: `agri-device-ingest`.
+
+Devices use a dedicated high-entropy per-device credential over TLS. They do not use a farmer's Supabase Auth session or a shared universal device key. The endpoint may require `verify_jwt = false` because physical devices do not hold user JWTs, but this means the handler itself must authenticate every request before any privileged work. An unauthenticated request must never be treated as trusted merely because it reached the function.
+
+Credential material must never appear in URLs, query parameters, logs, analytics, error text or client responses. Rate-limit unauthenticated traffic before database writes. Use constant-time verifier comparison where supported, generic external authentication failures, and immediate credential revocation on compromise.
+
+### 3.2 Request shape
+
+A bounded batch is preferred to reduce mobile-data and request overhead. Each observation in the batch has its own stable unique `source_message_id`, because A3.1 enforces uniqueness per device and source message on both observations and receipts.
+
+Illustrative shape (not a final wire format):
+
+```json
+{
+  "protocol_version": 1,
+  "batch_id": "device-generated-batch-id",
+  "observations": [
+    {
+      "source_message_id": "unique-reading-id",
+      "observed_at": "2026-12-17T09:30:00Z",
+      "source_sequence": 101,
+      "channel_key": "soil.moisture",
+      "value": 31.4,
+      "unit_code": "percent",
+      "quality_status": "good"
+    }
+  ]
+}
+```
+
+The batch size, body size, number of channels, timestamp tolerance and rate ceilings must be configurable by device class/protocol and measured pilot need, not arbitrary global assumptions.
+
+The device must not supply trusted `device_id`, `installation_episode_id`, `capability_version_id`, `dataset_id`, Entity ID, farm ID, rights status, approval status or permission claims. The server resolves these from registered records after authenticating the device. If a server-side mapping is missing or ambiguous, reject the affected observation.
+
+### 3.3 One observation per idempotency identity
+
+Each observation has its own `source_message_id`. A batch-level ID is only for transport/diagnostics and does not replace the per-reading idempotency key. Do not reuse one message ID for several channels.
+
+For a given device and message ID:
+- Same payload hash: return the original receipt outcome; do not insert another observation.
+- Different payload hash: return a conflict and record a sanitized security event; never overwrite the original.
+- Concurrent retries: resolve through the unique constraints and a single transaction, not a read-then-write race.
+
+
+### 3.4 Canonical payload hash
+
+The per-observation payload hash is an unkeyed SHA-256 digest over UTF-8 canonical JSON with this fixed property order:
+
+1. `protocolVersion` (currently `1`)
+2. `sourceMessageId`
+3. `observedAt` (the validated RFC3339 string exactly as received)
+4. `sourceSequence` (explicit `null` when absent)
+5. `channelKey`
+6. `value` (finite JSON number; normalize negative zero to zero)
+7. `unitCode`
+8. `reportedQuality` (explicit `null` when absent)
+
+Protocol validation must stay aligned with the existing telemetry table constraints: a non-null `sourceSequence` is a positive safe integer (the database requires values greater than zero); each dotted `channelKey` segment begins with a lowercase letter; and `unitCode` is a 1–32 character ASCII code using the database-approved letters, digits and `._%/-` characters. A device-reported quality of `invalid` is a rejection signal, not a value to persist as telemetry; accepted rows use the database's `good`, `suspect` or `unknown` quality states.
+
+The hash deliberately excludes `batchId`, server `receivedAt`, receipt IDs and the trusted device ID. The idempotency identity is the pair `(trusted device_id, source_message_id)`; the device ID scopes the unique key, while the payload hash determines same-payload retry versus changed-payload conflict. Timestamp text is included exactly, so changing its offset/format representation changes the payload hash even if it denotes the same instant.
+
+This SHA-256 hash is only for payload equality and is not device authentication. Authentication remains the separate HMAC-SHA-256 keyed bearer-verifier design in section 4.
+
+The current production schema already has unique indexes on `telemetry_observations(device_id, source_message_id)` and `device_ingestion_receipts(device_id, source_message_id)`, plus a unique receipt-to-observation reference. The future gateway must use those constraints inside one transaction: first insert or resolve the unique observation identity, compare the stored hash on conflict, return the existing receipt for an exact retry, and return a conflict for a changed payload. It must not rely on an unlocked read-then-write sequence.
+
+## 4. Authentication and credential lifecycle
+
+- Issue cryptographically random, high-entropy device credentials individually. Reveal raw secret material once at provisioning and never store it in plaintext.
+.
+- The provider uses an explicit code allowlist: `v1` maps only to the secret name `AGRI_DEVICE_PEPPER_V1`. It never constructs an environment-variable name from a database value. The secret is exactly 32 cryptographically random bytes encoded as unpadded base64url (43 characters). Missing, malformed or unknown versions fail closed.
+- Rotation adds a new explicit allowlist entry and new secret (for example, `v2` / `AGRI_DEVICE_PEPPER_V2`). New credentials use the new version; existing credentials continue using their recorded old version until explicitly rotated/revoked. Retain old secrets while any active credential references them, then revoke/expire those credentials before retiring the old secret. Never silently re-key existing verifier hashes.
 - Bind every credential to exactly one device and check its active lifecycle, expiry and revocation status on every ingestion request.
 - Require the device itself to be registered, `lifecycle_status = active`, and `security_status = provisioned`. Quarantined, suspended, retired, decommissioned or unprovisioned devices fail closed.
 - Rotation issues a new credential and explicitly revokes the old one. A revoked/expired credential cannot be reactivated.
@@ -222,3 +327,11 @@ Also run Edge Function HTTP tests, security-negative tests, load/rate tests and 
 6. Only after the live release gates pass, run a monitoring-only simulated/pilot cohort. A farmer read API is a separate later phase with its own RLS/session-bound access design.
 
 **Current status:** Repository-side A3.2 starter exists under `supabase/functions/agri-device-ingest/`: strict request parser, bounded body reader, `Authorization: Device <credential_key_id>.<secret>` parser, HMAC-SHA-256 verifier using a supplied pepper version, credential/pepper/gateway interfaces, synthetic handler tests, and a fail-closed `index.ts` placeholder that always returns HTTP 503. The wire format and default limits are provisional. No database adapter, key-version metadata, managed secret provider, transactional ingestion RPC, simulator, real credential, device, dataset, farmer API or active endpoint has been created. The handler now requires RFC3339 timestamps with explicit timezone, JSON content type, bounded streaming body and a fixed allowlist of gateway outcomes; it strips internal receipt IDs and refuses to echo arbitrary gateway diagnostics. Fourteen Deno tests are authored but not run (Deno is unavailable in the connected environment); only source/static checks passed. No production, main branch, paid service or deployment was changed.
+
+
+### 4.1 Pepper key-version implementation status — 22 December 2026
+
+- Production `agri_tech_lab.device_credentials` currently has zero rows and no `verifier_key_version` column. The empty table means a mandatory NOT NULL column can be added without a data backfill or default.
+- Repository starter now includes `pepper.ts`, an allowlisted environment-backed provider, and `pepper_test.ts`. Version `v1` resolves only to `AGRI_DEVICE_PEPPER_V1`; the secret must decode to exactly 32 bytes from 43-character unpadded base64url. Unknown versions, absent secrets and malformed secrets return no pepper.
+- The SQL draft and schema contract test are prepared at `docs/assistant_workspace/sql-drafts/agri-device-credential-pepper-key-version.sql` and `supabase/tests/agri_tech_lab_device_credential_pepper_key_version_contract_test.sql`.
+- No production DDL or Edge Function secret was changed. The migration must be generated with the Supabase CLI, tested in a disposable PostgreSQL fixture, then explicitly approved before production application. Do not issue credentials until the column, provider secret and adapter mapping are all live.
