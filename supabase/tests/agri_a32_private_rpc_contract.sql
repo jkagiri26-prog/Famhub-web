@@ -39,16 +39,25 @@ BEGIN
     RAISE EXCEPTION 'gateway functions must be SECURITY DEFINER';
   END IF;
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid = v_lookup;
-  IF NOT ('search_path=' = ANY(v_config)) THEN
+  IF NOT (v_config @> ARRAY['search_path=', 'search_path=""']::text[]) THEN
     RAISE EXCEPTION 'lookup search_path must be pinned empty';
   END IF;
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid = v_ingest;
-  IF NOT ('search_path=' = ANY(v_config)) THEN
+  IF NOT (v_config @> ARRAY['search_path=', 'search_path=""']::text[]) THEN
     RAISE EXCEPTION 'ingest search_path must be pinned empty';
   END IF;
-  IF has_table_privilege('service_role', 'agri_tech_lab.device_credentials', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-     OR has_table_privilege('service_role', 'agri_tech_lab.telemetry_observations', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-     OR has_table_privilege('service_role', 'agri_tech_lab.device_ingestion_receipts', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'agri_tech_lab'
+      AND c.relkind IN ('r','p','v','m','f')
+      AND has_table_privilege(
+        'service_role',
+        pg_catalog.format('%I.%I', n.nspname, c.relname),
+        'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'
+      )
+  ) THEN
     RAISE EXCEPTION 'service_role must not receive direct table privileges';
   END IF;
 END;
