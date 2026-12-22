@@ -74,3 +74,22 @@ No second device registry, credential store, capability catalogue, installation 
 ## Change boundary
 
 This was a repository and read-only production inspection. No Edge Function, SQL, migration, Vault secret, credential, permission, schema grant, device, simulator or deployment was created or changed. No production data was read beyond schema/catalog metadata and no secret values were queried.
+
+## 22 December 2026 — live credential-schema and dataset-readiness reconciliation
+
+A fresh read-only production inspection clarifies the existing A3.1 credential columns and confirms the A3.2 readiness gaps:
+
+- device_credentials.credential_key_id is a unique, non-secret credential lookup identifier. It is not the server pepper/key version. The table has verifier_algorithm (constrained to hmac_sha256) and a 32-byte verifier_hash, but no separate verifier_key_version column. Keep the two identifiers distinct: credential_key_id selects the credential row; verifier_key_version selects the managed pepper version used to calculate verifier_hash.
+- The credential table has no rows. Its indexes are primary key, unique credential_key_id, unique verifier_hash, and a non-unique (device_id, lifecycle_status) index. There is no database uniqueness rule limiting active credentials per device; the bounded rotation-overlap policy and issuance transaction must address this before provisioning.
+- protect_device_credential_identity() is SECURITY INVOKER (not SECURITY DEFINER), postgres-owned with empty pinned search_path. It blocks credential deletion, identity/verifier/algorithm/issue/expiry mutation, prevents early expiry and terminal credential reactivation, and keeps last_used_at monotonic. It does not itself record revocation actor/reason evidence; use the existing audit/event approach or a reviewed lifecycle extension rather than logging secrets.
+- Current row counts are zero for capability definitions/versions, device registry, credentials, device capabilities, installation episodes, dataset registry, data-rights assertions, stewardship links and retention controls. The dataset classification catalogue contains four policy rows: public, entity_internal, restricted and sensitive. All four have default_export_enabled=false; the public row's classification text explicitly says classification alone grants no access.
+
+### A3.2 implementation sequencing
+
+Repository-level gateway preparation, type/schema contract work and synthetic tests can proceed without waiting for hosted runtime validation. However, do not issue real credentials, accept real telemetry or deploy an ingestion gateway until the key-version field/managed-secret rotation design, retention/deletion executor, server-only transactional write path, and authoritative capability/dataset mapping are implemented and tested. This distinguishes continued engineering progress from permission to activate the live ingestion path.
+
+### Current decisions retained
+
+- Keep the HMAC-SHA-256 keyed bearer-verifier design. Do not store raw per-device HMAC secrets in Vault or reinterpret the protocol as a body-signature scheme.
+- Add/define a distinct pepper key-version reference; do not repurpose credential_key_id for that meaning.
+- No device, credential, dataset, capability or installation records were created. No secret was read or written. No production schema, ACL, data or deployment changes occurred.
