@@ -21,10 +21,10 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Active priorities
 
-1. Complete the A2.7S review of all non-trigger SECURITY DEFINER functions, focusing on authorization, current-session/Entity binding, locking, idempotency, owner checks and execute ACLs.
-2. Finish the table-by-table matrix with exact ownership/subject, allowed actions, scope predicates, lifecycle conditions, access path and negative tests; the existing report contains the initial 37-table classification.
-3. Build the remaining sharing RPC negative-test contract for wrong active Entity, stale/switched session, non-owner member, inactive membership and unrelated Entity.
-4. Continue A3.2 implementation preparation only where it does not bypass the unfinished A2.7S access contract or unresolved A3.1 credential/retention prerequisites.
+1. Finish FK/relationship and trigger dependency tracing for all 37 Agritech tables; extend the grouped classification into table-specific ownership, permitted actions, scope predicates, lifecycle conditions and negative tests.
+2. Convert the sharing-signatory SQL draft into a real migration on a local checkout, then run the source/ACL contract and real Auth-session behavioral/concurrency tests in a disposable environment. The draft is not yet a migration and has not been executed.
+3. Reconcile the remaining trigger-only SECURITY DEFINER functions and the seven authenticated sharing RPC wrappers; preserve the distinction between the 18 reviewed non-trigger functions and the separate trigger-function set.
+4. Continue A3.2 preparation where independent, prioritising the credential key-version decision and retention executor design without issuing credentials or exposing tables.
 5. Keep reports, `project_register.md`, and this handover synchronized with actual evidence; distinguish implemented-awaiting-verification from incomplete work.
 6. Preserve `main`, production and existing release approvals. Do not bulk-merge the divergent workspace or apply security changes to production without explicit approval.
 
@@ -2263,3 +2263,11 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Found additional view `agri_tech_lab.dataset_access_grant_validity`. It is postgres-owned, default SECURITY DEFINER view semantics (no `security_invoker=true` option), and currently has no API-role SELECT or schema USAGE. Keep it private; any future trusted access needs a reviewed invoker view or narrow RPC.
 - Detailed reconciliation appended to the A2.7S report. No production changes.
 - Latest report commit: `5360850331306dd27c865f151f31770a42758f45`.
+
+
+## 22 December 2026 — A2.7S relation access contract
+
+- Corrected the disposable access-contract test to include the 38th Agritech relation, `dataset_access_grant_validity`, in addition to the 37 base tables. The test now checks the view exists, remains in its current owner-context (non-`security_invoker`) form, and has no direct API-role relation privileges. The 37-table RLS migration inventory remains unchanged.
+- Commit: `1f58ba31baacda90a51a0f919c9539511bd842c1`.
+- This is a source-level contract update only; SQL execution and fresh runtime validation remain outstanding.
+- Latest report: `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
