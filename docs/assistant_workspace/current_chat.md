@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status:** A3.2 private device-ingestion RPCs are now applied to production Supabase (migration version `20261222082132`). The production ACL contract test passed inside `BEGIN … ROLLBACK`; `service_role` alone has schema USAGE and the two RPC EXECUTE grants, with no direct table grants. The Edge entrypoint remains fail-closed (503), with no credentials, secrets or device data provisioned. Next: finish behavioural/concurrency tests, expose the schema to PostgREST as a controlled config change, align A3.4 catalogue publication validation, then wire and test the Edge endpoint.
+**Status:** A3.1 retention executor is now applied to production (migrations `20261222084003` and `20261222084041`); catalog, least-privilege RLS, postgres-only EXECUTE, one active pg_cron job and idle path verified. There are no deletion requests or telemetry records, so no data was deleted and the destructive batch path remains unexercised. A3.2 private device-ingestion RPCs remain applied (migrations `20261222082132` and `20261222082434`); the Edge entrypoint remains undeployed/fail-closed with no device credentials or pepper provisioned. Next: disposable behavioral/concurrency coverage for A3.2 and A3.1, then align A3.4 catalogue publication validation and finish the secure Edge gateway.
 
 ## 22 December 2026 — A3.2 private database RPC implementation
 
@@ -2501,3 +2501,16 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Prefers the `default` key in `SUPABASE_SECRET_KEYS`; legacy `SUPABASE_SERVICE_ROLE_KEY` is a temporary compatibility fallback. Missing/malformed server configuration returns a generic 503 without logging secret material.
 - This is repository code on `Assistant_workspace` only. Production currently has no deployed `agri-device-ingest` Edge Function; no deployment or secret provisioning was performed.
 - Do not deploy yet. First add `agri_tech_lab` to the hosted Data API Exposed schemas setting, provision the 32-byte `AGRI_DEVICE_PEPPER_V1` secret when credential issuance is approved, run Deno adapter/handler tests, and deploy with platform JWT verification disabled only when the custom device Authorization handler is ready.
+
+
+## 22 December 2026 — A3.1 retention executor applied to production
+
+- User explicitly approved applying the retention executor to production.
+- Applied production migrations `20261222084003` (`agri_a31_retention_executor`) and `20261222084041` (`agri_a31_retention_executor_read_policies`) to project `erbxiqdfjmqnoeyjupru`.
+- Added a private execution manifest, NOLOGIN/NOINHERIT/no-BYPASSRLS executor role, narrowly scoped RLS policies, a SECURITY DEFINER worker owned by that role, immutable-history DELETE exception only for the worker, and one active pg_cron job every 15 minutes (batch limit 500).
+- Worker rechecks archived dataset, positive finite elapsed retention, policy identifier/start event, legal hold, dataset rights and active steward. Accepted receipts are deleted before observations. Only completed manifests can fulfil an approved request and produce system audit evidence.
+- Live checks: worker role has no login/inherit/BYPASSRLS; anon/authenticated/service_role cannot execute worker; postgres can; one active cron job; no approved or total deletion requests; zero devices, credentials, manifests, observations or receipts.
+- Invoked worker once safely; result `idle`. No production data changed or deleted.
+- Not yet tested: a real destructive batch, multi-batch continuation, concurrent execution, mid-run hold, rollback, and backup/restore replay. No fake production data was seeded.
+- Rejected receipts remain outside dataset purge because they have no trusted dataset ID; separate device-level retention is still needed.
+- Report: `docs/assistant_workspace/reports/agritech-a31-retention-executor-implementation-2026-12-22.md`.
