@@ -97,7 +97,7 @@ The existing `capability_versions.definition` is JSONB and has no relational cha
 }
 ```
 
-Each channel has one unique dotted lowercase `key`, a non-empty unique `unit_codes` array using the existing database unit-code pattern, and optional finite numeric `minimum`/`maximum` bounds (when both exist, minimum must not exceed maximum). The gateway requires exactly one matching channel and an exact allowed unit. Values outside declared bounds are rejected. Unknown fields, duplicate channel keys, malformed declarations or unsupported schema versions fail closed. The device never supplies or overrides this mapping.
+Each channel has one unique dotted lowercase `key`, a non-empty unique `unit_codes` array using the existing database unit-code pattern, and optional finite numeric `minimum`/`maximum` bounds (when both exist, minimum must not exceed maximum). The gateway requires exactly one matching channel and an exact allowed unit. Values outside declared bounds are rejected. Unknown fields, duplicate channel keys, malformed declarations or unsupported schema versions fail closed. The device never supplies or overrides this mapping. The current gateway does not impose a global observation-age or future-time ceiling; only strict timestamp syntax is enforced by the Edge handler. Any range tolerance must be defined by device class/protocol policy before it is added.
 
 The SQL gateway must validate this contract on every write. Catalogue review should subsequently enforce the same structure before a monitoring capability is published; until that review enhancement is released, a malformed published definition still cannot pass ingestion. No capability record is assumed to exist until live or fixture evidence proves it.
 
