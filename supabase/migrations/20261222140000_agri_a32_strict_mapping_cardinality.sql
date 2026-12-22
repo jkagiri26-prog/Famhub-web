@@ -235,12 +235,9 @@ BEGIN
     v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
     v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
 
-    v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
-    v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
-
     IF v_source_message_id IS NULL OR pg_catalog.length(v_source_message_id) NOT BETWEEN 1 AND 128
        OR v_source_message_id !~ '^[A-Za-z0-9._:-]+$'
-       OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,4}$'
+       OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,4}$'
        OR v_unit_code IS NULL OR v_unit_code !~ '^[A-Za-z0-9._%/-]{1,32}$'
        OR v_quality NOT IN ('good','suspect','invalid','unknown')
        OR (v_source_sequence IS NOT NULL AND v_source_sequence <= 0) THEN
