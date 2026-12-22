@@ -2759,3 +2759,15 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Supabase Security Advisor also reports broad project-wide RLS-policy/SECURITY DEFINER findings and leaked-password protection disabled; these are not remediated in this A2.7T check.
 - Runtime tests for actual valid/stale/revoked Auth sessions, concurrency/lock ordering and evaluator fail-closed behaviour remain outstanding. No production writes, grants, migrations or configuration changes were made.
 - Report: `docs/assistant_workspace/reports/agritech-a27t-production-readonly-verification-2026-12-22.md`.
+
+
+## 22 December 2026 — Core anonymous SECURITY DEFINER review
+
+- Read-only review of `core.get_effective_context()`, `core.get_active_entity()`, `core.has_permission(text)` and `core.set_active_entity(uuid)`: all are postgres-owned SECURITY DEFINER functions with fixed function-level search_path and explicit anon EXECUTE ACLs.
+- Reviewed bodies: all caller-facing relation references are schema-qualified; no dynamic SQL found. The functions require `auth.uid()` and current Auth-session context; context switching locks a matching `auth.sessions` row before touching context state.
+- Rollback-only `SET LOCAL ROLE anon` probes with empty JWT claims returned NULL / NULL / false for the three read/evaluator functions. `set_active_entity(NULL)` raised 42501 `valid authenticated session required`. Repeated read probes with synthetic unbacked sub/session claims still returned NULL / NULL / false; context switching again raised 42501. These are DB-role simulations, not real signed-JWT/PostgREST tests.
+- No anonymous data disclosure or permission bypass was demonstrated in the tested states. Nonetheless, anon EXECUTE is unnecessary attack surface and should be removed in a reviewed migration while retaining authenticated EXECUTE where needed.
+- Additional least-privilege issue: anon/authenticated/service_role have CREATE on schema `users` (and USAGE); `core` has USAGE but no CREATE for these roles. The four reviewed functions use schema-qualified references, so no search_path exploit was demonstrated; anon CREATE on `users` merits urgent separate review.
+- `core.entity_context_sessions` has broad anon/authenticated/service_role SELECT/INSERT/UPDATE/DELETE grants, while RLS has only authenticated SELECT scoped to own profile/current session and no anon or DML policies. Grants should be reduced to the intended RPC/policy model.
+- No grants, schema privileges, policies, rows, secrets or production configuration were changed.
+- Report: `docs/assistant_workspace/reports/agritech-core-anon-definer-review-2026-12-22.md`.
