@@ -146,6 +146,17 @@ Deno.test("caller-supplied trusted IDs and unknown fields are rejected", async (
   assertEquals(d.gateway.calls, 0);
 });
 
+Deno.test("non-RFC3339 timestamps are rejected", async () => {
+  const d = await deps();
+  const invalid = {
+    ...validBatch,
+    observations: [{ ...validBatch.observations[0], observed_at: "Dec 22 2026 09:30" }],
+  };
+  const response = await handleDeviceIngestionRequest(makeRequest(invalid), d.handlerDeps);
+  assertEquals(response.status, 400);
+  assertEquals(d.gateway.calls, 0);
+});
+
 Deno.test("duplicate message IDs inside a batch are rejected", async () => {
   const d = await deps();
   const duplicate = {
@@ -184,6 +195,21 @@ Deno.test("oversized request is rejected before credential lookup", async () => 
   const body = { ...validBatch, padding: "x".repeat(40000) };
   const response = await handleDeviceIngestionRequest(makeRequest(body), d.handlerDeps);
   assertEquals(response.status, 413);
+  assertEquals(d.credentials.calls, 0);
+});
+
+Deno.test("unsupported media types are rejected before credential lookup", async () => {
+  const d = await deps();
+  const request = new Request("https://device-ingest.invalid", {
+    method: "POST",
+    headers: {
+      authorization: `Device credential-01.${secret}`,
+      "content-type": "text/plain",
+    },
+    body: JSON.stringify(validBatch),
+  });
+  const response = await handleDeviceIngestionRequest(request, d.handlerDeps);
+  assertEquals(response.status, 415);
   assertEquals(d.credentials.calls, 0);
 });
 
