@@ -2651,4 +2651,4 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Inspected Edge tests `handler_test.ts`, `database_test.ts`, and `pepper_test.ts`. They cover handler/authentication and HMAC, PostgREST RPC/profile headers and API-key header modes, and pepper allowlisting/fail-closed behavior. Tests were not run; Deno is unavailable in the current execution environment and the test dependencies require Deno network access.
 - `index.ts` is wired in repository source, but the production Edge Function remains undeployed; no pepper secret, credentials or devices were created.
 - Next: verify hosted Data API Exposed schemas in the Dashboard, run Deno tests on a functioning runner, then validate the service-role secret-key PostgREST request path. Keep anon/authenticated denied and keep endpoint fail-closed. Secret provisioning, Edge deployment and device activation require separate approval.
-- Report: `${reportPath}`.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
