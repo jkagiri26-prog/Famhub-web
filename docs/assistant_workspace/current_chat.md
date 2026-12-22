@@ -2310,3 +2310,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Device, credential, capability, installation, dataset, rights, stewardship and retention operational tables are empty. Four dataset classification catalogue entries exist (public, entity_internal, restricted, sensitive); classification alone grants no access and export is disabled by default for all four.
 - Repository-level A3.2 preparation can continue. Real credential issuance/ingestion/deployment remains gated on distinct pepper versioning, retention execution, a narrow server write path and authoritative mappings. Details: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
 - Read-only inspection only; no secret values or device records were created/read.
+## 22 December 2026 — sharing RPC call-chain contract
+
+- Read-only production inspection confirms all seven sharing RPCs are postgres-owned SECURITY DEFINER, pinned empty search_path, authenticated-only; anon/service_role denied.
+- Accept/create/expire/publish call assert_sharing_signatory directly. Resume/revoke/suspend call internal _transition_sharing_version, which calls the same guard.
+- Acceptance uniqueness on (version_id, represented_entity_id) and (version_id, signatory_profile_id) supports the bilateral two-party activation count.
+- Extended supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql to assert all seven wrappers reach the guard and preserve ACL/configuration. Static-only; SQL not executed.
+- Report: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
