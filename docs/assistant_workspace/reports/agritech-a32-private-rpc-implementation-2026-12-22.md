@@ -396,3 +396,59 @@ The function definition was previously inspected and validates the batch shape b
 - No production data, schema grants, API exposure settings, secrets, credentials, Edge deployments or device state were changed by this verification.
 
 **Next:** retain the fail-closed state. Deno execution, pepper provisioning, Edge deployment, credential issuance and device activation remain separate gates; none is authorized by this verification.
+
+
+## Local Deno suite execution — 22 December 2026 (19:28 EAT)
+
+### Environment and source isolation
+
+The repository owner installed Deno 2.9.9 (stable, aarch64 Android) in normal Termux. The runtime reported V8 15.8.62.23-rusty and TypeScript 6.0.3.
+
+The user's existing checkout was on `perf/lazy-marketplace-and-agri-feed-2026-12-19` and contained unrelated modified and untracked files. It was not switched, cleaned, staged or edited. The remote-tracking reference for `origin/Assistant_workspace` was refreshed, and the tracked `supabase/functions/agri-device-ingest` source tree was extracted with `git archive` into a separate temporary directory.
+
+Six test files were discovered and run:
+- `credential-row_test.ts`
+- `database_test.ts`
+- `handler_test.ts`
+- `pepper_test.ts`
+- `simulator_test.ts`
+- `timestamp_test.ts`
+
+### Initial type-check result
+
+The first normal invocation:
+
+```sh
+deno test --allow-net=deno.land *_test.ts
+```
+
+stopped before test execution with two TS2769 errors. Deno 2.9.9 / TypeScript 6.0.3 rejected `Uint8Array<ArrayBufferLike>` as the Web Crypto `BufferSource` argument to `crypto.subtle.importKey("raw", ...)` in:
+- `handler.ts` (the production handler source in the extracted copy).
+- `handler_test.ts` (the test helper).
+
+No runtime tests executed in this initial attempt.
+
+### Isolated compatibility adjustment and successful run
+
+With explicit user approval, a temporary-only adjustment was made to the extracted copy of those two files. Each input byte array was copied into a fresh `Uint8Array`, and the resulting `.buffer` was passed to `crypto.subtle.importKey`. The HMAC algorithm and byte content were unchanged. No repository file, branch, production implementation or deployed service was modified.
+
+The exact normal command was then run again, **without** `--no-check`:
+
+```sh
+deno test --allow-net=deno.land *_test.ts
+```
+
+Result:
+
+- **41 passed**
+- **0 failed**
+- Runtime approximately 1 second.
+- Type checking was enabled; the command completed and executed the assertions.
+
+### Interpretation and limits
+
+This is a successful type-checked runtime test run for the six suites in the isolated, compatibility-patched source copy. It is not evidence that the unmodified committed source is type-clean under Deno 2.9.9 / TypeScript 6.0.3: the original two TS2769 errors remain until a separately reviewed source fix is made and retested. The temporary patch has not been copied back to the repository or committed.
+
+These suites do not establish hosted Edge deployment, valid production device ingestion, real pepper provisioning, or end-to-end device delivery. The Edge Function remains undeployed; `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials have been issued and no devices activated. Production remains fail-closed.
+
+**Next:** review and, if approved, implement the minimal ArrayBuffer-backed input adjustment in the repository source, then rerun the same normal Deno command from a clean extraction of the updated branch. Keep secret provisioning, Edge deployment, credential issuance and device activation as separate approval gates.
