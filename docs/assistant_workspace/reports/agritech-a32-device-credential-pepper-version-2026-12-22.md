@@ -40,3 +40,5 @@ The production `agri_tech_lab.device_credentials` table stores `verifier_hash by
 3. Configure `AGRI_DEVICE_PEPPER_V1` as a 32-byte random secret in the Edge Function environment. Do not place its value in Git or SQL.
 4. Implement the narrow database credential lookup adapter to map `verifier_key_version` to `verifierKeyVersion` and `verifier_hash` to the expected 64-character hex form.
 5. Only after review, apply the additive migration and configure the secret in production. Keep the function entrypoint fail-closed until the transactional gateway is complete.
+
+- Added `credential-row.ts` and `credential-row_test.ts`: a strict mapper from the database snake_case row (including PostgreSQL bytea hex) to the handler's typed credential record. Missing/invalid key versions, malformed verifier bytes and invalid timestamps fail closed.
