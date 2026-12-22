@@ -1,0 +1,30 @@
+name: Agritech Device Ingestion Tests
+
+on:
+  push:
+    branches:
+      - Assistant_workspace
+    paths:
+      - '.github/workflows/agri-device-ingest-tests.yml'
+      - 'supabase/functions/agri-device-ingest/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-contract-tests:
+    name: Device ingestion Edge Function contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run device ingestion tests
+        run: deno test --allow-net=deno.land supabase/functions/agri-device-ingest/*_test.ts
