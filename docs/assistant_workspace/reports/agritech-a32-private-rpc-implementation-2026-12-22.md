@@ -81,3 +81,49 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Prefers the `default` key in `SUPABASE_SECRET_KEYS`; legacy `SUPABASE_SERVICE_ROLE_KEY` is a temporary compatibility fallback. Missing/malformed server configuration returns a generic 503 without logging secret material.
 - This is repository code on `Assistant_workspace` only. Production currently has no deployed `agri-device-ingest` Edge Function; no deployment or secret provisioning was performed.
 - Do not deploy yet. First add `agri_tech_lab` to the hosted Data API Exposed schemas setting, provision the 32-byte `AGRI_DEVICE_PEPPER_V1` secret when credential issuance is approved, run Deno adapter/handler tests, and deploy with platform JWT verification disabled only when the custom device Authorization handler is ready.
+
+
+
+## A3.2 implementation and validation follow-up — 22 December 2026
+
+### Edge adapter/source review
+
+Reviewed the complete current Edge implementation:
+- `index.ts` loads the default `SUPABASE_SECRET_KEYS` entry first and sends current `sb_secret_...` keys through `apikey` only; legacy `SUPABASE_SERVICE_ROLE_KEY` is retained as a temporary JWT fallback.
+- `pepper.ts` maps only the allowlisted version `v1` to `AGRI_DEVICE_PEPPER_V1`; it accepts exactly 32 random bytes in unpadded base64url and fails closed for unknown/missing/malformed values.
+- `handler.ts` bounds streamed request size, strictly parses the device Authorization header and payload, rejects unknown keys and duplicate message IDs in a batch, validates strict RFC3339 timestamps and computes canonical hashes server-side.
+- `database.ts` calls only the two exact RPCs through HTTPS PostgREST profile headers; it never queries Agritech tables directly, does not forward provider diagnostics, and does not retry writes.
+- Existing Deno suites cover handler authentication/input boundaries, HMAC verification, adapter request/response contracts, key mapping, strict timestamps, canonical hashes and simulator duplicate/conflict/concurrency/rollback behaviour.
+
+Current Supabase documentation confirms that Edge Functions receive named `SUPABASE_SECRET_KEYS` values, secret keys authorize as the built-in `service_role`, and current secret keys must be sent in the `apikey` header without a Bearer Authorization header. PostgREST schema selection uses `Content-Profile` for writes and requires both the schema to be exposed and the active DB role to have schema USAGE. This matches the adapter's current secret-key and profile-header approach. References: https://supabase.com/docs/guides/functions/secrets ; https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys ; https://docs.postgrest.org/en/stable/references/api/schemas.html.
+
+### Production read-only postflight
+
+A fresh read-only production query on project `erbxiqdfjmqnoeyjupru` confirmed:
+- PostgreSQL 17.6.
+- `device_registry`, `device_credentials`, `device_ingestion_receipts`, and `telemetry_observations` each contain zero rows.
+- `service_role` has schema USAGE and EXECUTE on both A3.2 RPCs.
+- `anon` and `authenticated` have no Agritech schema USAGE and cannot execute the ingestion RPC.
+- `service_role` has no direct SELECT privilege on `device_credentials`.
+- The production Edge Function inventory contains no `agri-device-ingest` deployment.
+
+No production writes, API settings, secrets, credentials, device records or Edge Function deployments were made in this follow-up.
+
+### CI and test execution
+
+- Added a dedicated `.github/workflows/agri-device-ingest-tests.yml` workflow on `Assistant_workspace` to install Deno and run all `supabase/functions/agri-device-ingest/*_test.ts` suites independently of the Docker-backed Supabase database workflow.
+- The workflow run for commit `8d28d400cd8556e94f1f36148065c6bdbc3a9795` (run ID `51017473280`) ended with GitHub Actions conclusion `startup_failure`; GitHub returned no job records. Therefore no Deno test command ran and no test pass is claimed.
+- The database-contract workflow also ended `startup_failure` before job creation (run ID `51017411786`); no disposable PostgreSQL migration or behavioral tests ran.
+- The Deno step was removed from the Docker-backed database workflow so the dedicated Deno workflow remains the single Edge-test runner.
+- Existing in-memory simulator tests are useful unit-level concurrency models, but they are not evidence of PostgreSQL advisory-lock behavior, row-lock serialization, transaction rollback or real RPC behavior.
+
+### Remaining blockers and next actions
+
+1. Obtain a functioning disposable PostgreSQL/Deno runner and run the existing suites. Do not use production for behavioral or destructive tests.
+2. Add database-level tests for accepted/rejected receipt writes, same-hash retries, changed-hash conflicts, concurrent duplicates, credential revocation between lookup and ingest, and rollback of partial batches.
+3. Validate the custom SQL RPC role claim with the actual PostgREST secret-key request path after the hosted API schema exposure is configured; do not infer this from SQL ACL catalog checks alone.
+4. Validate and then configure hosted Data API exposure for `agri_tech_lab`; keep anon/authenticated schema USAGE and direct table grants denied.
+5. Validate the changed-hash conflict audit-event actor contract and add the event without weakening append-only audit controls.
+6. Keep `agri-device-ingest` undeployed and fail-closed. Do not provision pepper secrets or issue credentials until the above checks and a separate release approval are complete.
+
+**Repository workflow commits:** `321826d6989f341d962491a90bde43c7ac792b87` (temporary test-step insertion, subsequently removed); `8d28d400cd8556e94f1f36148065c6bdbc3a9795` (dedicated Deno workflow); `d1a70767b8752f893ecaa48c7e8b353556a02cf6` (keep database workflow separate).
