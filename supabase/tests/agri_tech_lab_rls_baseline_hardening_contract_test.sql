@@ -97,6 +97,37 @@ BEGIN
         RAISE EXCEPTION 'Agritech schema must remain private to client/service roles';
     END IF;
 
+    -- The view is part of the 38-relation access boundary, although the RLS
+    -- baseline migration intentionally targets only the 37 base tables.
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'agri_tech_lab'
+          AND c.relname = 'dataset_access_grant_validity'
+          AND c.relkind = 'v'
+    ) THEN
+        RAISE EXCEPTION 'Expected private dataset_access_grant_validity view is missing';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'agri_tech_lab'
+          AND c.relname = 'dataset_access_grant_validity'
+          AND c.reloptions @> ARRAY['security_invoker=true']
+    ) THEN
+        -- Keep the current owner-context view private; a future invoker view
+        -- requires a separate reviewed access contract and is not assumed here.
+        RAISE EXCEPTION 'Existing grant-validity view unexpectedly changed to security_invoker';
+    END IF;
+
+    FOREACH v_role IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+        IF has_table_privilege(v_role, 'agri_tech_lab.dataset_access_grant_validity',
+                               'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') THEN
+            RAISE EXCEPTION 'Grant-validity view unexpectedly grants direct privileges to %', v_role;
+        END IF;
+    END LOOP;
+
     FOREACH v_rpc IN ARRAY v_expected_rpcs LOOP
         IF to_regprocedure(v_rpc) IS NULL
            OR NOT has_function_privilege('authenticated',to_regprocedure(v_rpc),'EXECUTE')
