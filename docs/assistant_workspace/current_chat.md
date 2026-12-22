@@ -1,5 +1,22 @@
 # Current Assistant Handover
 
+**Status (22 December 2026):** A3.1 retention executor, A3.2 private ingestion RPCs, and A3.3–A3.5 manufacturer/catalogue/unit-registration database foundations are applied to production. A3.2 production ACL remains narrow: service_role schema USAGE and exact two RPC EXECUTE grants; anon/authenticated denied; no direct table grants. Fresh production counts remain zero for devices, credentials, receipts and observations. The Edge adapter and entrypoint are implemented on `Assistant_workspace` but no `agri-device-ingest` function is deployed, no hosted API schema exposure change has been made, and no pepper/credentials exist. A dedicated Deno CI workflow was added, but GitHub Actions run `51017473280` ended `startup_failure` with no job records, so Deno tests did not run. The database workflow also failed before job creation; no PostgreSQL behavioral/concurrency tests ran. Keep endpoint fail-closed.
+
+**Latest A3.2 report:** `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`
+
+## 22 December 2026 — A3.2 Edge review and validation status
+
+- Reviewed `index.ts`, `handler.ts`, `database.ts`, `pepper.ts`, protocol/hash/timestamp helpers and all existing Deno test suites.
+- Current Supabase secret-key handling aligns with current docs: use the named `SUPABASE_SECRET_KEYS.default` key through `apikey` only; secret keys authorize as built-in `service_role`. The legacy service_role JWT fallback is temporary. PostgREST schema selection uses `Content-Profile` for writes; hosted schema exposure and active-role USAGE remain required.
+- Fresh production read-only postflight: PostgreSQL 17.6; device_registry/device_credentials/device_ingestion_receipts/telemetry_observations all zero rows; service_role has schema USAGE and both RPC EXECUTE grants; anon/authenticated schema USAGE and ingestion EXECUTE denied; service_role direct SELECT on device_credentials denied.
+- Production Edge inventory still has no `agri-device-ingest` deployment.
+- Added dedicated `.github/workflows/agri-device-ingest-tests.yml` to run all Edge Deno tests without requiring Docker. Run ID `51017473280` (commit `8d28d400cd8556e94f1f36148065c6bdbc3a9795`) ended `startup_failure` and had no jobs. No Deno tests ran.
+- The Docker-backed database workflow also ended `startup_failure` before job creation (run ID `51017411786`). No disposable PostgreSQL SQL/behavior/concurrency tests ran. The temporary duplicate Deno step was removed from that workflow; Deno has its own dedicated workflow.
+- Existing in-memory simulator tests model same-hash duplicate, changed-hash conflict, concurrent duplicates and failure-before-commit, but do not prove PostgreSQL locking or transaction semantics.
+- No production writes, schema settings, secrets, credentials, devices or Edge deployment were made during this follow-up.
+- Next: run Deno and PostgreSQL suites on a functioning disposable runner; add real DB tests for accepted/rejected receipts, same-hash retries, changed-hash conflicts, concurrent duplicates, credential revocation race and full transaction rollback. Then validate hosted API schema exposure and the real PostgREST service-role JWT claim path. Add a sanitized changed-hash conflict audit event only after the audit actor contract is validated. Keep endpoint fail-closed and do not provision secrets or credentials yet.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
 **Status (22 December 2026):** A3.1 retention executor, A3.2 private ingestion RPC foundation and A3.3–A3.5 manufacturer/catalogue/unit-registration database foundations are applied to production. A3.3–A3.5 postflight confirms eight new RLS-enabled private tables, zero client policies, seven postgres-owned SECURITY DEFINER workflow RPCs with empty search_path (authenticated EXECUTE only), and both new permissions still unmapped. All three rollback-only catalog contract tests passed after correcting their stale assumption about A3.2's required service_role schema USAGE. No manufacturer/model/review/registration/device records or credentials were created. The A3.2 Edge gateway is not deployed and ingestion remains gated; A3.1 deletion worker has no eligible requests/data and has not deleted anything.
 
 **Latest report:** `docs/assistant_workspace/reports/agritech-a33-a35-production-rollout-2026-12-22.md`
@@ -16,6 +33,10 @@
 - Contract checks do not prove end-to-end Auth-session workflows, concurrency or real owner acceptance. Those remain untested; no permissions were mapped and no client/API exposure was added.
 - Report: `docs/assistant_workspace/reports/agritech-a33-a35-production-rollout-2026-12-22.md`.
 
+
+## Historical A3.2 implementation notes
+
+The earlier implementation and release notes below describe the staged evolution of A3.2. Where older notes say the endpoint is only a placeholder or that the SQL RPCs are not yet applied, the current status at the top of this handover and the latest A3.2 report supersede them.
 
 ## 22 December 2026 — A3.2 private database RPC implementation
 
