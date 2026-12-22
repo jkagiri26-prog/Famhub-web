@@ -2389,3 +2389,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Production schema read-only check confirmed existing unique indexes on `telemetry_observations(device_id, source_message_id)` and `device_ingestion_receipts(device_id, source_message_id)`; no schema changes were needed.
 - No production database changes, credentials, secrets, device records, ingestion RPC, DB adapter or deployment were created. The function entrypoint remains a fail-closed 503 placeholder.
 - A3.2 source remains on `Assistant_workspace`; do not merge/deploy the ingestion handler until Deno/Edge runtime tests and the trusted transactional gateway are ready.
+
+
+## 22 December 2026 — A3.1 retention executor readiness
+
+- Read-only live reconciliation found the existing retention model is not yet sufficient to authorize purge: `eligible` does not require positive duration, start event, start timestamp or elapsed period; approval checks the eligibility flag, hold and active steward but does not calculate expiry.
+- Deletion request statuses and lifecycle triggers do not support execution states; `fulfilled` is explicitly blocked. The governance audit trigger requires a human Auth profile, so a scheduled worker needs a narrow system-actor audit path.
+- Immutable triggers reject all telemetry/receipt UPDATE/DELETE. Accepted receipts must be deleted before observations due to the composite ON DELETE RESTRICT FK. Rejected receipts have no dataset_id/observation_id and need separate device-level retention.
+- `pg_cron` 1.6.4 is installed; no retention worker/job exists.
+- Recommended design-only direction: dataset archival starts the retention clock; dedicated NOLOGIN `agri_retention_executor` role; postgres-owned pg_cron invokes a SECURITY DEFINER worker owned by that role; DELETE-only trigger exception for that role; one bounded receipt-first batch per transaction; private execution manifest/checkpoint; only completed manifest plus zero-row postcondition can fulfil an approved request. Rejected receipts use device-level retention.
+- No production object or data changed. This data-deletion capability requires separate explicit approval before implementation.
+- Report: `docs/assistant_workspace/reports/agritech-a31-retention-executor-readiness-2026-12-22.md`.
