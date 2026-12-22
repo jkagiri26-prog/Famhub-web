@@ -3,7 +3,7 @@ BEGIN;
 DO $test$
 DECLARE
   v_lookup oid := 'agri_tech_lab.lookup_device_credential_verifier(text)'::regprocedure;
-  v_ingest oid := 'agri_tech_lab.ingest_device_batch(text,timestamp with time zone,jsonb,jsonb)'::regprocedure;
+  v_ingest oid := 'agri_tech_lab.ingest_device_batch(text,timestamptz,jsonb,jsonb)'::regprocedure;
   v_config text[];
 BEGIN
   IF NOT has_schema_privilege('service_role', 'agri_tech_lab', 'USAGE') THEN
