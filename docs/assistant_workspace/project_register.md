@@ -427,3 +427,13 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Membership loss is an immediate authorization denial because every evaluator decision requires a current session-bound Entity context and active Entity membership in addition to an accepted active Agritech role assignment. Reinstating membership can restore the previously accepted, still-valid assignment; this is treated as a separate explicit membership decision, not a new role grant.
 - Direct-authority assignments continue to auto-suspend on prerequisite loss through their existing invalidation trigger. Role assignments are not auto-suspended: their append-only event trigger requires a profile actor, and automated/system membership changes would need a separate system-actor event model. Avoid adding a trigger that could make legitimate system membership changes fail.
 - A2.7S remains catalog/source validated; live Auth-session lifecycle and behavioural DML/concurrency tests remain unverified.
+
+
+### A3.2 payload hashing and simulator — 22 December 2026
+
+- Extracted strict RFC3339 timestamp validation into `timestamp.ts`; validates calendar day/leap year, hour/minute/second and timezone offset bounds. Handler now imports this helper. Impossible-date integration tests added.
+- Added `idempotency.ts` for deterministic canonical JSON SHA-256 payload hashes and `simulator.ts` for trusted-device/message identity, same-hash retry, changed-hash conflict, concurrent duplicate serialization and failure-before-commit behavior.
+- Canonical hash fields: protocol version, source message ID, exact observed-at text, source sequence, channel, value, unit and reported quality. Batch ID/server received time are excluded. SHA-256 is payload equality only, not authentication.
+- Existing production unique indexes already enforce `(device_id, source_message_id)` on both observations and ingestion receipts. No schema change was needed.
+- Local Node harness passed 9/9 cases; strict TypeScript 5.8.3 no-emit compile passed for contract/hash/simulator/timestamp modules. Deno is unavailable, so committed Deno and full handler integration suites remain unrun.
+- Repository-only on `Assistant_workspace`; no production schema, secret, credential, DB adapter, RPC or deployment. The entrypoint remains 503 fail-closed. Do not merge/deploy until the trusted transaction gateway and Edge/Deno tests are ready.
