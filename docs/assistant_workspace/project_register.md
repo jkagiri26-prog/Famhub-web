@@ -529,3 +529,12 @@ A3.2 adapter compatibility refinement (22 December 2026): server API key is now 
 - Prefers the `default` key in `SUPABASE_SECRET_KEYS`; legacy `SUPABASE_SERVICE_ROLE_KEY` is a temporary compatibility fallback. Missing/malformed server configuration returns a generic 503 without logging secret material.
 - This is repository code on `Assistant_workspace` only. Production currently has no deployed `agri-device-ingest` Edge Function; no deployment or secret provisioning was performed.
 - Do not deploy yet. First add `agri_tech_lab` to the hosted Data API Exposed schemas setting, provision the 32-byte `AGRI_DEVICE_PEPPER_V1` secret when credential issuance is approved, run Deno adapter/handler tests, and deploy with platform JWT verification disabled only when the custom device Authorization handler is ready.
+
+
+### Agritech A3.2 — strict mapping cardinality hardening (22 December 2026)
+
+- Added repository-only follow-up migration `20261222140000_agri_a32_strict_mapping_cardinality.sql` after finding a race between mapping count checks and later row selection.
+- Uses `INTO STRICT` for installation, monitoring capability, dataset, active steward and retention control; zero/multiple rows fail the transaction closed.
+- Added `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` as a source/catalogue contract guard, not a behavioural test.
+- Not applied to production and not executed against PostgreSQL. The disposable behavioural fixture remains outstanding.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
