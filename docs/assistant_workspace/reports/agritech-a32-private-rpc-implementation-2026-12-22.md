@@ -319,3 +319,12 @@ Inspected current source on `Assistant_workspace`:
 No production settings, grants, secrets, credentials, device records, or Edge deployments were changed. No public-role privileges were added.
 
 **Next gate:** the project owner must inspect the Dashboard at Integrations → Data API → Exposed schemas (project `erbxiqdfjmqnoeyjupru`) and confirm whether `agri_tech_lab` is listed. Do not grant `anon` or `authenticated` access. Then run the dedicated Deno workflow on a functioning runner and validate the service-role secret-key PostgREST request path. Pepper provisioning, Edge deployment, credential issuance and activation remain separate approval gates.
+
+
+### A3.2 GitHub Actions runner diagnosis — 22 December 2026
+
+The dedicated workflow was changed to trigger on a push to `Assistant_workspace` when its own workflow file or the Edge Function source changes. Commit `b31714c9acfdad8eccc8521cd9db22623856a062` did trigger run `51097142056`, so the push/path trigger is working. GitHub reports the run completed with conclusion `startup_failure`; its jobs endpoint returns zero jobs and no run logs are available. This is a pre-job runner/orchestration failure, not a Deno test failure.
+
+A repository-wide comparison of the 15 newest Actions runs on 22 December found the same `startup_failure` conclusion across both `Agritech Device Ingestion Tests` and the separate `Supabase DB Contract Tests` workflows. This rules against the new workflow's test command being the sole cause and points to a repository/account-level Actions runner or orchestration issue. GitHub's public status page reported no incident on 22 December, so no public platform incident currently explains it. The available GitHub connector exposes read-only run/job inspection and job-level rerun operations, but this run has no jobs to rerun and no workflow-dispatch operation is available here.
+
+**Outcome:** no Deno tests executed; no pass claimed. The workflow file itself was inspected and is syntactically structured with a push trigger and `workflow_dispatch`. The next required diagnostic is in the repository owner's GitHub UI: open the failed run and inspect any banner/annotations; then check Settings → Actions → General for Actions policy/runner availability and whether GitHub-hosted runners are permitted. If the UI offers a rerun-all option for the startup-failed run, retry once after confirming the repository Actions setting. Do not add secrets or deploy the Edge Function to work around this infrastructure gate. Production remains fail-closed.
