@@ -1,6 +1,6 @@
 # Agritech A3.1 — Device Credential Lifecycle and Trust Design
 
-**Status:** Proposed architecture; design only; not implemented  
+**Status:** Credential lifecycle architecture; A3.1 schema foundation applied; credential issuance and verification service not implemented  
 **Date:** 17 December 2026  
 **Branch:** `Assistant_workspace`  
 **Related:** `docs/architecture/agritech-a32-secure-device-ingestion-contract.md`  
