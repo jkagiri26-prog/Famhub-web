@@ -16,8 +16,14 @@ const secret = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
 const pepper = new Uint8Array(32).fill(7);
 
 async function verifier(secretValue: string, pepperValue: Uint8Array): Promise<string> {
+  const pepperKeyData = new Uint8Array(pepperValue.byteLength);
+  pepperKeyData.set(pepperValue);
   const key = await crypto.subtle.importKey(
-    "raw", pepperValue, { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    "raw",
+    pepperKeyData.buffer,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
   );
   const bytes = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, encoder.encode(secretValue)),
