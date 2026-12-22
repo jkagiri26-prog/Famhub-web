@@ -1,6 +1,21 @@
 # Current Assistant Handover
 
-**Status:** A3.1 retention executor is now applied to production (migrations `20261222084003` and `20261222084041`); catalog, least-privilege RLS, postgres-only EXECUTE, one active pg_cron job and idle path verified. There are no deletion requests or telemetry records, so no data was deleted and the destructive batch path remains unexercised. A3.2 private device-ingestion RPCs remain applied (migrations `20261222082132` and `20261222082434`); the Edge entrypoint remains undeployed/fail-closed with no device credentials or pepper provisioned. Next: disposable behavioral/concurrency coverage for A3.2 and A3.1, then align A3.4 catalogue publication validation and finish the secure Edge gateway.
+**Status (22 December 2026):** A3.1 retention executor, A3.2 private ingestion RPC foundation and A3.3–A3.5 manufacturer/catalogue/unit-registration database foundations are applied to production. A3.3–A3.5 postflight confirms eight new RLS-enabled private tables, zero client policies, seven postgres-owned SECURITY DEFINER workflow RPCs with empty search_path (authenticated EXECUTE only), and both new permissions still unmapped. All three rollback-only catalog contract tests passed after correcting their stale assumption about A3.2's required service_role schema USAGE. No manufacturer/model/review/registration/device records or credentials were created. The A3.2 Edge gateway is not deployed and ingestion remains gated; A3.1 deletion worker has no eligible requests/data and has not deleted anything.
+
+**Latest report:** `docs/assistant_workspace/reports/agritech-a33-a35-production-rollout-2026-12-22.md`
+
+## 22 December 2026 — Agritech A3.3–A3.5 production rollout
+
+- User explicitly approved sequential production application of A3.3, A3.4 and A3.5.
+- Applied migration versions `20261222084954` (manufacturer onboarding), `20261222085001` (catalogue review), and `20261222085009` (physical-unit registration/initial ownership acceptance) to production project `erbxiqdfjmqnoeyjupru`.
+- Postflight confirmed all eight new tables exist with RLS enabled and zero policies; the existing device registry has the manufacturer and model-revision reference columns.
+- Seven user-facing workflow RPCs are postgres-owned SECURITY DEFINER with empty search_path. EXECUTE is granted to authenticated only; anon and service_role are denied.
+- `agritech.device_catalog.review` and `agritech.device_units.register` are registered but each has zero active role mappings. No reviewer or registration role is authorized.
+- All three SQL catalog/security contract tests passed inside `BEGIN … ROLLBACK` after adapting their stale schema-USAGE assertion: A3.2 legitimately grants service_role schema USAGE for the private ingestion RPC gateway, but service_role still has no direct table privileges and cannot execute A3.3–A3.5 user workflow RPCs.
+- No synthetic production records were inserted. Manufacturer/model/revision/review/registration/custody counts are all zero. No physical unit, credentials, installation, operational authority, data access or actuation was created.
+- Contract checks do not prove end-to-end Auth-session workflows, concurrency or real owner acceptance. Those remain untested; no permissions were mapped and no client/API exposure was added.
+- Report: `docs/assistant_workspace/reports/agritech-a33-a35-production-rollout-2026-12-22.md`.
+
 
 ## 22 December 2026 — A3.2 private database RPC implementation
 
@@ -29,19 +44,19 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Active priorities
 
-1. Validate the A3.2 private RPC migration and ACL contract test in a disposable local PostgreSQL fixture; then add behavioral coverage for accepted/rejected observations, same-hash retry, changed-hash conflict, concurrent duplicates, revocation and fail-closed governance states.
-2. Resolve all SQL/fixture issues before considering the A3.2 migration for production approval. Do not use production as a test environment.
-3. Add the same versioned telemetry-channel validation to the A3.4 catalogue publication workflow so malformed definitions are rejected before publication, not only at ingestion.
-4. Keep the A3.1 retention executor as a separate workstream; the A3.2 ingestion guard does not implement deletion or retention execution.
-5. Keep the A3.2 Edge adapters unwired and the endpoint at HTTP 503 until SQL validation, API schema exposure review, secret provisioning and a separately approved release plan are complete.
-6. Keep reports, `project_register.md`, and this handover synchronized with evidence. Preserve the main-branch and production approval boundaries; Finance remains parked.
+1. Continue A3.2 secure Edge gateway readiness and disposable behavioral/concurrency coverage; keep the endpoint fail-closed until managed secret, real credentials, trusted transaction adapter and approved deployment are ready.
+2. Add targeted behavior and concurrency coverage for A3.1 retention execution and A3.2 ingestion; do not use production as a destructive test environment.
+3. Keep A3.3–A3.5 reviewer and registration permissions unmapped until reviewer/registration role authority is explicitly decided.
+4. Plan the narrow manufacturer, catalogue-review and owner-acceptance client workflow only after role authority and API access boundaries are approved.
+5. Keep A3.6 technician installation/commissioning separate from registration and initial ownership; first pilot remains passive monitoring and actuation remains disabled.
+6. Keep reports, `project_register.md`, and this handover synchronized with evidence. Preserve the main-branch and deployment approval boundaries; Finance remains parked.
 
 ## Current repository and environment facts
 
 - `Assistant_workspace` is 613 commits ahead and 98 commits behind `main` at the 22 Dec comparison; the branches have diverged substantially. Do not merge the branch wholesale. This is not permission to merge or replace either branch.
 - The latest observed `main` tip is `1011e786fd27317b9dfc578ec8f50b14c1c8e9e0`.
 - Supabase project `erbxiqdfjmqnoeyjupru` has only its production `main` database branch. No disposable branch exists.
-- A3.1 migration 20261217064338_agri_tech_lab_telemetry_foundation is applied to production (three private tables, RLS enabled, no client grants; runtime tests outstanding). A2.7S remains unapplied. A4.11 production inspection was read-only; no schema, grants, policies, Edge Functions or deployment were changed by A4.11.
+- A2.7S production baseline is applied (37/37 Agritech base tables RLS-enabled; no client policies or direct table grants added by that baseline). A3.1 retention executor and A3.2 private ingestion RPCs are also applied; A3.3–A3.5 are now applied as recorded above.
 - A disposable Supabase branch may incur charges. Do not create one until the user has reviewed and explicitly approved any nonzero cost and the organization choice.
 
 ## 9 December 2026 — Copilot
