@@ -2785,3 +2785,14 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Report: `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`.
 - Commits: proposal `10c3b8355f0eaa1a63a861deb21be993a445232d`; contract test `97335ee6715e08861207bbcf0f9c40bee6c9d39b`; report `ce33e30953afa6395ee2ec2e09d7ec42d7d697ba`.
 - No production permissions, schema settings, rows, functions, secrets, or API exposure were changed. No migration was created or applied.
+
+
+## 22 December 2026 — Core context ACL proposal validation status
+
+- Continued the least-privilege proposal on the existing `Assistant_workspace` branch; no new branch was created.
+- Static review caught and corrected a PostgreSQL ACL inheritance edge case: the four context SECURITY DEFINER functions are now proposed to have EXECUTE revoked from both `PUBLIC` and `anon`, and the contract test checks for absence of PUBLIC EXECUTE as well as effective anon denial.
+- Connected Supabase inventory contains one active production project (`erbxiqdfjmqnoeyjupru`) and the existing staging project (`ivcddanirifujxtexmzh`) is INACTIVE.
+- No SQL was run against production. Staging was not reactivated and no new project was created.
+- Proposal and contract test remain unexecuted; runtime validation is blocked pending an active disposable Supabase environment explicitly designated for testing.
+- Updated report: `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`.
+- Latest content verification completed for proposal, contract test, and report. The three updates are on `Assistant_workspace`; production and `main` remain untouched.
