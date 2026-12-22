@@ -143,9 +143,16 @@ Read-only catalog inspection confirmed unique indexes already exist on `telemetr
 
 ### Validation boundary
 
-- Local Node 22.16 harness: 9/9 simulator/hash/timestamp cases passed.
+- Local Node 22.16 harness: 11/11 simulator/hash/timestamp/protocol cases passed.
 - Strict TypeScript 5.8.3 no-emit compilation passed for the contract/hash/simulator/timestamp modules.
 - Deno is not installed in the connected environment. The committed Deno tests and full handler integration suite have not run.
 - No production schema, data, ACL, credential, secret, ingestion RPC, DB adapter or deployment was changed. `index.ts` remains a fail-closed HTTP 503 placeholder.
 
 The work remains on `Assistant_workspace`; do not merge or deploy the ingestion handler until the Deno/Edge runtime suite, trusted transactional gateway and the remaining A3.1 retention/key-version gates are ready.
+
+
+## 22 December 2026 — production-schema protocol alignment
+
+The live telemetry table requires non-null `source_sequence > 0`, channel-key segments beginning with a lowercase letter, unit codes matching the database ASCII pattern, and quality states `good`, `suspect` or `unknown`. The handler now rejects zero/negative source sequences and channel segments beginning with digits, and accepts schema-compatible unit codes such as `m/s` and `%`. A device-reported `invalid` quality remains a rejection signal for the future gateway, not an accepted telemetry quality state.
+
+Node harness now passes 11/11 cases; strict TypeScript no-emit compile passes for the contract/hash/simulator/timestamp modules. The Deno/handler suite remains authored but unrun.
