@@ -442,3 +442,55 @@ Accordingly, the advisor's generic fully-exposed wording does not match the effe
 - Trigger catalog: 84 attachments, 44 distinct functions, 24 SECURITY DEFINER; six default-PUBLIC trigger function ACLs identified.
 - Continue with a targeted disposable test for the six trigger-function PUBLIC revokes and trigger firing, plus behavioral tests for the sharing RPC session-bound signatory guard.
 - The 37-table RLS baseline remains a branch-only migration and has not been applied to production. No production changes are authorized by this report.
+## 22 December 2026 — table-by-table access classification (proposed private baseline)
+
+The live catalog and table comments/columns support the following per-table subject and access-path classification. This is a proposed default-deny access model, not a set of approved RLS policies. No table receives direct client access in the current stage. Client workflows should use narrowly scoped RPCs that validate Auth session, active Entity, ownership/membership, operation/installation context, lifecycle state, and any applicable agreement/data grant. Server-only tables remain inaccessible to clients. A future safe catalogue projection may be considered for non-sensitive published metadata, but not by granting the base tables.
+
+| Table | Subject / sensitivity | Intended future access path |
+|---|---|---|
+| audit_events | Cross-module immutable audit evidence linked to devices, resources, datasets, actors and Entities; highly sensitive | Server-written only; narrow audit reader for specifically authorized governance/audit roles |
+| authority_assignment_scopes | Immutable action scopes attached to one direct-authority assignment | Internal authority workflow only; no direct client read/write |
+| authority_assignments | Entity-granted authority over one device/resource, with grantor, recipient, terms and lifecycle evidence | Owner/grantor and named recipient through session-bound authority RPCs; never direct writes |
+| authorization_decisions | Authorization evaluation traces including actor, Entity, subject, requested permission and decision evidence | Evaluator/server write and restricted audit access only |
+| capability_definitions | Global capability catalogue keys and lifecycle status | Governance-controlled catalogue; if needed, published-only read projection |
+| capability_versions | Versioned capability definitions, including unpublished drafts and publication evidence | Governance workflow RPCs; published-only safe projection for discovery, not base-table access |
+| data_stewardship_links | Dataset/device/resource stewardship relationships, participant Entity/profile, retention and revocation evidence | Relevant participants and authorized stewards through scoped stewardship RPCs |
+| dataset_access_grants | Dataset grant between granting and recipient Entities/profiles, including action, purpose and exact agreement version | Server authorization resolver plus narrow grant/revoke RPCs for authorized parties |
+| dataset_agreement_version_scopes | Dataset/action scope bound to one immutable agreement version | Agreement-party workflow only; no direct client writes |
+| dataset_classification_catalog | Global classification policy and default access/export metadata | Governance-controlled; optional safe read projection after review |
+| dataset_classification_catalog_audit | Immutable changes to classification rules and actor evidence | Server/governance audit only |
+| dataset_data_rights_assertions | Dataset rights claims and evidence asserted by an Entity/profile | Restricted rights-governance RPCs; no public or broad Entity listing |
+| dataset_deletion_requests | Dataset deletion request, requester, responsible steward, reviewer and decision evidence | Requesting party and designated steward/reviewer via lifecycle RPCs |
+| dataset_provenance_references | Dataset lineage references to source device/resource/install/dataset and provenance metadata | Authorized dataset stewards and recipients only where the grant permits provenance visibility |
+| dataset_registry | Dataset identity, origin, classification, rights holder and lifecycle metadata; explicitly not telemetry storage | Rights-holder/steward workflow and narrow authorized dataset metadata RPCs |
+| dataset_retention_controls | Retention policy, hold, eligibility and responsible stewardship references | Retention executor/server only; no client writes or broad reads |
+| device_capabilities | Capability version and runtime status for a physical device | Device owner and authorized host/operator through device-context RPCs; no direct client writes |
+| device_credentials | Key identifiers and keyed verifier hashes; authentication material | Provisioning/ingestion service only; never client-readable |
+| device_identifiers | Serial and other internal identifiers tied to a physical device | Manufacturer/registry workflow and specifically authorized device managers through RPCs |
+| device_ingestion_receipts | Immutable ingestion idempotency and payload-hash receipts | Ingestion service only; restricted operational diagnostics if needed |
+| device_registry | Stable physical device identity and canonical owner Entity; no telemetry or command payloads | Canonical owner and scoped host/operator/appointed technician via narrow device RPCs |
+| device_resource_links | Relationship between a device and an agricultural resource | Relevant device/resource owners and authorized operators via relationship RPCs |
+| installation_episodes | Historical device installation at an operational location/resource | Device owner, host operation and appointed technician within their scoped work; lifecycle RPCs only |
+| location_canonical_links | Mapping from operational location to farm, field or infrastructure | Authorized managers of the relevant farm/operation through location RPCs |
+| operational_locations | Farm/business operational location hierarchy and metadata | Operation owner/managers and scoped operators through location RPCs |
+| resource_canonical_links | Mapping from Agritech resource to canonical farm, field or infrastructure records | Relevant operation/resource managers through relationship RPCs |
+| resource_registry | Agricultural resource identity and canonical owner Entity | Canonical owner and scoped operators through resource RPCs |
+| resource_relations | Typed/time-bounded relationship between two resources | Authorized managers of the linked resources through relationship RPCs |
+| role_assignment_events | Append-only role offer/acceptance/lifecycle evidence | Entity owner and the named recipient through restricted assignment-history RPCs |
+| role_assignments | Entity-scoped Agritech role assigned to a profile, with issuer, recipient and lifecycle terms | Canonical Entity owner and named recipient through session-bound role-assignment RPCs |
+| sharing_agreement_acceptances | Signatory acceptance of exact agreement version/hash for a represented Entity | The represented agreement parties/signatories through acceptance-status RPCs; immutable |
+| sharing_agreement_events | Agreement lifecycle, actor, represented Entity and authority evidence | Agreement parties and narrowly authorized auditors through event-history RPCs |
+| sharing_agreement_scopes | Typed device/resource permission scope for an agreement | Agreement parties through agreement workflow RPCs; scope alone does not grant access or execute actions |
+| sharing_agreement_version_scopes | Immutable device/resource/action scope attached to exact agreement version | Agreement-party workflow only; no direct client writes |
+| sharing_agreement_versions | Immutable agreement terms/hash/validity and lifecycle state | Agreement parties/signatories through versioned workflow RPCs |
+| sharing_agreements | Granting/receiving Entity agreement identity and summary lifecycle state | Canonical Entity owners/signatories through session-bound agreement RPCs |
+| telemetry_observations | Device-reported sensor readings linked to device, installation, capability and dataset; sensitive operational data | Authorized dataset recipient only when exact active grant, purpose, scope, retention and current session checks pass; query via narrow read RPC |
+
+### Access-policy implementation boundary
+
+- Keep all 37 tables and the grant-validity view private; no anon/authenticated/service_role schema USAGE or direct relation grants were observed in the fresh production snapshot.
+- Enable RLS on the 17 currently RLS-disabled tables before any future schema exposure or client grants. The baseline migration is branch-only and must be validated in a disposable database first.
+- RLS-enabled tables currently have no policies. Do not add blanket owner_id/auth.uid policies: many records are Entity-scoped, two-party, subject-scoped, append-only, service-only or grant-derived.
+- Use one authorization contract across direct RPCs and table policies: live Auth session, exact active Entity context, current profile and membership, role/permission, exact subject owner, installation/host scope, current lifecycle, agreement/grant, purpose and retention.
+- Prefer narrow RPC projections for reads and state-transition RPCs for writes. Never expose credentials, ingestion receipts, raw authorization decisions, audit payloads or retention controls as general client tables.
+- Test two unrelated Entities, owner versus host operator, named technician scope, revoked/expired agreements, recipient grant expiry/revocation, multiple Auth sessions, stale active Entity context, anonymous access and service-role execution before exposure.
