@@ -90,6 +90,8 @@ The per-observation payload hash is an unkeyed SHA-256 digest over UTF-8 canonic
 7. `unitCode`
 8. `reportedQuality` (explicit `null` when absent)
 
+Protocol validation must stay aligned with the existing telemetry table constraints: a non-null `sourceSequence` is a positive safe integer (the database requires values greater than zero); each dotted `channelKey` segment begins with a lowercase letter; and `unitCode` is a 1–32 character ASCII code using the database-approved letters, digits and `._%/-` characters. A device-reported quality of `invalid` is a rejection signal, not a value to persist as telemetry; accepted rows use the database's `good`, `suspect` or `unknown` quality states.
+
 The hash deliberately excludes `batchId`, server `receivedAt`, receipt IDs and the trusted device ID. The idempotency identity is the pair `(trusted device_id, source_message_id)`; the device ID scopes the unique key, while the payload hash determines same-payload retry versus changed-payload conflict. Timestamp text is included exactly, so changing its offset/format representation changes the payload hash even if it denotes the same instant.
 
 This SHA-256 hash is only for payload equality and is not device authentication. Authentication remains the separate HMAC-SHA-256 keyed bearer-verifier design in section 4.
