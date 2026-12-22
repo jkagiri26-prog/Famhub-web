@@ -111,7 +111,7 @@ function parseBatch(value: unknown, limits: DeviceIngestionLimits): DeviceIngest
         typeof observedAt !== "string" ||
         !isStrictTimestamp(observedAt) ||
         (sequence !== undefined && sequence !== null &&
-          (!Number.isSafeInteger(sequence) || (sequence as number) < 0)) ||
+          (!Number.isSafeInteger(sequence) || (sequence as number) <= 0)) ||
         typeof channel !== "string" ||
         !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+){0,4}$/.test(channel) ||
         typeof measurement !== "number" ||
