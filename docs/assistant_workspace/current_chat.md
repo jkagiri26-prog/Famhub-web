@@ -2514,3 +2514,12 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Not yet tested: a real destructive batch, multi-batch continuation, concurrent execution, mid-run hold, rollback, and backup/restore replay. No fake production data was seeded.
 - Rejected receipts remain outside dataset purge because they have no trusted dataset ID; separate device-level retention is still needed.
 - Report: `docs/assistant_workspace/reports/agritech-a31-retention-executor-implementation-2026-12-22.md`.
+
+
+## 22 December 2026 — A3.4 monitoring publication contract production check
+
+- Production already contains `agri_tech_lab.assert_monitoring_telemetry_definition(jsonb)` and the `capability_versions_monitoring_telemetry_contract` trigger from migration `20261222082434`.
+- Executed `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql` against production inside its own `BEGIN … ROLLBACK` transaction; it returned no exception. The contract covers valid definitions, duplicate channel keys, duplicate units, reversed bounds, unknown fields and malformed unit codes.
+- Separate catalogue workflow foundations are not yet present in production: `manufacturer_partners`, `device_model_catalog`, `device_model_revisions`, `device_model_revision_capabilities`, `device_catalog_review_events`, and unit registration/custody tables are absent. The permission `agritech.device_catalog.review` is also not yet registered.
+- Their migrations exist on `Assistant_workspace`: A3.3 manufacturer onboarding (`20261217150000`), A3.4 catalogue review (`20261217170000`), and A3.5 unit registration/ownership acceptance (`20261217180000`). They depend on each other and should be applied in that order after an explicit production approval for that phase set.
+- The telemetry publication guard is therefore operational in production, but the manufacturer/model/revision review and physical-unit registration workflows are not yet production capabilities.
