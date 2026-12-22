@@ -589,3 +589,31 @@ The user authorized applying and pushing the prepared A2.7S baseline. The migrat
 ### Remaining work
 
 The dataset-grant verified-rights guard and session-bound sharing-signatory guard remain drafts and were not applied. Their behavioral/transactional contracts still require disposable validation. A3.2 remains repository-side only: its entrypoint is fail-closed, Deno tests were not run, and no database adapter, managed pepper, key-version schema, retention executor or trusted transactional gateway is deployed.
+
+
+## 22 December 2026 — A2.7S dataset rights and signatory session guards applied
+
+### Dataset rights-holder guard
+
+Applied migration version `20261222051527` (`agri_tech_lab_dataset_verified_rights_guard`) to production. The INSERT-only integrity guard now requires a classified dataset with rights status exactly `verified`, a non-null rights-holder Entity, and equality between that Entity and the grant's `granting_entity_id`. The existing sharing agreement version/party/acceptance/scope checks remain in the same trigger function. The companion `guard_dataset_access_grant()` continues to cover grantor-role validation and immutable grant lifecycle UPDATEs.
+
+Production catalog contract executed successfully. Postflight confirms one verified-rights BEFORE INSERT trigger, one companion BEFORE INSERT OR UPDATE guard, and no direct EXECUTE for anon, authenticated or service_role on either helper. Dataset registry and grant tables currently contain zero rows. No existing records were changed.
+
+Repository PR #49 merged the migration and contract test. PR #50 aligned the migration filename with the actual Supabase migration version. Latest alignment commit: `f316b4c2373ee3735305043552029d967ecb1bd6`.
+
+### Session-bound sharing signatory guard
+
+Applied migration version `20261222051711` (`agri_tech_lab_session_bound_sharing_signatory`). The private signatory helper now locks and validates the live Auth session, validates the authenticated active profile, resolves the exact session-bound active Entity, and then verifies canonical ownership and active membership. Its lock order is compatible with the existing context writers, which lock Auth session and profile before changing active context.
+
+Production catalog contract executed successfully. It confirms the helper remains postgres-owned SECURITY DEFINER with empty pinned search_path, denies direct EXECUTE to anon/authenticated/service_role, and preserves all seven authenticated-only sharing RPC wrappers and their call paths to the helper. Production currently has zero sharing agreement versions and zero acceptances.
+
+Repository PR #51 merged the migration and contract test. PR #52 aligned the migration filename with the actual Supabase version. Latest alignment commit: `d25a479c2a7d7daa672abeab236377f68fc66f2b`.
+
+### Validation boundary and remaining work
+
+These production checks establish catalog state, ACL posture, trigger attachments, wrapper reachability and source contracts. They do not establish real Auth-session behaviour, concurrent context-switch/signature race behaviour, or fixture-based dataset grant INSERT outcomes. No runtime behavioural pass is claimed.
+
+Remaining A2.7S work:
+- Complete the 37-table foreign-key and trigger dependency graph reconciliation.
+- Decide whether loss of Entity membership should suspend existing Agritech role assignments or merely deny access until membership is restored.
+- Then continue A3.2 simulator, canonical payload hashing and idempotency tests. The A3.2 entrypoint remains fail-closed and is not deployed.
