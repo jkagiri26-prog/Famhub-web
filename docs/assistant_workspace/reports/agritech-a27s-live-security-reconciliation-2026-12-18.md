@@ -494,3 +494,15 @@ The live catalog and table comments/columns support the following per-table subj
 - Use one authorization contract across direct RPCs and table policies: live Auth session, exact active Entity context, current profile and membership, role/permission, exact subject owner, installation/host scope, current lifecycle, agreement/grant, purpose and retention.
 - Prefer narrow RPC projections for reads and state-transition RPCs for writes. Never expose credentials, ingestion receipts, raw authorization decisions, audit payloads or retention controls as general client tables.
 - Test two unrelated Entities, owner versus host operator, named technician scope, revoked/expired agreements, recipient grant expiry/revocation, multiple Auth sessions, stale active Entity context, anonymous access and service-role execution before exposure.
+## 22 December 2026 — sharing trigger-function ACL hardening draft
+
+Based on the live catalog finding, added a branch-only SQL draft revoking EXECUTE from PUBLIC, anon, authenticated and service_role on the six sharing SECURITY DEFINER trigger functions that currently have the default PUBLIC ACL. The draft preserves postgres ownership and does not alter function bodies or trigger attachments.
+
+Draft: docs/assistant_workspace/sql-drafts/agri-tech-sharing-trigger-function-acl-hardening.sql
+Contract test: supabase/tests/agri_tech_lab_sharing_trigger_function_acl_contract_test.sql
+
+The contract checks all six exact signatures remain postgres-owned SECURITY DEFINER trigger-returning functions with empty pinned search_path, remain attached to non-internal triggers, are not executable by anon/authenticated/service_role, and remain executable by postgres. Static source inspection confirms six REVOKE statements and matching six-function coverage.
+
+Validation boundary: source/static consistency only. The SQL and contract test have not been executed. A separate disposable behavioral test must demonstrate the existing trigger paths still fire after ACL revocation. The current Supabase project has only its production branch; creating a paid/usage-billed disposable branch requires separate cost review and explicit approval. No production ACL changes were made.
+
+Commits: SQL draft 46643958c33e96aeaf2e8adaeff28bbfa3fd5f26; contract test 19ba7487a37ef3517d7a9991372f45b2fa873fb5.
