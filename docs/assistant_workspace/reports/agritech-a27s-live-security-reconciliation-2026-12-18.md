@@ -283,3 +283,14 @@ Therefore the advisor's RLS warning is a valid defense-in-depth finding, but its
 **Additional object discovered:** the schema contains 38 relations, not only 37 tables. The extra relation is the view `agri_tech_lab.dataset_access_grant_validity`. It is postgres-owned, has no explicit `security_invoker=true` reloption (so it uses default view semantics), and has no SELECT privilege for anon, authenticated or service_role; schema USAGE is also denied. Its definition joins dataset grants, rights-bearing datasets, role assignments and sharing-agreement evidence to calculate current grant eligibility. Keep it private. Any future trusted access must use a reviewed security-invoker view or narrow RPC, not casually grant access to this existing owner-context view.
 
 The existing 37-table migration/test inventory remains correctly scoped to tables. The access contract must continue checking all relations (including this view) for direct privileges. No production changes were made.
+
+
+## 22 December 2026 — relation-boundary contract correction
+
+The access boundary is 38 relations: the 37 base tables plus the existing view `agri_tech_lab.dataset_access_grant_validity`. The 37-table RLS baseline remains correctly limited to base tables. The disposable SQL contract test was extended to assert that the view exists, remains in its current non-`security_invoker` owner-context form, and has no direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges for `anon`, `authenticated` or `service_role`. The schema-usage denial assertion continues to cover all three roles.
+
+**Repository change:** `supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql`, commit `1f58ba31baacda90a51a0f919c9539511bd842c1`.
+
+**Validation status:** source edit completed; no SQL execution or runtime test was performed. The contract is still a disposable-environment test, not evidence of a fresh production state. If the view is later converted to `security_invoker=true`, this test must be deliberately revised alongside its access design rather than silently relaxed.
+
+**Remaining review:** the grouped 37-table matrix is still a classification, not an approved policy design. Complete FK/trigger dependency tracing and add table-specific allowed/denied test cases before proposing client grants or RLS policies. The seven public sharing RPCs still require real Auth-session behavioral and concurrency tests. No production database or `main` branch changes were made.
