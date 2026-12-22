@@ -133,6 +133,12 @@ Deno.test("valid device credential forwards only credential key and validated ba
   assertEquals("deviceId" in forwarded, false);
   assertEquals("datasetId" in forwarded, false);
   assertEquals("entityId" in forwarded, false);
+  assertEquals(Array.isArray(forwarded.payloadHashes), true);
+  const hashes = forwarded.payloadHashes as Array<{ sourceMessageId: string; payloadHashHex: string }>;
+  assertEquals(hashes.length, 1);
+  assertEquals(hashes[0].sourceMessageId, "reading-001");
+  assertEquals(/^[a-f0-9]{64}$/.test(hashes[0].payloadHashHex), true);
+  assertEquals(JSON.stringify(forwarded).includes(secret), false);
 });
 
 Deno.test("schema-compatible unit codes with slash and percent are accepted", async () => {
