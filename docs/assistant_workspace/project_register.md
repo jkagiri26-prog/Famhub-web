@@ -538,3 +538,12 @@ A3.2 adapter compatibility refinement (22 December 2026): server API key is now 
 - Added `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` as a source/catalogue contract guard, not a behavioural test.
 - Not applied to production and not executed against PostgreSQL. The disposable behavioural fixture remains outstanding.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+
+### Agritech A3.2 — multi-capability device support (22 December 2026)
+
+- Corrected the follow-up ingestion RPC source so capability resolution is per telemetry channel, not exactly one monitoring capability per device.
+- A device may have multiple monitoring capabilities. A channel with no matching capability is rejected as `unsupported_channel`; a channel claimed by multiple capabilities is rejected as `ambiguous_channel`; one matching published capability is locked and linked to the observation.
+- Repository-only; not applied to production and not executed against PostgreSQL. Disposable fixture and behavioral/concurrency tests remain outstanding.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
