@@ -93,3 +93,17 @@ Repository-level gateway preparation, type/schema contract work and synthetic te
 - Keep the HMAC-SHA-256 keyed bearer-verifier design. Do not store raw per-device HMAC secrets in Vault or reinterpret the protocol as a body-signature scheme.
 - Add/define a distinct pepper key-version reference; do not repurpose credential_key_id for that meaning.
 - No device, credential, dataset, capability or installation records were created. No secret was read or written. No production schema, ACL, data or deployment changes occurred.
+## 22 December 2026 — A3.2 repository-side handler starter
+
+Added a deliberately unconnected A3.2 starter under `supabase/functions/agri-device-ingest/`:
+
+- `contract.ts`: strict typed observation/batch contracts; distinct credential lookup ID and pepper key-version fields; credential store, pepper provider and transactional gateway interfaces.
+- `handler.ts`: POST-only boundary, bounded streaming request body, provisional `Authorization: Device <credential_key_id>.<secret>` format, strict allowlisted JSON shape, per-batch duplicate message-ID rejection, HMAC-SHA-256 verifier using a server-supplied pepper, constant-time byte comparison, generic authentication failures and sanitized service errors.
+- `handler_test.ts`: synthetic tests for HMAC correctness, unauthenticated and unknown credentials, gateway isolation, caller-supplied trusted-ID rejection, duplicate message IDs, expired credentials, missing pepper, body-size cap and method rejection.
+- `index.ts`: fail-closed placeholder that always returns HTTP 503 until all trusted dependencies are implemented. It does not instantiate a database client or read secrets.
+
+Static source checks passed for the key-version distinction, HMAC-SHA-256, constant-time comparison, strict field allowlist, trusted-ID exclusion, unauthenticated-before-gateway flow, duplicate ID rejection, transaction boundary interface and fail-closed 503 index.
+
+Not validated: Deno/TypeScript compilation, Deno tests, real HMAC integration with a managed secret provider, database lookup, transactional ingestion, idempotency/concurrency, retention, device/capability/dataset mapping or Edge Function deployment. Deno is not installed in the connected environment. Default body/batch limits and the Authorization header format are provisional and must be confirmed against the first device class before pilot.
+
+Files: `supabase/functions/agri-device-ingest/{contract.ts,handler.ts,handler_test.ts,index.ts}`. The function is not deploy-ready and must not be deployed as a working ingestion endpoint. No production data, secrets, credentials, schema, grants, devices or deployments were changed.
