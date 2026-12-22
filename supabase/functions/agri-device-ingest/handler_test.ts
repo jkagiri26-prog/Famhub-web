@@ -182,6 +182,27 @@ Deno.test("non-RFC3339 timestamps are rejected", async () => {
   assertEquals(d.gateway.calls, 0);
 });
 
+Deno.test("impossible calendar dates and out-of-range RFC3339 fields are rejected", async () => {
+  const invalidTimestamps = [
+    "2026-02-30T09:30:00Z",
+    "2025-02-29T09:30:00Z",
+    "2026-12-22T24:00:00Z",
+    "2026-12-22T09:30:60Z",
+    "2026-12-22T09:30:00+24:00",
+    "2026-12-22T09:30:00+01:60",
+  ];
+  for (const timestamp of invalidTimestamps) {
+    const d = await deps();
+    const invalid = {
+      ...validBatch,
+      observations: [{ ...validBatch.observations[0], observed_at: timestamp }],
+    };
+    const response = await handleDeviceIngestionRequest(makeRequest(invalid), d.handlerDeps);
+    assertEquals(response.status, 400, timestamp);
+    assertEquals(d.gateway.calls, 0, timestamp);
+  }
+});
+
 Deno.test("duplicate message IDs inside a batch are rejected", async () => {
   const d = await deps();
   const duplicate = {
