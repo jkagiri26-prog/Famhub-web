@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertEquals, assertRejects, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   DeviceIngestionUnavailableError,
 } from "./contract.ts";
@@ -187,8 +187,8 @@ Deno.test("gateway rejects malformed outcome shapes and hashes", async () => {
 });
 
 Deno.test("database URL must use HTTPS except loopback development", async () => {
-  await assertRejects(() => Promise.resolve(new PostgrestDeviceCredentialStore({
+  assertThrows(() => new PostgrestDeviceCredentialStore({
     ...baseConfig,
     supabaseUrl: "http://example.com",
-  })), TypeError);
+  }), TypeError);
 });
