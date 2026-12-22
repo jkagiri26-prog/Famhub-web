@@ -118,8 +118,6 @@ BEGIN
   IF p_credential_key_id IS NULL
      OR p_credential_key_id !~ '^[A-Za-z0-9_-]{8,128}$'
      OR p_received_at IS NULL
-     OR p_received_at < pg_catalog.clock_timestamp() - interval '5 minutes'
-     OR p_received_at > pg_catalog.clock_timestamp() + interval '5 minutes'
      OR pg_catalog.jsonb_typeof(p_batch) IS DISTINCT FROM 'object'
      OR pg_catalog.jsonb_typeof(p_payload_hashes) IS DISTINCT FROM 'array'
      OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)) <> 3
@@ -376,9 +374,7 @@ BEGIN
        OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,4}$'
        OR v_unit_code IS NULL OR v_unit_code !~ '^[A-Za-z0-9._%/-]{1,32}$'
        OR v_quality NOT IN ('good','suspect','invalid','unknown')
-       OR (v_source_sequence IS NOT NULL AND v_source_sequence <= 0)
-       OR v_observed_at > pg_catalog.clock_timestamp() + interval '5 minutes'
-       OR v_observed_at < pg_catalog.clock_timestamp() - interval '366 days' THEN
+       OR (v_source_sequence IS NOT NULL AND v_source_sequence <= 0) THEN
       v_status := 'rejected';
       v_code := 'invalid_measurement';
     ELSE
