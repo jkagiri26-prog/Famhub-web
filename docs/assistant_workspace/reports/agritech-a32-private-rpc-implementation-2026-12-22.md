@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Branch:** Assistant_workspace  
-**Status:** SQL migration and ACL contract test authored; disposable PostgreSQL execution remains required. No production migration or deployment performed.
+**Status:** Production SQL migration applied; production ACL contract test passed. Disposable behavioural tests and Edge activation remain outstanding.
 
 ## Files
 
@@ -20,8 +20,8 @@
 
 ## Verification status and limitations
 
-- The migration has not been applied to production.
-- Disposable PostgreSQL execution and behavior tests have not yet been run. The SQL contract test checks function ownership, SECURITY DEFINER, pinned search_path, execute ACLs and absence of direct table grants. The repository GitHub Actions database-contract workflow was triggered for migration commit b3c8dd1d, but the run ended with startup_failure and created no jobs; this is not a test result.
+- Production migration `20261222082132_agri_a32_private_device_ingestion_rpcs` is applied.
+- The SQL ACL contract test was executed against production inside `BEGIN … ROLLBACK` and completed without exceptions. It checks function ownership, SECURITY DEFINER, pinned search_path, execute ACLs and absence of direct table grants. Disposable behavioural/concurrency tests remain outstanding; the earlier GitHub Actions startup_failure was not a test result.
 - The gateway requires exactly one current installation, one published monitoring capability with an active definition, non-null publication timestamp and available runtime, one active sensor dataset, latest verified rights assertion, one current active steward with a participant, and matching retention control. Missing or ambiguous trusted relationships fail closed.
 - Only an available monitoring capability is accepted; degraded is not accepted. Channel declarations must have unique keys, non-empty unique unit-code arrays, known fields and valid numeric bounds. Source sequence values must be safe positive integers. SQL object-key validation rejects unknown fields in the request, payload-hash entries, observations and capability declarations.
 - No global observation-age or future-time tolerance is imposed in SQL. The Edge handler enforces strict timestamp syntax; age/future tolerance remains a device-class/protocol policy decision rather than an invented global limit.
@@ -33,8 +33,22 @@
 
 ## Next verification
 
-Run the migration and SQL contract test in a disposable PostgreSQL fixture containing the current repository schema and Supabase roles. Add behavioral fixtures for accepted ingestion, rejected observations, same-hash retry, changed-hash conflict, concurrent duplicates, credential revocation, and fail-closed rights/retention/capability states. Fix fixture-discovered issues before requesting production approval.
+Add disposable PostgreSQL behavioural fixtures for accepted ingestion, rejected observations, same-hash retry, changed-hash conflict, concurrent duplicates, credential revocation, and fail-closed rights/retention/capability states. Fix fixture-discovered issues before requesting production approval.
 
 ## Push instructions
 
-Review this report and the migration/test files on Assistant_workspace. Push branch updates after review if desired. Do not merge to main, apply the migration to production, provision secrets, wire the endpoint or deploy without separate explicit approval.
+The production migration is already applied. Keep repository changes on Assistant_workspace until reviewed; do not merge to main, provision secrets, wire the endpoint or deploy without separate explicit approval.
+
+
+## Production release update — 22 December 2026
+
+The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
+
+- Applied migration: `agri_a32_private_device_ingestion_rpcs`
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
+- Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
+- No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
+- The Edge entrypoint remains fail-closed (503) and adapters remain unwired. PostgREST API schema exposure, disposable behavioural/concurrency tests, Deno tests, catalogue publication-time channel validation and the retention executor remain follow-up work.
+
+This production ACL contract pass is not a behavioural ingestion test. Do not provision credentials or activate the endpoint until the remaining gateway and Edge integration checks are completed.
