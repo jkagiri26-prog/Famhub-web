@@ -294,3 +294,62 @@ The access boundary is 38 relations: the 37 base tables plus the existing view `
 **Validation status:** source edit completed; no SQL execution or runtime test was performed. The contract is still a disposable-environment test, not evidence of a fresh production state. If the view is later converted to `security_invoker=true`, this test must be deliberately revised alongside its access design rather than silently relaxed.
 
 **Remaining review:** the grouped 37-table matrix is still a classification, not an approved policy design. Complete FK/trigger dependency tracing and add table-specific allowed/denied test cases before proposing client grants or RLS policies. The seven public sharing RPCs still require real Auth-session behavioral and concurrency tests. No production database or `main` branch changes were made.
+
+
+## 22 December 2026 — FK and trigger dependency trace (repository evidence)
+
+This pass traced the four Agritech additive migrations actually present in the current `Assistant_workspace` Git tree. It is a source-level dependency trace, not a fresh production catalog export.
+
+### Confirmed foreign-key edges
+
+| Child relation | Parent relation | Constraint / deletion behaviour | Why it matters |
+|---|---|---|---|
+| device_credentials | device_registry | `device_credentials_device_fkey`; ON DELETE RESTRICT | A device cannot be removed while credential evidence exists. Credential verifier/key metadata remains server-only. |
+| telemetry_observations | device_registry | FK on `device_id`; ON DELETE RESTRICT | Every observation remains attached to its canonical physical device. |
+| telemetry_observations | installation_episodes | Composite FK `(installation_episode_id, device_id)`; default NO ACTION | Prevents an observation from referencing an installation episode belonging to a different device. |
+| telemetry_observations | device_capabilities | Composite FK `(device_id, capability_version_id)`; default NO ACTION | Binds the recorded capability version to the same device. |
+| telemetry_observations | dataset_registry | Composite FK `(dataset_id, device_id, installation_episode_id)`; default NO ACTION | Binds dataset provenance to the same device and installation episode. |
+| device_ingestion_receipts | device_registry | FK on `device_id`; ON DELETE RESTRICT | Preserves device/message receipt evidence. |
+| device_ingestion_receipts | telemetry_observations | Composite FK `(observation_id, device_id, source_message_id, payload_hash)`; default NO ACTION | Enforces receipt/observation identity and payload-hash consistency. |
+| device_model_catalog | manufacturer_partners | FK on manufacturer partner; ON DELETE RESTRICT | Model catalogue cannot outlive or detach from its manufacturer identity. |
+| device_model_revisions | device_model_catalog | Composite FK `(model_id, manufacturer_partner_id)`; default NO ACTION | Prevents cross-manufacturer revision attachment. |
+| device_model_revision_capabilities | device_model_revisions / capability_versions | Both ON DELETE RESTRICT | Published model capability evidence depends on retained revision and capability definitions. |
+| device_registry | manufacturer_partners / device_model_revisions | Manufacturer FK and composite revision+manufacturer FK; default NO ACTION | Physical unit identity remains tied to the reviewed manufacturer/model revision. |
+| device_custody_events | device_registry, core.entities, users.profiles | All ON DELETE RESTRICT | Custody history retains device, transferring Entities and actor evidence. |
+| device_catalog_review_events | model, revision, revision capability, users.profiles | All ON DELETE RESTRICT | Review history retains the reviewed subject and reviewer evidence. |
+| device_unit_registration_requests | manufacturer, model revision, intended owner Entity, submitter/acceptor/decliner profiles, resulting device | All ON DELETE RESTRICT | Registration/acceptance terms and actor evidence cannot be orphaned by deletion. |
+| device_unit_registration_events | registration request, actor profile, optional device | All ON DELETE RESTRICT | Append-only registration history retains its request and actor/device references. |
+
+The four source files are:
+- `20261217064338_agri_tech_lab_telemetry_foundation.sql`
+- `20261217150000_agri_device_manufacturer_onboarding_foundation.sql`
+- `20261217170000_agri_device_catalog_review_workflow.sql`
+- `20261217180000_agri_device_unit_registration_and_ownership_acceptance.sql`
+
+### Confirmed trigger dependencies
+
+| Trigger | Table | Function | Contract purpose |
+|---|---|---|---|
+| device_credentials_identity_immutable | device_credentials | protect_device_credential_identity() | Prevents mutation of credential identity/verifier and enforces terminal lifecycle transitions. |
+| telemetry_observations_immutable | telemetry_observations | reject_telemetry_history_mutation() | Rejects mutation/deletion of observation history. |
+| device_ingestion_receipts_immutable | device_ingestion_receipts | reject_telemetry_history_mutation() | Reuses the same append-only guard for receipt history. |
+| device_custody_events_immutable | device_custody_events | reject_device_custody_event_mutation() | Protects custody evidence from update/delete. |
+| device_catalog_review_events_immutable | device_catalog_review_events | reject_device_catalog_review_event_mutation() | Protects reviewer decision history. |
+| device_unit_registration_events_immutable | device_unit_registration_events | reject_device_unit_registration_event_mutation() | Protects registration lifecycle history. |
+| device_unit_registration_request_guard | device_unit_registration_requests | guard_device_unit_registration_request() | Guards allowed request lifecycle transitions/immutable terms. |
+| device_registry_owner_entity_immutable | device_registry | reject_device_owner_entity_change() | Prevents ordinary updates from changing canonical owner. |
+| device_registry_catalog_identity_immutable | device_registry | reject_device_catalog_identity_change() | Prevents ordinary updates from changing manufacturer/model identity. |
+
+### Important coverage limitation
+
+The current `Assistant_workspace` tree contains the above additive migrations but does not contain the original registry-governance migration that creates many of the pre-existing 37-table base relations. A repository search surfaced a similarly named historical source on another commit, but it is not present in this branch's tree and could not be treated as current branch evidence. Consequently, this pass does **not** claim a complete FK/trigger graph for all 37 tables. Existing base-table dependencies, sharing-agreement triggers, dataset-grant triggers and all trigger function bodies still require a canonical source snapshot or an authoritative read-only catalog export. Do not infer missing constraints from table names or the grouped matrix.
+
+### Review implications
+
+- Preserve the composite FK boundaries; they are important cross-device/cross-installation integrity checks, not redundant joins.
+- Keep append-only event/history tables protected from direct client mutation. Their future read paths should be narrow projections, not direct table grants.
+- Deletion policy is deliberately restrictive across device identity and evidence. Any retention/deletion executor must explicitly account for FK blockers and legal/operational holds; it must not cascade through custody, review, registration, receipt or observation evidence.
+- The telemetry receipt-to-observation relationship is a critical ingestion invariant. Validate its transactional behaviour and same-ID/same-hash idempotency in disposable integration tests before implementing A3.2.
+- The nine trigger rows above are source-confirmed in these four migrations only; this is not a claim that the entire schema has only nine triggers.
+
+**Validation:** migration source files were fetched from the current workspace tree and their FK/trigger declarations enumerated. No SQL was executed. No production objects, data, grants, RLS, permissions or deployments were changed.
