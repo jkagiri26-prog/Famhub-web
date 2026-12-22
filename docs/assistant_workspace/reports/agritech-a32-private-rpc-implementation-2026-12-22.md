@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Branch:** Assistant_workspace  
-**Status:** Base production SQL RPC migration and ACL contract are deployed. The amended strict-cardinality follow-up and disposable PostgreSQL behavioural/concurrency/race tests are locally validated on a cloned fixture, but the follow-up is not production-applied. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
+**Status:** Base production SQL RPC migration and amended strict-cardinality follow-up are deployed. The amended follow-up passed disposable PostgreSQL behavioural, contract and two-session concurrency/race validation before deployment; production function definition, migration ledger and execute ACLs were verified after deployment. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
 
 ## Files
 
@@ -257,7 +257,27 @@ The amended repository revision of `20261222140000_agri_a32_strict_mapping_cardi
 - The full-set row-lock race was exercised with two live PostgreSQL sessions and observed to block until commit.
 - The ambiguous-channel rejection and receipt/observation persistence outcomes were verified against the clone.
 - This is not a clean-room full migration replay, hosted PostgreSQL 17 test, PostgREST request, Supabase Auth-session test, or deployed Edge Function test.
-- Production migration ledger still does **not** include `20261222140000`. No production changes were made. Do not apply the follow-up migration without separate explicit production approval.
+- At the time this local-validation section was first recorded, production migration ledger did not include the follow-up. The subsequent production application and verification are recorded in the final deployment section below.
 - Deno suites, hosted Data API schema exposure, actual PostgREST secret-key role-claim path, pepper secret provisioning, and Edge deployment remain outstanding.
 
 This section supersedes the earlier statement in this report that the amended complete-set locking revision had not yet been applied or tested. Earlier behavioral tests remain scoped to the disposable clone and their respective revisions.
+
+
+## Production deployment — 22 December 2026
+
+The user explicitly approved applying the locally validated strict-cardinality follow-up to production. The migration was applied to Supabase project `erbxiqdfjmqnoeyjupru` (PostgreSQL 17.6.1.063; project status `ACTIVE_HEALTHY`).
+
+- Applied migration name: `agri_a32_strict_mapping_cardinality`.
+- Production migration ledger version assigned by Supabase: `20261222152030`.
+- Repository migration source was renamed to match the actual production ledger version: `supabase/migrations/20261222152030_agri_a32_strict_mapping_cardinality.sql`. The earlier source filename `20261222140000_...` was removed to prevent a future migration push from treating the same SQL as unapplied.
+- Supabase reported migration application success.
+- Post-deployment verification confirmed the production `agri_tech_lab.ingest_device_batch(text,timestamptz,jsonb,jsonb)` definition contains the complete mapping-set lock and `FOR SHARE OF dc, cv, cd` clause.
+- Function security verification: SECURITY DEFINER remains enabled, `search_path` is pinned to empty, `service_role` has EXECUTE, and `anon` and `authenticated` do not.
+- Migration ledger query confirms version `20261222152030` / name `agri_a32_strict_mapping_cardinality` is present.
+- No device records, credentials, ingestion receipts or telemetry observations were created by this production migration. The synthetic race fixtures remain confined to the disposable local clone.
+
+### Remaining release gates
+
+This migration deployment does not activate ingestion. Deno test suites, hosted Data API schema exposure and actual PostgREST secret-key role-claim validation remain outstanding. `AGRI_DEVICE_PEPPER_V1` is still not provisioned; the `agri-device-ingest` Edge Function is still not deployed; no device credentials have been issued and no devices activated. Keep the endpoint fail-closed.
+
+A post-deployment Supabase issue scan also returned existing project-wide security findings, including 34 RLS-disabled tables in exposed schemas and 11 SECURITY DEFINER views. These are broader pre-existing findings, not shown to be caused by this migration; they were not changed as part of this narrowly scoped rollout and require a separately scoped audit/remediation plan.
