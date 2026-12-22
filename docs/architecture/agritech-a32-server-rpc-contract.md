@@ -79,15 +79,27 @@ The function must execute the complete batch in one database transaction. It mus
 
 ### 4.2 Channel and unit mapping
 
-The existing `capability_versions.definition` is JSONB and the live table has no relational channel map. The A3.2 gateway must not treat an arbitrary channel string as supported.
+The existing `capability_versions.definition` is JSONB and has no relational channel map. Adopt this versioned JSON contract for published monitoring capabilities:
 
-Adopt and document one canonical monitoring-channel declaration in the published capability definition before writing the SQL evaluator. The declaration must identify:
-- exact dotted channel key;
-- allowed unit codes;
-- optional finite minimum/maximum values;
-- the definition schema version.
+```json
+{
+  "schema_version": 1,
+  "telemetry": {
+    "channels": [
+      {
+        "key": "soil.moisture",
+        "unit_codes": ["percent"],
+        "minimum": 0,
+        "maximum": 100
+      }
+    ]
+  }
+}
+```
 
-A missing, duplicate, malformed or ambiguous channel declaration is rejected. Capability publication/review must validate this declaration; do not silently infer units or measurement ranges from a device payload. No telemetry capability definition is assumed to exist until a live or fixture record proves it.
+Each channel has one unique dotted lowercase `key`, a non-empty unique `unit_codes` array using the existing database unit-code pattern, and optional finite numeric `minimum`/`maximum` bounds (when both exist, minimum must not exceed maximum). The gateway requires exactly one matching channel and an exact allowed unit. Values outside declared bounds are rejected. Unknown fields, duplicate channel keys, malformed declarations or unsupported schema versions fail closed. The device never supplies or overrides this mapping.
+
+The SQL gateway must validate this contract on every write. Catalogue review should subsequently enforce the same structure before a monitoring capability is published; until that review enhancement is released, a malformed published definition still cannot pass ingestion. No capability record is assumed to exist until live or fixture evidence proves it.
 
 ### 4.3 Rights and stewardship
 
@@ -103,15 +115,17 @@ Unknown, asserted, disputed, revoked, mismatched, missing or ambiguous rights/st
 
 ### 4.4 Retention
 
-The ingestion path must not invent a retention policy or treat the `deletion_eligibility` flag as proof that a retention period has elapsed. The live retention schema has a deletion-oriented eligibility state, while the retention executor is not yet implemented.
+The production schema and A3.1 retention design support a conservative active-dataset contract:
 
-Before enabling the SQL write function, the A3.1 retention contract must define and test:
-- the minimum valid active-dataset retention fields required before accepting new data;
-- the precise meaning of `unknown`, `review_required`, `eligible` and `hold` for ingestion;
-- which hold references block ingestion immediately;
-- how dataset archival/closure changes the retention clock without affecting already accepted observations.
+- Dataset lifecycle must be `active`.
+- Exactly one retention-control row must exist (the live table has a unique constraint on `dataset_id`).
+- `retention_policy_identifier` must be non-empty and `retention_duration` strictly positive.
+- For the first passive pilot, `retention_start_event` must be exactly `dataset_archived`; `retention_started_at` remains NULL while the dataset is active. The clock begins only when a separately governed archival workflow closes the dataset.
+- `legal_or_operational_hold_reference` must be NULL.
+- `deletion_eligibility` must remain `unknown` while active. `review_required`, `eligible` and `hold` all block new ingestion until an authorised governance workflow resolves the state.
+- `responsible_stewardship_link_id` must point to the active dataset-scoped controller/steward link validated in Section 4.3.
 
-Until these meanings are fixed, the database RPC must return a safe `retention_blocked` or `temporarily_unavailable` outcome and must not insert observations or receipts. This is an explicit dependency, not a reason to weaken retention controls.
+This is a fail-closed ingestion rule, not a retention executor. It does not calculate deletion eligibility or permit deletion. Archived, quarantined, deletion-pending, held or incomplete datasets cannot receive new observations. The controlled retention executor remains a separate A3.1 dependency.
 
 ### 4.5 Idempotency and writes
 
