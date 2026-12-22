@@ -2331,3 +2331,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Trigger guards do not independently bind actor Entity to the session-bound active Entity. There are no direct API table grants; any future client writes must go through narrow RPCs enforcing exact session-bound context.
 - Automated role-assignment lifecycle updates need an explicit service/system actor model because the event trigger requires an authenticated profile.
 - Catalog/source review only; no behavioural tests or production changes.
+## 22 December 2026 — A3.2 handler starter
+
+- Added repository-side A3.2 modules under `supabase/functions/agri-device-ingest/`: `contract.ts`, `handler.ts`, `handler_test.ts`, and fail-closed `index.ts`.
+- Starter includes bounded streaming body reads, strict allowlisted request schema, provisional `Device <credential_key_id>.<secret>` header, keyed HMAC-SHA-256 verification, constant-time comparison, key-version-aware pepper interface, generic auth errors and a transaction-only gateway interface. It does not trust device/installation/dataset/Entity IDs from payloads.
+- `index.ts` always returns 503; no DB adapter, secrets, RPC, schema grant, credential issuance or deployment exists.
+- Static source checks passed. Deno/TypeScript tests not run because Deno is unavailable; no runtime pass is claimed. Limits/header format remain provisional.
+- Full details: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
