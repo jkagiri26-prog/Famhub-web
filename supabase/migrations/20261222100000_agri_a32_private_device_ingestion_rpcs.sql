@@ -135,7 +135,13 @@ BEGIN
      OR pg_catalog.jsonb_typeof(p_batch -> 'observations') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(p_batch -> 'observations') NOT BETWEEN 1 AND 32
      OR pg_catalog.jsonb_array_length(p_payload_hashes)
-          <> pg_catalog.jsonb_array_length(p_batch -> 'observations') THEN
+          <> pg_catalog.jsonb_array_length(p_batch -> 'observations')
+     OR EXISTS (
+       SELECT 1
+       FROM pg_catalog.jsonb_array_elements(p_batch -> 'observations') AS o(value)
+       GROUP BY o.value ->> 'sourceMessageId'
+       HAVING count(*) > 1
+     ) THEN
     RAISE EXCEPTION 'invalid ingestion request' USING ERRCODE = '22023';
   END IF;
 
