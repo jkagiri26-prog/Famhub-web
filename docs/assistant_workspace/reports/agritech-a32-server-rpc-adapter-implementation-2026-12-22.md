@@ -42,3 +42,13 @@ The full proposed RPC contract and disposable test matrix are documented in:
 Standardize the monitoring-channel JSON contract and retention-ingestion semantics, then implement the two SECURITY DEFINER RPCs and adversarial SQL contract tests in a disposable database. Only after those pass should the adapters be wired into the Edge Function entrypoint. Production grants/migration and deployment require separate explicit approval.
 
 **Report path:** `docs/assistant_workspace/reports/agritech-a32-server-rpc-adapter-implementation-2026-12-22.md`
+
+
+## Follow-up contract resolution — 22 December 2026
+
+The live catalog inspection has now allowed both previously open subcontracts to be resolved at the architecture level:
+
+- **Capability channels:** published monitoring capability definitions use `schema_version=1` and `telemetry.channels[]`, with exact dotted channel key, allowed unit-code list and optional finite minimum/maximum bounds. The gateway must validate this declaration per observation. A3.4's current review RPC does not yet validate the same shape before publication; a follow-up catalogue-review hardening task is recorded. Ingestion itself will fail closed regardless.
+- **Active dataset retention:** accept new observations only for an active dataset with one complete retention-control row, non-empty policy identifier, positive duration, `retention_start_event='dataset_archived'`, NULL `retention_started_at` while active, no hold reference, `deletion_eligibility='unknown'`, and a matching active controller/steward link. `review_required`, `eligible` and `hold` block ingestion. Archival and deletion execution remain separate governed workflows.
+
+These are now specified design contracts, not live SQL implementation or runtime validation. The next implementation task is the two database RPCs and their disposable SQL contract tests.
