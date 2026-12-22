@@ -561,3 +561,31 @@ A read-only trigger inventory shows delete guards on audit events, authority sco
 - Production catalog/source inspection only; no DML/DDL, policy, ACL, RLS, role mapping or deployment changes.
 - No disposable behavioural test has been run for these trigger paths.
 - Keep the current default-deny posture. Do not add broad table policies or direct grants to make unfinished lifecycle flows usable.
+## 22 December 2026 — production baseline applied
+
+The user authorized applying and pushing the prepared A2.7S baseline. The migration was applied to production project erbxiqdfjmqnoeyjupru as 20261222051057_agri_tech_lab_rls_baseline_hardening.
+
+### Applied changes
+
+- Enabled RLS on all 37 existing agri_tech_lab base tables.
+- Added no RLS policies and no direct table grants. The schema remains private; this deliberately preserves the default-deny access model.
+- Revoked EXECUTE from PUBLIC, anon, authenticated and service_role on six postgres-owned SECURITY DEFINER trigger-only functions: guard_sharing_agreement_identity(), guard_sharing_version_activation(), guard_sharing_version_scope_insert(), guard_sharing_version_update(), reject_sharing_history_mutation(), and sync_sharing_agreement_summary().
+
+### Production postflight evidence
+
+- Catalog query confirmed 37 base tables, 37 with RLS enabled, 0 with RLS disabled, and 0 policies.
+- Each of the six trigger functions remains postgres-owned and SECURITY DEFINER; effective EXECUTE is false for anon, authenticated and service_role. They remain attached to nine trigger instances in total.
+- Supabase migration history records version 20261222051057 as agri_tech_lab_rls_baseline_hardening.
+- The security advisor still reports critical RLS-disabled findings in other schemas and security-definer views. These are outside this Agritech-only migration and remain separate work.
+
+### Repository push
+
+- Isolated release branch: release/agritech-a27s-rls-20261222.
+- PR #48 merged to main: https://github.com/jkagiri26-prog/Famhub-web/pull/48
+- Merge commit: 96d146192b3618d3c40c5991b9b3a759a6a9d8e9.
+- Main contains supabase/migrations/20261222051057_agri_tech_lab_rls_baseline_hardening.sql and supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql.
+- The SQL contract test is committed but has not been executed in a disposable database. Production catalog postflight is evidence of the applied state, not a substitute for the isolated contract test.
+
+### Remaining work
+
+The dataset-grant verified-rights guard and session-bound sharing-signatory guard remain drafts and were not applied. Their behavioral/transactional contracts still require disposable validation. A3.2 remains repository-side only: its entrypoint is fail-closed, Deno tests were not run, and no database adapter, managed pepper, key-version schema, retention executor or trusted transactional gateway is deployed.
