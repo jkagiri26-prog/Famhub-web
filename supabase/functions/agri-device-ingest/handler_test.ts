@@ -135,6 +135,17 @@ Deno.test("valid device credential forwards only credential key and validated ba
   assertEquals("entityId" in forwarded, false);
 });
 
+Deno.test("schema-compatible unit codes with slash and percent are accepted", async () => {
+  const d = await deps();
+  const requestBody = {
+    ...validBatch,
+    observations: [{ ...validBatch.observations[0], unit_code: "m/s" }],
+  };
+  const response = await handleDeviceIngestionRequest(makeRequest(requestBody), d.handlerDeps);
+  assertEquals(response.status, 202);
+  assertEquals(d.gateway.calls, 1);
+});
+
 Deno.test("gateway diagnostics are not reflected in device responses", async () => {
   const d = await deps();
   d.gateway.acceptBatch = async () => [{
