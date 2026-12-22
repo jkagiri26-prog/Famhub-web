@@ -487,3 +487,6 @@ The database RPC contract is documented at `docs/architecture/agritech-a32-serve
 
 
 A3.2 design update (22 December 2026): standardized the monitoring capability channel/unit declaration and defined strict active-dataset retention admission for ingestion. The current A3.4 catalogue-review RPC still needs matching publication-time JSON validation; A3.2 gateway will independently reject malformed definitions. Next is the private SQL RPC implementation and disposable tests; no production change.
+
+
+A3.2 adapter compatibility refinement (22 December 2026): server API key is now passed as `apikey` only for current Supabase `sb_secret_...` keys; legacy service_role JWTs retain temporary Bearer compatibility. Future Edge wiring should prefer the current `SUPABASE_SECRET_KEYS` environment object. The endpoint is still not wired or deployed.
