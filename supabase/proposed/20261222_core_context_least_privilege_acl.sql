@@ -3,7 +3,7 @@
 -- a separately approved, versioned migration and rollback plan.
 --
 -- Scope:
---   1. Remove anon EXECUTE from four core context/authorization functions.
+--   1. Remove PUBLIC and anon EXECUTE from four core context/authorization functions.
 --   2. Remove CREATE on users schema from client/service API roles.
 --   3. Remove anon access and authenticated DML on context-session table.
 --
@@ -73,10 +73,10 @@ END
 $preflight$;
 
 -- Anonymous clients do not need these session-aware context functions.
-REVOKE EXECUTE ON FUNCTION core.get_effective_context() FROM anon;
-REVOKE EXECUTE ON FUNCTION core.get_active_entity() FROM anon;
-REVOKE EXECUTE ON FUNCTION core.has_permission(text) FROM anon;
-REVOKE EXECUTE ON FUNCTION core.set_active_entity(uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION core.get_effective_context() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION core.get_active_entity() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION core.has_permission(text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION core.set_active_entity(uuid) FROM PUBLIC, anon;
 
 -- CREATE is not required to call users.* RPCs or read users.profiles.
 -- Preserve schema USAGE; remove only object-creation capability.
