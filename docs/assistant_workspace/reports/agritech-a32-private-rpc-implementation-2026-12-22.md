@@ -147,3 +147,24 @@ The earlier production migration `20261222082132` remains applied as-is. Do not 
 
 - The database-contract workflow triggered for the A3.2 strict-cardinality test commit `fd702bd68c46e2e54f29fdfa86f887bb87c1602d` as run `51041069049` and concluded `startup_failure`.
 - GitHub returned no job records. The migration and SQL contract test therefore did not execute; this is not a test failure in the SQL and not a pass. Disposable PostgreSQL execution remains outstanding.
+
+
+
+### A3.2 multi-capability device correction — 22 December 2026
+
+A further source/schema review found that the first strict-cardinality follow-up still assumed exactly one published monitoring capability for the whole device. That conflicts with the catalogue model: a physical unit can carry multiple independently approved monitoring capabilities, while each telemetry observation belongs to the capability that defines its channel.
+
+- Updated `supabase/migrations/20261222140000_agri_a32_strict_mapping_cardinality.sql` to resolve the capability per observation by the submitted channel key.
+- No matching capability now yields a rejected `unsupported_channel` receipt; multiple matching capability/channel definitions yield a rejected `ambiguous_channel` receipt. Exactly one match is locked and its version ID is stored with the accepted observation.
+- This preserves support for a device carrying multiple different monitoring capabilities and prevents arbitrary assignment when two published definitions claim the same channel.
+- Updated `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` to assert channel-scoped lookup and ambiguous-channel handling.
+- Commits include `a5c3d0864975766a2bf5b7b184a76a77dcbb98cd`, `9cef0c6ecdbcc2a325c73b1ce2f5c985a1f91867`, and `fec387527f6257ddadbff59e4ce33ca52027df4a`.
+- Not applied to production and not executed against PostgreSQL. This remains source-level work pending real disposable database validation.
+
+### Disposable fixture dependency mapping
+
+Read-only schema inspection established the minimum trusted data graph needed for a realistic test fixture: canonical Entity; operational location; active/provisioned device; operational installation; active capability definition/version and device-capability mapping(s); active sensor dataset; verified rights assertion; exactly one active controller/steward link; one retention control; and active credential with a pepper-key version. The test must seed this graph only in a disposable database and roll it back. The production project was queried read-only for column/constraint/index metadata only; no production rows or schema were changed.
+
+Important cardinality details confirmed from production catalog metadata: installation episodes have a partial unique index for one active episode per device; device-capability mappings are unique per device/version but allow multiple capabilities; dataset retention controls are unique per dataset; active stewardship links have no corresponding uniqueness constraint. The runtime test therefore needs explicit zero/one/multiple stewardship cases and multi-capability channel mapping cases.
+
+The available GitHub Actions DB workflow again failed at startup before creating jobs. No PostgreSQL test was executed. The fixture implementation and all runtime scenarios remain outstanding; do not apply this follow-up migration to production.
