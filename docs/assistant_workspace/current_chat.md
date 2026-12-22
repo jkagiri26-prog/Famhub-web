@@ -2223,3 +2223,17 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Report: docs/assistant_workspace/reports/finance-live-security-and-payment-flow-audit-2026-12-21.md.
 - Report commit: 263351083659253c815d3b748b46747fc3c315f6.
 - Next: resolve callback URL credential handling, Finance active-profile/session context rules, and legacy Commerce payment branch before payment enablement. Keep subscription-billing undeployed until callback authentication is implemented and approved.
+
+
+## 22 December 2026 — Agritech A2.7S continuation
+
+- Corrected the branch-only RLS baseline migration and contract test to cover the complete 37-table live inventory. Added `device_credentials`, `device_ingestion_receipts` and `telemetry_observations`; contract count now asserts 37.
+- Migration commit: `19f18a86b978ba0b5fae86646cc0182ba24a36c7`.
+- Contract-test commit: `7d1cec942f0a4f9f8349696fb338b20f0a7abf1c`.
+- Updated the A2.7S report to correct the historical 34-table statement and record the complete inventory. Report commit: `60f11111d9b169114cf908ad4fa083e9cf7f8e9c`.
+- Refreshed this handover's active workstream/priorities. Handover commit: `86ebf6495982a0b6cdc6f72f36d7698b0aa38ac4`.
+- Read-only production catalog review returned all 18 non-trigger SECURITY DEFINER functions: all postgres-owned with pinned empty search_path; seven authenticated-only sharing wrappers; eleven internal helpers/evaluators inaccessible to anon/authenticated/service_role. No ACL or function changes.
+- Confirmed the sharing wrappers' main remaining context-integrity gap: signatory validation checks Auth UID, active profile, canonical ownership and membership, but not the exact A2.7T session-bound active Entity. The authorization evaluator already has the stricter session-bound contract and fails closed.
+- Detailed findings and proposed negative-test contract are in `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
+- No production database, API exposure, credentials, role mappings, device records, deployment or main branch changes.
+- Next: create the disposable negative-test contract and reconcile the seven sharing wrappers with the session-bound context resolver; continue independent A3.2 repo work without exposing the Agritech schema or bypassing A2.7S.
