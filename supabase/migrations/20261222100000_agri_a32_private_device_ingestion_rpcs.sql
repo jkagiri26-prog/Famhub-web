@@ -215,7 +215,7 @@ BEGIN
     FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
     WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
        OR c.value ->> 'key' IS NULL
-       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'
+       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
@@ -913,7 +913,7 @@ COMMIT;
     FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
     WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
        OR c.value ->> 'key' IS NULL
-       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'
+       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
