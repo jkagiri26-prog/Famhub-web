@@ -77,3 +77,12 @@ Do not apply a blanket rollback grant. Restore only the pre-change ACLs captured
 ## Report path
 
 `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`
+
+
+## Isolated validation attempt — 22 December 2026
+
+- Checked the connected Supabase project inventory before running any SQL. The only active project is the production project `erbxiqdfjmqnoeyjupru`; the existing `Famhub staging` project `ivcddanirifujxtexmzh` is INACTIVE.
+- Did not execute the proposal or contract test against production. Did not reactivate staging or create a new project.
+- Static review identified an important ACL edge case: revoking EXECUTE from `anon` alone would not remove effective access if a function also inherited EXECUTE from PostgreSQL's pseudo-role `PUBLIC`. The proposal now revokes from both `PUBLIC` and `anon`; the contract test explicitly checks that no PUBLIC EXECUTE ACL remains.
+- The proposal and contract test remain **unexecuted**. Runtime validation is blocked until a disposable, active Supabase environment is available and explicitly designated for testing.
+- No production permissions, schemas, rows, secrets, migrations, or project status were changed.
