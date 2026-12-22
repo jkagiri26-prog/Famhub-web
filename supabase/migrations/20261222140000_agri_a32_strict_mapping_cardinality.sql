@@ -189,6 +189,20 @@ BEGIN
     AND r.deletion_eligibility = 'unknown'
   FOR SHARE;
 
+  -- Freeze the complete capability mapping set for this device before
+  -- evaluating per-channel cardinality. Locking only the currently matching
+  -- row would leave unavailable/unpublished mappings free to become matches
+  -- while this transaction is ingesting. The device row is already FOR UPDATE;
+  -- its FK relationship prevents concurrent insertion of a new device mapping.
+  PERFORM 1
+  FROM agri_tech_lab.device_capabilities AS dc
+  JOIN agri_tech_lab.capability_versions AS cv
+    ON cv.id = dc.capability_version_id
+  JOIN agri_tech_lab.capability_definitions AS cd
+    ON cd.id = cv.capability_definition_id
+  WHERE dc.device_id = v_device.id
+  FOR SHARE OF dc, cv, cd;
+
   FOR v_index IN 0..pg_catalog.jsonb_array_length(p_batch -> 'observations') - 1 LOOP
     v_observation := p_batch -> 'observations' -> v_index;
     v_hash_item := p_payload_hashes -> v_index;
