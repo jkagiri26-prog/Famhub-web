@@ -296,3 +296,26 @@ Read-only production checks after migration version `20261222152030` reconfirmed
 Deno execution was attempted in the available execution environment but is blocked: Deno is not installed and outbound DNS resolution for `deno.land` is unavailable. The repository has an active dedicated workflow at `.github/workflows/agri-device-ingest-tests.yml`, configured to run all `supabase/functions/agri-device-ingest/*_test.ts` files. The latest workspace commits only changed documentation, so they did not trigger that path-filtered workflow; no successful Deno run is available and no pass is claimed.
 
 **Next gate:** obtain a functioning Deno runner and run the dedicated suites; separately confirm hosted Data API exposure for `agri_tech_lab` without granting `anon` or `authenticated` schema/table access, then validate the service-role secret-key PostgREST RPC request path. Keep the Edge Function undeployed and fail-closed until those checks and separate release approval.
+
+
+### A3.2 hosted ACL recheck and Edge test inventory — 22 December 2026 (18:27 EAT)
+
+A further read-only production query after migration `20261222152030` returned:
+
+- `anon` schema USAGE on `agri_tech_lab`: false.
+- `authenticated` schema USAGE: false.
+- `service_role` schema USAGE: true.
+- `anon` and `authenticated` EXECUTE on `ingest_device_batch`: false.
+- `service_role` EXECUTE on `ingest_device_batch`: true.
+- `current_setting('pgrst.db_schemas', true)` returned NULL. This database setting is not evidence of the hosted Data API Exposed schemas list; that remains unverified and must be checked in the Dashboard.
+
+Inspected current source on `Assistant_workspace`:
+- `handler_test.ts`: request authentication, HMAC verification, payload shape/limits and safe outcomes.
+- `database_test.ts`: private RPC-only routing, schema profile headers, secret-key `apikey`-only behavior, legacy JWT compatibility and malformed/error response handling.
+- `pepper_test.ts`: allowlisted key-version lookup and missing/malformed secret fail-closed behavior.
+- The test files import Deno standard assertions from `deno.land/std@0.224.0`. The test inventory was inspected only; no Deno test command was run and no pass is claimed.
+- `index.ts` is wired to the adapters in repository source, but the hosted Edge Function is still not deployed. It returns 503 when required server configuration is missing.
+
+No production settings, grants, secrets, credentials, device records, or Edge deployments were changed. No public-role privileges were added.
+
+**Next gate:** the project owner must inspect the Dashboard at Integrations → Data API → Exposed schemas (project `erbxiqdfjmqnoeyjupru`) and confirm whether `agri_tech_lab` is listed. Do not grant `anon` or `authenticated` access. Then run the dedicated Deno workflow on a functioning runner and validate the service-role secret-key PostgREST request path. Pepper provisioning, Edge deployment, credential issuance and activation remain separate approval gates.
