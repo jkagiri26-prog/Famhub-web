@@ -2343,3 +2343,13 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Added strict RFC3339 timestamp validation, JSON content-type enforcement, and response sanitization against arbitrary gateway/SQL diagnostics.
 - Gateway outcomes must match the submitted message IDs and a fixed status/rejection-code allowlist; internal receipt IDs are not exposed.
 - 14 Deno tests authored. Static source checks passed; no runtime test or TypeScript compile claimed (Deno unavailable).
+## 22 December 2026 — A2.7S production baseline applied and merged
+
+- User explicitly authorized applying and pushing the prepared Agritech security work.
+- Applied Supabase migration 20261222051057_agri_tech_lab_rls_baseline_hardening to production project erbxiqdfjmqnoeyjupru.
+- Postflight: 37/37 Agritech base tables have RLS enabled; 0 remain RLS-disabled; 0 policies were added. The schema remains private and no direct relation grants were added.
+- Revoked PUBLIC/anon/authenticated/service_role EXECUTE on six postgres-owned SECURITY DEFINER trigger-only sharing functions. Postflight confirmed all six remain attached to nine trigger instances and all three API roles are denied EXECUTE.
+- Repository rollout was isolated from divergent Assistant_workspace history. PR #48 merged into main, commit 96d146192b3618d3c40c5991b9b3a759a6a9d8e9. Main contains supabase/migrations/20261222051057_agri_tech_lab_rls_baseline_hardening.sql and supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql.
+- Critical Supabase security findings still include RLS-disabled tables in other schemas and security-definer views; this Agritech-only change does not resolve those.
+- Remaining A2.7S candidates (dataset rights-holder INSERT guard and session-bound sharing-signatory guard) remain unapplied pending disposable behavioral validation. A3.2 handler remains fail-closed and is not deployed.
+- Report: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
