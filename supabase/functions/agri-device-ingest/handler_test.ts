@@ -135,6 +135,31 @@ Deno.test("valid device credential forwards only credential key and validated ba
   assertEquals("entityId" in forwarded, false);
 });
 
+Deno.test("gateway diagnostics are not reflected in device responses", async () => {
+  const d = await deps();
+  d.gateway.acceptBatch = async () => [{
+    sourceMessageId: "reading-001",
+    status: "rejected",
+    code: "permission denied: relation agri_tech_lab.device_credentials",
+  }] as never;
+  const response = await handleDeviceIngestionRequest(makeRequest(validBatch), d.handlerDeps);
+  assertEquals(response.status, 503);
+  assertEquals((await response.json()).error, "device_ingestion_unavailable");
+});
+
+Deno.test("internal receipt identifiers are not returned to devices", async () => {
+  const d = await deps();
+  d.gateway.acceptBatch = async () => [{
+    sourceMessageId: "reading-001",
+    status: "accepted",
+    receiptId: "internal-receipt-id",
+  }] as never;
+  const response = await handleDeviceIngestionRequest(makeRequest(validBatch), d.handlerDeps);
+  assertEquals(response.status, 202);
+  const body = await response.json();
+  assertEquals("receiptId" in body.outcomes[0], false);
+});
+
 Deno.test("caller-supplied trusted IDs and unknown fields are rejected", async () => {
   const d = await deps();
   const malicious = {
