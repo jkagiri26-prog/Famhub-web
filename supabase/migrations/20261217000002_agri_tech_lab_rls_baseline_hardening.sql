@@ -22,8 +22,10 @@ ALTER TABLE agri_tech_lab.dataset_provenance_references ENABLE ROW LEVEL SECURIT
 ALTER TABLE agri_tech_lab.dataset_registry ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.dataset_retention_controls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_capabilities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri_tech_lab.device_credentials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_identifiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_registry ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri_tech_lab.device_ingestion_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.device_resource_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_episodes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.location_canonical_links ENABLE ROW LEVEL SECURITY;
@@ -39,6 +41,7 @@ ALTER TABLE agri_tech_lab.sharing_agreement_scopes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.sharing_agreement_version_scopes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.sharing_agreement_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.sharing_agreements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri_tech_lab.telemetry_observations ENABLE ROW LEVEL SECURITY;
 
 -- Trigger functions are invoked by PostgreSQL triggers; they are not RPC endpoints.
 REVOKE ALL ON FUNCTION agri_tech_lab.guard_sharing_agreement_identity() FROM PUBLIC, anon, authenticated, service_role;
