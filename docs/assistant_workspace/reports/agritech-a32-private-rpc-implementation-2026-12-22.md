@@ -483,3 +483,18 @@ deno test --allow-net=deno.land *_test.ts
 Only after that run should the branch-level result be recorded as 41 passed, 0 failed.
 
 No production database changes, secret provisioning, Edge deployment, credential issuance or device activation occurred. The ingestion endpoint remains undeployed and fail-closed.
+
+### Fresh branch-source Deno verification — 22 December 2026
+
+After the repository Web Crypto type-compatibility fix was committed to `Assistant_workspace`, the user refreshed `origin/Assistant_workspace`, extracted the updated `supabase/functions/agri-device-ingest` tree into a new temporary directory, and ran the normal command:
+
+```sh
+deno test --allow-net=deno.land *_test.ts
+```
+
+Result: **41 passed, 0 failed** (approximately 1 second). The run used Deno 2.9.9 on aarch64 Android with TypeScript 6.0.3. Type checking was enabled; no `--no-check` flag was used. This is a fresh run against the committed branch source, not the earlier temporary-only patch.
+
+The two source changes remain limited to copying the HMAC pepper bytes into fresh `Uint8Array` instances and passing their `.buffer` values to Web Crypto. HMAC-SHA-256 behavior and input bytes are preserved.
+
+This verifies the six local Deno suites against the updated source. It does not validate hosted Edge execution, real pepper configuration, valid production device ingestion, or end-to-end device delivery. The Edge Function remains undeployed; `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials have been issued and no devices activated. Production remains fail-closed.
+
