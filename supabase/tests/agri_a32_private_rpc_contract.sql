@@ -46,9 +46,9 @@ BEGIN
   IF NOT ('search_path=' = ANY(v_config)) THEN
     RAISE EXCEPTION 'ingest search_path must be pinned empty';
   END IF;
-  IF has_table_privilege('service_role', 'agri_tech_lab.device_credentials', 'SELECT')
-     OR has_table_privilege('service_role', 'agri_tech_lab.telemetry_observations', 'INSERT')
-     OR has_table_privilege('service_role', 'agri_tech_lab.device_ingestion_receipts', 'INSERT') THEN
+  IF has_table_privilege('service_role', 'agri_tech_lab.device_credentials', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+     OR has_table_privilege('service_role', 'agri_tech_lab.telemetry_observations', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+     OR has_table_privilege('service_role', 'agri_tech_lab.device_ingestion_receipts', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'service_role must not receive direct table privileges';
   END IF;
 END;
