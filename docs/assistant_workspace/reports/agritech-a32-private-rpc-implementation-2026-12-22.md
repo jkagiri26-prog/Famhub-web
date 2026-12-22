@@ -281,3 +281,18 @@ The user explicitly approved applying the locally validated strict-cardinality f
 This migration deployment does not activate ingestion. Deno test suites, hosted Data API schema exposure and actual PostgREST secret-key role-claim validation remain outstanding. `AGRI_DEVICE_PEPPER_V1` is still not provisioned; the `agri-device-ingest` Edge Function is still not deployed; no device credentials have been issued and no devices activated. Keep the endpoint fail-closed.
 
 A post-deployment Supabase issue scan also returned existing project-wide security findings, including 34 RLS-disabled tables in exposed schemas and 11 SECURITY DEFINER views. These are broader pre-existing findings, not shown to be caused by this migration; they were not changed as part of this narrowly scoped rollout and require a separately scoped audit/remediation plan.
+
+
+### A3.2 post-migration hosted access recheck — 22 December 2026
+
+Read-only production checks after migration version `20261222152030` reconfirmed:
+
+- Project remains `ACTIVE_HEALTHY`, PostgreSQL 17.6.
+- `service_role` has `USAGE` on `agri_tech_lab` and `EXECUTE` on both private RPCs.
+- `anon` and `authenticated` have no schema `USAGE`; neither can execute the tested private RPCs.
+- The SQL setting `pgrst.db_schemas` is not exposed through `current_setting` (NULL). This does not establish the hosted Data API Exposed schemas configuration; that remains a Dashboard/API configuration check.
+- No API grants, schema exposure settings, secrets, credentials, device records, or Edge deployments were changed.
+
+Deno execution was attempted in the available execution environment but is blocked: Deno is not installed and outbound DNS resolution for `deno.land` is unavailable. The repository has an active dedicated workflow at `.github/workflows/agri-device-ingest-tests.yml`, configured to run all `supabase/functions/agri-device-ingest/*_test.ts` files. The latest workspace commits only changed documentation, so they did not trigger that path-filtered workflow; no successful Deno run is available and no pass is claimed.
+
+**Next gate:** obtain a functioning Deno runner and run the dedicated suites; separately confirm hosted Data API exposure for `agri_tech_lab` without granting `anon` or `authenticated` schema/table access, then validate the service-role secret-key PostgREST RPC request path. Keep the Edge Function undeployed and fail-closed until those checks and separate release approval.
