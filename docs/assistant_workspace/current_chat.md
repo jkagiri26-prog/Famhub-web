@@ -33,12 +33,12 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Active priorities
 
-1. Run disposable validation for the six sharing trigger-function PUBLIC revokes, including proving existing trigger paths still fire; the SQL draft and ACL contract are prepared but unexecuted.
-2. Convert the sharing-signatory SQL draft into a real migration on a local checkout, then run real Auth-session behavioral/concurrency tests (wrong active Entity, stale/revoked session, non-owner member and context-switch races). The draft is not yet a migration.
-3. Complete function-by-function trigger semantic review and reconcile all seven authenticated sharing RPC wrappers with the session-bound signatory guard. The live FK/trigger inventory and 37-table access classification are documented; no RLS policies or grants are implemented.
-4. Continue A3.2 preparation where independent, prioritising the credential key-version decision and retention executor design without issuing credentials or exposing tables.
-5. Keep reports, `project_register.md`, and this handover synchronized with actual evidence; distinguish implemented-awaiting-verification from incomplete work.
-6. Preserve `main`, production and existing release approvals. Do not bulk-merge the divergent workspace or apply security changes to production without explicit approval.
+1. Validate the A3.2 private RPC migration and ACL contract test in a disposable local PostgreSQL fixture; then add behavioral coverage for accepted/rejected observations, same-hash retry, changed-hash conflict, concurrent duplicates, revocation and fail-closed governance states.
+2. Resolve all SQL/fixture issues before considering the A3.2 migration for production approval. Do not use production as a test environment.
+3. Add the same versioned telemetry-channel validation to the A3.4 catalogue publication workflow so malformed definitions are rejected before publication, not only at ingestion.
+4. Keep the A3.1 retention executor as a separate workstream; the A3.2 ingestion guard does not implement deletion or retention execution.
+5. Keep the A3.2 Edge adapters unwired and the endpoint at HTTP 503 until SQL validation, API schema exposure review, secret provisioning and a separately approved release plan are complete.
+6. Keep reports, `project_register.md`, and this handover synchronized with evidence. Preserve the main-branch and production approval boundaries; Finance remains parked.
 
 ## Current repository and environment facts
 
