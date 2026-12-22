@@ -208,9 +208,12 @@ export async function verifyDeviceSecret(
       pepper.byteLength < 32 ||
       !/^[a-f0-9]{64}$/i.test(expectedVerifierHashHex)) return false;
 
+  // Copy into an ArrayBuffer-backed view for Web Crypto's BufferSource type.
+  const pepperKeyData = new Uint8Array(pepper.byteLength);
+  pepperKeyData.set(pepper);
   const key = await crypto.subtle.importKey(
     "raw",
-    pepper,
+    pepperKeyData.buffer,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
