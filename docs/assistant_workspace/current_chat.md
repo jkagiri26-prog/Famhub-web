@@ -2569,3 +2569,6 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Commits: `00b9f2cf1486715f40e4f85388c1daf66ce4ada7`, `c1226a652c25f8cf01a7b1b6e97f3b2ddb51f6ce`, `fd702bd68c46e2e54f29fdfa86f887bb87c1602d`.
 - Not applied to production; no SQL execution or behavioural test pass claimed. Continue with disposable PostgreSQL fixture and actual concurrency/rollback tests. Keep Edge endpoint undeployed and fail-closed.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+- Follow-up CI run `51041069049` for the A3.2 strict-cardinality migration/test commit ended `startup_failure` before any job was created; no SQL test ran. Do not mark this test as passed.
