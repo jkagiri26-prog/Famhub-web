@@ -9,7 +9,11 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='agri_retention_executor') THEN
     CREATE ROLE agri_retention_executor NOLOGIN NOINHERIT;
   END IF;
-END $$;
+END $;
+
+-- Only the database administrator may assume this NOLOGIN role to assign
+-- ownership to the worker function; no application role is a member.
+GRANT agri_retention_executor TO postgres;
 
 CREATE TABLE IF NOT EXISTS agri_tech_lab.dataset_deletion_execution_runs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
