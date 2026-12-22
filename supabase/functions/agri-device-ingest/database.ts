@@ -17,7 +17,7 @@ type RpcName =
 
 export type DeviceDatabaseConfig = {
   supabaseUrl: string;
-  serviceRoleKey: string;
+  serverApiKey: string;
   fetcher?: typeof fetch;
 };
 
@@ -43,10 +43,10 @@ class AgritechRpcClient {
   private readonly fetcher: typeof fetch;
 
   constructor(
-    private readonly serviceRoleKey: string,
+    private readonly serverApiKey: string,
     config: DeviceDatabaseConfig,
   ) {
-    if (!serviceRoleKey || serviceRoleKey.trim() !== serviceRoleKey) {
+    if (!serverApiKey || serverApiKey.trim() !== serverApiKey) {
       throw new TypeError("missing_service_role_key");
     }
     this.baseUrl = validateBaseUrl(config.supabaseUrl);
@@ -56,18 +56,23 @@ class AgritechRpcClient {
   async call(name: RpcName, args: Record<string, unknown>): Promise<unknown> {
     let response: Response;
     try {
+      const headers = new Headers({
+        apikey: this.serverApiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "Accept-Profile": "agri_tech_lab",
+        "Content-Profile": "agri_tech_lab",
+      });
+      // New Supabase secret keys are not JWTs and must be sent only as apikey.
+      // Legacy service_role JWT keys also need Authorization until they are retired.
+      if (!this.serverApiKey.startsWith("sb_secret_")) {
+        headers.set("Authorization", `Bearer ${this.serverApiKey}`);
+      }
       response = await this.fetcher(
         `${this.baseUrl}/rest/v1/rpc/${name}`,
         {
           method: "POST",
-          headers: {
-            apikey: this.serviceRoleKey,
-            Authorization: `Bearer ${this.serviceRoleKey}`,
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "Accept-Profile": "agri_tech_lab",
-            "Content-Profile": "agri_tech_lab",
-          },
+          headers,
           body: JSON.stringify(args),
         },
       );
@@ -95,7 +100,7 @@ export class PostgrestDeviceCredentialStore implements DeviceCredentialStore {
   private readonly rpc: AgritechRpcClient;
 
   constructor(config: DeviceDatabaseConfig) {
-    this.rpc = new AgritechRpcClient(config.serviceRoleKey, config);
+    this.rpc = new AgritechRpcClient(config.serverApiKey, config);
   }
 
   async findByCredentialKeyId(keyId: string): Promise<CredentialVerifierRecord | null> {
