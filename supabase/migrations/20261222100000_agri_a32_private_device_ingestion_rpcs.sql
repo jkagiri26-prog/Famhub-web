@@ -53,8 +53,8 @@ BEGIN
   END IF;
 
   IF p_credential_key_id IS NULL
-     OR length(p_credential_key_id) < 8
-     OR length(p_credential_key_id) > 128
+     OR pg_catalog.length(p_credential_key_id) < 8
+     OR pg_catalog.length(p_credential_key_id) > 128
      OR p_credential_key_id !~ '^[A-Za-z0-9_-]+$' THEN
     RETURN;
   END IF;
@@ -130,7 +130,7 @@ BEGIN
      OR pg_catalog.jsonb_typeof(p_batch -> 'protocolVersion') IS DISTINCT FROM 'number'
      OR p_batch ->> 'protocolVersion' IS DISTINCT FROM '1'
      OR pg_catalog.jsonb_typeof(p_batch -> 'batchId') IS DISTINCT FROM 'string'
-     OR length(p_batch ->> 'batchId') NOT BETWEEN 1 AND 128
+     OR pg_catalog.length(p_batch ->> 'batchId') NOT BETWEEN 1 AND 128
      OR p_batch ->> 'batchId' !~ '^[A-Za-z0-9._:-]+$'
      OR pg_catalog.jsonb_typeof(p_batch -> 'observations') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(p_batch -> 'observations') NOT BETWEEN 1 AND 32
@@ -371,7 +371,7 @@ BEGIN
     v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
     v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
 
-    IF v_source_message_id IS NULL OR length(v_source_message_id) NOT BETWEEN 1 AND 128
+    IF v_source_message_id IS NULL OR pg_catalog.length(v_source_message_id) NOT BETWEEN 1 AND 128
        OR v_source_message_id !~ '^[A-Za-z0-9._:-]+$'
        OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,4}$'
        OR v_unit_code IS NULL OR v_unit_code !~ '^[A-Za-z0-9._%/-]{1,32}$'
