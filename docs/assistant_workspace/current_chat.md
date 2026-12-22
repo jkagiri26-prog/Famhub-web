@@ -1,10 +1,6 @@
 # Current Assistant Handover
 
-**Status:** Agritech A3.2 secure device ingestion is the active workstream. On 22 Dec, the two private SQL RPCs, exact service-role ACL migration and SQL ACL contract test were authored on `Assistant_workspace`; they have not been run in disposable PostgreSQL or applied to production. The implementation report is `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`. The Edge adapters remain unwired and the HTTP entrypoint remains 503. Before PostgREST wiring, `agri_tech_lab` must be added to the API-exposed schema list; grants still restrict schema USAGE and RPC execution to service_role only. A2.7S baseline was applied to production and merged; 37/37 Agritech base tables are RLS-enabled with no policies, and six trigger-only function EXECUTE grants were revoked as recorded in its live reconciliation report. A2.7T session-bound context migration was applied and client PR merged; hosted Auth-session lifecycle and client runtime checks remain partly unverified. A3.1 retention executor remains unimplemented and is separate from A3.2 ingestion admission. Finance is parked.
-**Last updated:** 2026-12-22  
-**Repository:** `jkagiri26-prog/Famhub-web`  
-**Working branch:** `Assistant_workspace`  
-**Production branch:** `main`
+**Status:** A3.2 private device-ingestion RPCs are now applied to production Supabase (migration version `20261222082132`). The production ACL contract test passed inside `BEGIN … ROLLBACK`; `service_role` alone has schema USAGE and the two RPC EXECUTE grants, with no direct table grants. The Edge entrypoint remains fail-closed (503), with no credentials, secrets or device data provisioned. Next: finish behavioural/concurrency tests, expose the schema to PostgREST as a controlled config change, align A3.4 catalogue publication validation, then wire and test the Edge endpoint.
 
 ## 22 December 2026 — A3.2 private database RPC implementation
 
@@ -2462,3 +2458,17 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 
 
 - Supabase API-key compatibility: the adapter now sends new `sb_secret_...` keys only as `apikey` (not Bearer JWT); legacy service_role JWTs use dual headers only as a temporary fallback. Future Edge wiring should read `SUPABASE_SECRET_KEYS` and prefer the new secret key because legacy keys are scheduled to stop working after 2026. Added a Deno header test; not yet run.
+
+
+## Production release update — 22 December 2026
+
+The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
+
+- Applied migration: `agri_a32_private_device_ingestion_rpcs`
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
+- Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
+- No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
+- The Edge entrypoint remains fail-closed (503) and adapters remain unwired. PostgREST API schema exposure, disposable behavioural/concurrency tests, Deno tests, catalogue publication-time channel validation and the retention executor remain follow-up work.
+
+This production ACL contract pass is not a behavioural ingestion test. Do not provision credentials or activate the endpoint until the remaining gateway and Edge integration checks are completed.
