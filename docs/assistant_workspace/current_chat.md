@@ -2632,3 +2632,13 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Still not activated: Deno suites, hosted Data API/PostgREST validation, `AGRI_DEVICE_PEPPER_V1` secret provisioning, Edge Function deployment, credential issuance and device activation. Keep ingestion fail-closed.
 - Post-deployment issue scan showed existing broader findings (34 RLS-disabled exposed-schema tables and 11 SECURITY DEFINER views); these were not altered in this migration.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+## 22 December 2026 — A3.2 post-migration hosted access recheck
+
+- Read-only production recheck after strict-cardinality migration `20261222152030`: project healthy on PostgreSQL 17.6; service_role retains schema USAGE and EXECUTE on both private RPCs; anon/authenticated have no schema USAGE or tested RPC EXECUTE.
+- `current_setting('pgrst.db_schemas', true)` returned NULL; this does not reveal the hosted Dashboard Data API Exposed schemas configuration. Do not treat this as proof of exposure or non-exposure.
+- Deno suites could not be run in this environment: Deno is absent and outbound DNS to `deno.land` is unavailable. Dedicated workflow `.github/workflows/agri-device-ingest-tests.yml` exists, but latest docs-only commits did not trigger its path filter. No Deno pass claimed.
+- No production API settings/grants, secrets, credentials, devices, or Edge deployments changed.
+- Next: obtain a functioning Deno runner; verify hosted Data API exposure for `agri_tech_lab` while keeping anon/authenticated denied; validate the service-role secret-key PostgREST request path. Keep endpoint undeployed/fail-closed pending separate release approval.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md` (commit `748961039715a26262ca6da4f8f3c8376647503a`).
