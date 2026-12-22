@@ -1,7 +1,7 @@
 # Current Assistant Handover
 
-**Status:** A3.1, A3.3, A3.4 and A3.5 migrations plus their four contract tests passed in a dedicated local Termux PostgreSQL 18.6 fixture on 17 Dec 2026; this remains structural disposable validation only. A2.7S RLS hardening remains unapplied. A2.7T session-bound context and Entity-entitlement corrections are implemented and committed on `Assistant_workspace`; the migration is not applied to production, and Dart/Flutter plus dedicated A2.7T SQL/Auth lifecycle validation remain outstanding. A4.13 system-schema client-access hardening was applied to production as migration version `20261217114742`; postflight confirms all 74 internal system tables are RLS-enabled with no anon/authenticated table grants or policies, and four approved catalogs retain their intended SELECT-only paths. Runtime authenticated/anonymous API smoke tests and hosted exposed-schema confirmation remain outstanding. 
-**Last updated:** 2026-12-17  
+**Status:** Agritech A2.7S remains the active workstream. The read-only live audit found 37 Agritech tables (17 RLS-disabled, 20 RLS-enabled without policies, zero with policies, and no direct anon/authenticated/service_role table-data grants). The table-by-table handling matrix and 42 SECURITY DEFINER review are documented in the A2.7S report. On 22 Dec, the branch-only RLS baseline and contract test were corrected from 34 to all 37 tables by adding `device_credentials`, `device_ingestion_receipts` and `telemetry_observations`; no production changes were made. A2.7T session-bound context and client changes remain implemented/merged as previously recorded; hosted Auth-session lifecycle and client runtime checks remain partly unverified. A3.2 secure ingestion remains design-only; its existing contract is authoritative. Finance is parked.
+**Last updated:** 2026-12-22  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
 **Production branch:** `main`
@@ -21,12 +21,12 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Active priorities
 
-1. Run Dart format, targeted tests and Flutter analysis for the A2.7T implementation on `Assistant_workspace`.
-2. Add controller-level Flutter tests for same-user/same-profile Auth-session replacement across startup, workspace switching, onboarding completion and history restoration.
-3. Build a dedicated disposable A2.7T database fixture from exact current production function definitions; apply the migration only there and exercise stale/revoked sessions, lock ordering and fail-closed behavior.
-4. Complete A2.7S Agritech table classification and least-privilege access tests; resolve advisor-versus-effective-privilege/API-reachability evidence.
-5. Keep project reports, `project_register.md`, and this handover synchronized with actual evidence.
-6. Preserve `main` and existing release approvals; do not bulk-merge the divergent workspace.
+1. Complete the A2.7S review of all non-trigger SECURITY DEFINER functions, focusing on authorization, current-session/Entity binding, locking, idempotency, owner checks and execute ACLs.
+2. Finish the table-by-table matrix with exact ownership/subject, allowed actions, scope predicates, lifecycle conditions, access path and negative tests; the existing report contains the initial 37-table classification.
+3. Build the remaining sharing RPC negative-test contract for wrong active Entity, stale/switched session, non-owner member, inactive membership and unrelated Entity.
+4. Continue A3.2 implementation preparation only where it does not bypass the unfinished A2.7S access contract or unresolved A3.1 credential/retention prerequisites.
+5. Keep reports, `project_register.md`, and this handover synchronized with actual evidence; distinguish implemented-awaiting-verification from incomplete work.
+6. Preserve `main`, production and existing release approvals. Do not bulk-merge the divergent workspace or apply security changes to production without explicit approval.
 
 ## Current repository and environment facts
 
