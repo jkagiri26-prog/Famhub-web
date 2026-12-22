@@ -1,3 +1,4 @@
+import { isStrictTimestamp } from "./timestamp.ts";
 import {
   DEFAULT_DEVICE_INGESTION_LIMITS,
   DeviceIngestionUnavailableError,
