@@ -335,3 +335,32 @@ Also run Edge Function HTTP tests, security-negative tests, load/rate tests and 
 - Repository starter now includes `pepper.ts`, an allowlisted environment-backed provider, and `pepper_test.ts`. Version `v1` resolves only to `AGRI_DEVICE_PEPPER_V1`; the secret must decode to exactly 32 bytes from 43-character unpadded base64url. Unknown versions, absent secrets and malformed secrets return no pepper.
 - The SQL draft and schema contract test are prepared at `docs/assistant_workspace/sql-drafts/agri-device-credential-pepper-key-version.sql` and `supabase/tests/agri_tech_lab_device_credential_pepper_key_version_contract_test.sql`.
 - No production DDL or Edge Function secret was changed. The migration must be generated with the Supabase CLI, tested in a disposable PostgreSQL fixture, then explicitly approved before production application. Do not issue credentials until the column, provider secret and adapter mapping are all live.
+
+
+## 16. Credential key-version release — 22 December 2026
+
+The mandatory credential pepper-version metadata is now applied to production and released to `main`:
+
+- Migration: `20261222064400_agri_device_credential_pepper_key_version`.
+- `device_credentials.verifier_key_version` is NOT NULL, has no default, and enforces the bounded lowercase version-label format.
+- The production credential table was empty before the change and remains empty.
+- The schema contract passed against production inside a rollback-only transaction.
+- Main release: PR #53, merge commit `1011e786fd27317b9dfc578ec8f50b14c1c8e9e0`.
+
+No pepper secret was configured and no credentials were issued.
+
+## 17. Private database RPC adapter progress — 22 December 2026
+
+The Edge-side PostgREST adapters now exist in `supabase/functions/agri-device-ingest/database.ts`. The handler computes canonical SHA-256 payload hashes server-side and passes them to the transaction gateway. The credential adapter and ingestion adapter call only the two proposed private RPCs; they do not query Agritech tables directly. Requests use the service-role key only in server-side headers and the `agri_tech_lab` PostgREST profile. Errors and SQL diagnostics are suppressed.
+
+The live database currently denies service_role schema USAGE and all direct table privileges on Agritech tables. Preserve this. The future database migration may grant only schema USAGE and EXECUTE on the two exact RPCs; no table grants or client policies.
+
+The adapters are not wired into `index.ts`; the function remains a fail-closed 503 placeholder.
+
+Full RPC design: `docs/architecture/agritech-a32-server-rpc-contract.md`.
+
+Two blockers must be resolved before implementing the transactional SQL:
+1. Standardize a versioned monitoring-channel/unit declaration inside the published capability definition and validate it during catalogue review. The live JSONB definition column has no confirmed channel schema.
+2. Finalize how active-dataset retention controls govern new ingestion. The current eligibility values are deletion-oriented and must not be misinterpreted as proof of an active retention policy or elapsed period.
+
+Deno adapter/handler tests and disposable PostgreSQL behavior tests remain unrun. No production grants, RPC functions, Edge Function secrets, credentials, device rows, endpoint activation or deployment were changed.
