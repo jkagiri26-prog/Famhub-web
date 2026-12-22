@@ -373,11 +373,11 @@ No production writes, migration application, permission mapping, schema exposure
 
 A2.7T production migration applied and postflight verified; isolated Flutter/client implementation and migration merged to `main` through PR #18 (merge commit `8fca68f7ed77dcfa1b0e381d38c977b93794517e`). User-reported changed-file analyze, 19 focused tests and diff check passed on the source checkout; not independently rerun on the isolated release branch/merge commit. Real Auth-session lifecycle, concurrency and PostgREST tests remain open. Existing active context requires authenticated reselection after client release to bind its Auth `session_id`. No deployment performed.
 
-Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enabled without policies; 0 with policies; no direct anon/authenticated table-data grants observed. Six trigger-only SECURITY DEFINER functions had broad EXECUTE ACLs; six authenticated sharing RPCs use pinned search_path but their signatory helper does not explicitly require the current Auth-session-bound active Entity. No production changes were made.
+Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enabled without policies; 0 with policies; no direct anon/authenticated/service_role relation grants observed in the latest ACL snapshot. 122 validated FKs, 84 trigger attachments and 24 SECURITY DEFINER trigger functions are catalogued. Six sharing trigger functions have a branch-only PUBLIC EXECUTE revoke draft. A2.7S also identified a dataset grant INSERT rights-holder gap with a candidate fix. No production changes were made.
 
 **Report:** `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
 
-**Next:** finish A2.7S table classification and sharing RPC/session-context review, then implement policies/ACL changes only after disposable hosted-equivalent tests and explicit approval. A3.3–A3.5 runtime validation and A3.6 preflight remain open.
+**Next:** validate the A2.7S branch-only rights-holder and trigger ACL drafts in a disposable environment; complete real Auth-session tests for the sharing signatory guard; decide whether Entity membership loss should suspend Agritech role assignments. A3.2 repository-side HTTP/auth starter is present but has no DB/secret adapter and always returns 503. A3.1 retention/key-version/mapping gates remain before real ingestion. A3.3–A3.5 runtime validation and A3.6 preflight remain open.
 
 - Follow-up schema-shape review classified all 37 Agritech tables into reference catalogue, device identity/credentials, resource/installation graph, role/authority governance, sharing agreements, dataset rights/stewardship, and telemetry/ingestion domains. This is preliminary classification only; table-specific owners, actions, scope predicates, lifecycle rules and negative tests remain to be defined before policy SQL.
 
@@ -388,3 +388,9 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Non-trigger SECURITY DEFINER review completed for 18 functions; all postgres-owned with pinned empty search_path; seven authenticated sharing wrappers; internal helpers owner-only.
 - Shared sharing-signatory guard drafted to enforce live Auth-session lock and exact active-Entity match. SQL draft: `docs/assistant_workspace/sql-drafts/agri-tech-sharing-signatory-session-guard.sql`; source/ACL contract: `supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql`.
 - Draft and contract test are repository-only and not yet database-executed. Production remains unchanged. Behavioral Auth-session and concurrency tests remain.
+
+### A3.2 repository-side starter — 22 December 2026
+
+- Added `supabase/functions/agri-device-ingest/{contract.ts,handler.ts,handler_test.ts,index.ts}`. Handler has bounded request reads, strict protocol parser, provisional custom device Authorization header, HMAC-SHA-256 verifier, constant-time comparison, key-version pepper interface, synthetic tests and a transaction-only gateway interface.
+- `index.ts` is a fail-closed 503 placeholder; there is no DB adapter, managed secret integration, transactional RPC, key-version schema field or deployment.
+- Static source checks passed; Deno tests/TypeScript compilation not run because Deno is unavailable. Do not call this a working ingestion endpoint.
