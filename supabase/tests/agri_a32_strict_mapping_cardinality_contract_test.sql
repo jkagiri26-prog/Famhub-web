@@ -8,6 +8,8 @@ DECLARE
   v_required text[] := ARRAY[
     'INTO STRICT v_installation',
     'INTO STRICT v_capability',
+    'ch.value ->> ''key'' = v_channel_key',
+    '''ambiguous_channel''',
     'INTO STRICT v_dataset',
     'INTO STRICT v_steward',
     'INTO STRICT v_retention',
