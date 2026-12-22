@@ -187,12 +187,12 @@ BEGIN
      OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry' -> 'channels') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(v_definition -> 'telemetry' -> 'channels') < 1
      OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS k
-       WHERE k <> ALL (ARRAY['schema_version','telemetry'])
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['schema_version','telemetry'])
      )
      OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS k
-       WHERE k <> ALL (ARRAY['channels'])
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['channels'])
      ) THEN
     RAISE EXCEPTION 'capability definition unavailable' USING ERRCODE = '55000';
   END IF;
@@ -205,8 +205,8 @@ BEGIN
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
-         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS k
-         WHERE k <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
+         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS keys(key)
+         WHERE keys.key <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
        )
        OR EXISTS (
          SELECT 1
@@ -220,6 +220,11 @@ BEGIN
        OR (c.value ? 'maximum' AND pg_catalog.jsonb_typeof(c.value -> 'maximum') <> 'number')
        OR (c.value ? 'minimum' AND c.value ? 'maximum'
            AND (c.value ->> 'minimum')::numeric > (c.value ->> 'maximum')::numeric)
+  ) OR EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+    GROUP BY c.value ->> 'key'
+    HAVING count(*) > 1
   ) THEN
     RAISE EXCEPTION 'capability channel contract invalid' USING ERRCODE = '55000';
   END IF;
@@ -248,7 +253,8 @@ BEGIN
   FROM agri_tech_lab.dataset_data_rights_assertions AS a
   WHERE a.dataset_id = v_dataset.id
   ORDER BY a.asserted_at DESC, a.id DESC
-  LIMIT 1;
+  LIMIT 1
+  FOR SHARE;
   IF NOT FOUND OR v_rights.assertion_status <> 'verified'
      OR v_rights.asserting_entity_id IS DISTINCT FROM v_dataset.rights_holder_entity_id THEN
     RAISE EXCEPTION 'dataset rights unavailable' USING ERRCODE = '55000';
@@ -300,14 +306,14 @@ BEGIN
     v_hash_item := p_payload_hashes -> v_index;
     IF pg_catalog.jsonb_typeof(v_observation) IS DISTINCT FROM 'object'
        OR pg_catalog.jsonb_typeof(v_hash_item) IS DISTINCT FROM 'object'
-       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_hash_item)) <> 2
+       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_hash_item) AS keys(key)) <> 2
        OR v_hash_item ->> 'sourceMessageId' IS DISTINCT FROM v_observation ->> 'sourceMessageId'
        OR v_hash_item ->> 'payloadHashHex' IS NULL
        OR v_hash_item ->> 'payloadHashHex' !~ '^[a-f0-9]{64}$'
        OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_observation)) <> 7
        OR EXISTS (
-         SELECT 1 FROM pg_catalog.jsonb_object_keys(v_observation) AS k
-         WHERE k <> ALL (ARRAY['sourceMessageId','observedAt','sourceSequence','channelKey','value','unitCode','reportedQuality'])
+         SELECT 1 FROM pg_catalog.jsonb_object_keys(v_observation) AS keys(key)
+         WHERE keys.key <> ALL (ARRAY['sourceMessageId','observedAt','sourceSequence','channelKey','value','unitCode','reportedQuality'])
        )
        OR v_observation ->> 'sourceMessageId' IS NULL
        OR v_observation ->> 'observedAt' IS NULL
@@ -370,11 +376,8 @@ BEGIN
 
     IF FOUND THEN
       IF v_receipt.payload_hash = v_payload_hash THEN
-        IF v_receipt.receipt_status = 'accepted' THEN
-          v_status := 'duplicate'; v_code := NULL;
-        ELSE
-          v_status := 'rejected'; v_code := v_receipt.rejection_code;
-        END IF;
+        v_status := 'duplicate';
+        v_code := 'duplicate_payload';
       ELSE
         v_status := 'conflict'; v_code := 'message_id_conflict';
       END IF;
