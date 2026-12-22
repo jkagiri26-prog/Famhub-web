@@ -222,3 +222,12 @@ The production Edge Function inventory does not contain `agri-device-ingest`. Th
 - Deploy `agri-device-ingest` only after all release gates pass and explicit deployment approval.
 - Do not issue device credentials or activate physical devices until the complete Edge-to-Postgres path is verified.
 
+
+
+## Strict-cardinality follow-up concurrency review — 22 December 2026
+
+A further static review identified a race not covered by the earlier local test set: locking only the currently channel-matching `device_capabilities`, capability-version and definition rows does not freeze other existing mapping rows that are currently unavailable or unpublished. A concurrent update to one of those rows could make it a second channel match after the count but before the accepted observation is written.
+
+The follow-up migration was amended on `Assistant_workspace` to lock the complete set of device capability mappings and their referenced capability versions/definitions (`FOR SHARE OF dc, cv, cd`) before per-observation channel resolution. The ingestion function already holds `FOR UPDATE` on the parent device row; the immediate FK relationship prevents a concurrent new mapping row for that device from being inserted while this transaction holds that parent lock. The SQL source contract test now checks that the complete-set lock appears before the per-observation mapping loop and is scoped to the device.
+
+**Important validation boundary:** The earlier disposable PostgreSQL behavioural tests passed against the previous revision of `20261222140000`. The new complete-set locking amendment has been committed but has **not yet been applied to the disposable clone or executed**. Its concurrency behaviour, SQL parsing and updated source-contract test are pending local validation. The production migration ledger still does not contain `20261222140000`; no production change was made. Do not recommend or apply this migration to production until the amended revision is re-applied and tested, including a two-session attempt to change a nonmatching existing mapping to `available` while ingestion holds the complete-set lock.
