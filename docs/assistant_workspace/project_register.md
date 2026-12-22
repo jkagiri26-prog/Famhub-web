@@ -446,3 +446,14 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - `pg_cron` 1.6.4 is installed; no worker/job exists.
 - Recommended design: dataset archival starts the retention clock; dedicated NOLOGIN executor role and private pg_cron worker; narrowly permitted DELETE-only trigger exception; per-batch transaction/checkpoint; execution manifest and system audit actor. No implementation or deletion was performed.
 - Report: `docs/assistant_workspace/reports/agritech-a31-retention-executor-readiness-2026-12-22.md`.
+
+
+## 22 December 2026 — A3.2 credential pepper key-version resolution
+
+- Production `device_credentials` has no pepper-version column and currently contains zero rows.
+- Chosen contract: mandatory `verifier_key_version` text, no default, constrained lowercase label; only the label is stored in DB. Actual 32-byte pepper remains in Edge Function secrets.
+- Added allowlisted `pepper.ts`: `v1` maps only to `AGRI_DEVICE_PEPPER_V1`; strict unpadded base64url decode; unknown/missing/malformed values fail closed. Rotation adds explicit versions and retains old secrets until old credentials are revoked/retired.
+- Added provider Deno tests, SQL draft and schema contract test. Updated A3.2 architecture contract.
+- Local Node check passed for base64url and version-label validation. Deno and SQL tests remain unrun.
+- No production DDL, secret, credential, endpoint or deployment changed. The SQL draft must be turned into a proper CLI-generated migration and tested before production apply. Do not issue credentials yet.
+- Report: `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-2026-12-22.md`.
