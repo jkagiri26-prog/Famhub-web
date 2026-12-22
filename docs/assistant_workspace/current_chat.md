@@ -2254,3 +2254,12 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Supabase CLI and local repository checkout are not available in this connected environment. To preserve the required migration workflow, SQL is stored as a clearly labelled draft, not assigned a fabricated migration timestamp. On a local checkout: run `supabase migration new agri_tech_lab_sharing_signatory_session_guard`, copy in the draft SQL, then run disposable contract and real Auth-session integration tests.
 - Supabase changelog reviewed through 22 Dec; no relevant breaking change affects this Postgres function change. Supabase docs reaffirm empty pinned search_path and explicit schema qualification for SECURITY DEFINER functions.
 - Latest A2.7S report commit: `568d821bababbb8bf71ebf3ba94d469bcb08b7dd`.
+
+
+### 22 December 2026 — live RLS advisor and private view cross-check
+
+- Refreshed production table metadata: 37 tables, 17 RLS-disabled, 20 RLS-enabled, no policies. Supabase's table-list advisor raises a critical RLS warning and says those tables are fully exposed.
+- Independently checked effective privileges across all 38 relations (37 tables + 1 view): anon, authenticated and service_role each have no schema USAGE and zero SELECT/INSERT/UPDATE/DELETE privileges. The advisor's effective-exposure statement does not match this ACL snapshot; the RLS-disabled finding remains valid defense-in-depth and must be corrected before any future access grants.
+- Found additional view `agri_tech_lab.dataset_access_grant_validity`. It is postgres-owned, default SECURITY DEFINER view semantics (no `security_invoker=true` option), and currently has no API-role SELECT or schema USAGE. Keep it private; any future trusted access needs a reviewed invoker view or narrow RPC.
+- Detailed reconciliation appended to the A2.7S report. No production changes.
+- Latest report commit: `5360850331306dd27c865f151f31770a42758f45`.
