@@ -2607,3 +2607,15 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Commits: migration `3943a4eeddacbc36a0ec99b43943994e49b0ba81`; test `c02570f72a06606a85394abe4c4ff5f511a2f7a8`.
 - The amended revision has not yet been applied to the disposable clone or executed. The earlier behavioral test results apply to the preceding revision only. Next validation must include SQL application, updated contract test, and a two-session race attempting to change a nonmatching existing mapping to `available` while ingestion holds the lock.
 - Production remains unchanged; do not apply `20261222140000` until amended local validation passes and production rollout is separately approved.
+
+
+## 22 December 2026 — A3.2 amended strict-cardinality race validation completed
+
+- Applied amended `20261222140000_agri_a32_strict_mapping_cardinality.sql` to disposable Termux PostgreSQL clone `agri_a32_validation_20261222`; updated SQL contract test passed (`BEGIN`, `DO`, `ROLLBACK`).
+- Added a synthetic second published monitoring capability with an overlapping `soil.moisture` channel and an initially unavailable device mapping.
+- Two-session race passed: Session A held an ingestion transaction for `a32-message-0012`; Session B's attempt to make the second mapping available waited until Session A committed, then completed.
+- With both mappings available and published, a fresh ingestion for `a32-message-0013` returned rejected `ambiguous_channel`.
+- Receipt verification: `a32-message-0012` accepted; `a32-message-0013` rejected. Observation verification returned exactly one row for `a32-message-0012` (original capability version, `soil.moisture`, 55.0%). Rejected message `0013` created no observation.
+- Validation is disposable local PostgreSQL 18.6 only, not hosted PG17/PostgREST/Auth/Edge. Production migration ledger still excludes `20261222140000`; no production changes made. Do not apply without separate explicit approval.
+- Remaining A3.2 gates: Deno suites; hosted Data API exposure and PostgREST secret-key role-claim validation; approved pepper secret provisioning; Edge deployment approval. Keep endpoint fail-closed and do not issue credentials/activate devices.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
