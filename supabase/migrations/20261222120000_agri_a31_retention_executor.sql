@@ -70,9 +70,15 @@ CREATE POLICY retention_executor_manage ON agri_tech_lab.dataset_deletion_reques
 DROP POLICY IF EXISTS retention_executor_manage ON agri_tech_lab.dataset_deletion_execution_runs;
 CREATE POLICY retention_executor_manage ON agri_tech_lab.dataset_deletion_execution_runs
   FOR ALL TO agri_retention_executor USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS retention_executor_read ON agri_tech_lab.telemetry_observations;
+CREATE POLICY retention_executor_read ON agri_tech_lab.telemetry_observations
+  FOR SELECT TO agri_retention_executor USING (true);
 DROP POLICY IF EXISTS retention_executor_delete ON agri_tech_lab.telemetry_observations;
 CREATE POLICY retention_executor_delete ON agri_tech_lab.telemetry_observations
   FOR DELETE TO agri_retention_executor USING (true);
+DROP POLICY IF EXISTS retention_executor_read ON agri_tech_lab.device_ingestion_receipts;
+CREATE POLICY retention_executor_read ON agri_tech_lab.device_ingestion_receipts
+  FOR SELECT TO agri_retention_executor USING (true);
 DROP POLICY IF EXISTS retention_executor_delete ON agri_tech_lab.device_ingestion_receipts;
 CREATE POLICY retention_executor_delete ON agri_tech_lab.device_ingestion_receipts
   FOR DELETE TO agri_retention_executor USING (true);
