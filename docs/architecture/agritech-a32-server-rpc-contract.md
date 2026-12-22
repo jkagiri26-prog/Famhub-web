@@ -206,7 +206,7 @@ The device-facing Edge Function must disable platform JWT verification only when
 
 ## 9. PostgREST schema exposure dependency
 
-The Edge adapters use `Accept-Profile` and `Content-Profile` set to `agri_tech_lab`. The current repository Supabase API schema list does not include this schema. Before the adapters can call these RPCs through PostgREST, the schema must be added to the API-exposed schema list in a separately reviewed configuration change. Exposure is not authorization: this migration explicitly revokes schema access from PUBLIC, anon and authenticated, then grants USAGE only to service_role; the two exact RPCs alone receive service_role EXECUTE. No table grants or client policies are added. Verify the hosted Data API schema configuration before wiring the Edge Function.
+The Edge adapters use `Accept-Profile` and `Content-Profile` set to `agri_tech_lab`. The repository `supabase/config.toml` now includes this schema. The hosted project's API Exposed schemas setting must still be updated separately before the adapters can call these RPCs through PostgREST. Exposure is not authorization: this migration explicitly revokes schema access from PUBLIC, anon and authenticated, then grants USAGE only to service_role; the two exact RPCs alone receive service_role EXECUTE. No table grants or client policies are added. Verify the hosted Data API schema configuration before wiring the Edge Function.
 
 
 ## Production release update — 22 December 2026
@@ -221,3 +221,11 @@ The migration was applied directly to production Supabase project `erbxiqdfjmqno
 - The Edge entrypoint remains fail-closed (503) and adapters remain unwired. PostgREST API schema exposure, disposable behavioural/concurrency tests, Deno tests, catalogue publication-time channel validation and the retention executor remain follow-up work.
 
 This production ACL contract pass is not a behavioural ingestion test. Do not provision credentials or activate the endpoint until the remaining gateway and Edge integration checks are completed.
+
+
+### A3.2 PostgREST schema exposure preparation — 22 December 2026
+
+- Added `agri_tech_lab` to `supabase/config.toml` API schemas on `Assistant_workspace` (commit `55865f6cce9b6bf2e9b1f2324bda9df4c3e6212e`).
+- This is repository configuration only; it has not changed the hosted Data API settings.
+- Production grants remain narrow: service_role has schema USAGE and EXECUTE on the two A3.2 RPCs only; anon/authenticated remain denied and service_role has no direct Agritech table privileges.
+- Before Edge wiring, add `agri_tech_lab` to the hosted project's API Exposed schemas setting and verify the PostgREST schema cache. Do not grant anon/authenticated USAGE or table privileges.
