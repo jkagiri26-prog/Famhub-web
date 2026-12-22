@@ -61,3 +61,10 @@ The permission is also unassigned. Even after A2.7T, calls remain denied until a
 ## 7. Change boundary
 
 Repository-only on `Assistant_workspace`. No production migration, role mapping, manufacturer, model, device, credential, secret, test row, API exposure, deployment, main merge, purchase or supplier contract was created or authorized.
+
+
+## A3.2 telemetry-channel declaration dependency — 22 December 2026
+
+A3.2 now defines a canonical `capability_versions.definition` contract for passive telemetry: `schema_version=1`, `telemetry.channels[]`, exact channel key, allowed unit codes and optional finite min/max bounds. The ingestion RPC will validate this declaration on every observation and reject missing, malformed, duplicate or unsupported mappings.
+
+**Important:** the current A3.4 review RPC does not yet validate this JSON shape before publication. A follow-up catalogue-review hardening task must add the same validation to the capability publication/review path before relying on catalogue publication as evidence of a well-formed telemetry mapping. Until then, A3.2 ingestion independently fails closed on malformed published definitions. No A3.4 SQL or production change is made by this design note.
