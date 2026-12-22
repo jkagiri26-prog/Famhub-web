@@ -2642,3 +2642,13 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - No production API settings/grants, secrets, credentials, devices, or Edge deployments changed.
 - Next: obtain a functioning Deno runner; verify hosted Data API exposure for `agri_tech_lab` while keeping anon/authenticated denied; validate the service-role secret-key PostgREST request path. Keep endpoint undeployed/fail-closed pending separate release approval.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md` (commit `748961039715a26262ca6da4f8f3c8376647503a`).
+
+
+## 22 December 2026, 18:27 EAT — A3.2 ACL and Deno source recheck
+
+- Rechecked production after migration `20261222152030`: project remains healthy on PostgreSQL 17.6; `anon` and `authenticated` have no `agri_tech_lab` schema USAGE or `ingest_device_batch` EXECUTE; `service_role` retains both required privileges.
+- `current_setting('pgrst.db_schemas', true)` is NULL and cannot establish hosted Dashboard Data API Exposed schemas. This remains a manual Dashboard verification, not a presumed pass.
+- Inspected Edge tests `handler_test.ts`, `database_test.ts`, and `pepper_test.ts`. They cover handler/authentication and HMAC, PostgREST RPC/profile headers and API-key header modes, and pepper allowlisting/fail-closed behavior. Tests were not run; Deno is unavailable in the current execution environment and the test dependencies require Deno network access.
+- `index.ts` is wired in repository source, but the production Edge Function remains undeployed; no pepper secret, credentials or devices were created.
+- Next: verify hosted Data API Exposed schemas in the Dashboard, run Deno tests on a functioning runner, then validate the service-role secret-key PostgREST request path. Keep anon/authenticated denied and keep endpoint fail-closed. Secret provisioning, Edge deployment and device activation require separate approval.
+- Report: `${reportPath}`.
