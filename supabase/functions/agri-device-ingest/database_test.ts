@@ -10,7 +10,7 @@ import {
 const serviceKey = "test-service-role-key";
 const baseConfig = {
   supabaseUrl: "https://example.supabase.co",
-  serviceRoleKey: serviceKey,
+  serverApiKey: serviceKey,
 };
 
 function mockFetcher(
@@ -50,6 +50,21 @@ Deno.test("credential store calls only the private credential lookup RPC", async
   assertEquals(JSON.parse(String(capture.init?.body)), {
     p_credential_key_id: "credential-01",
   });
+});
+
+
+Deno.test("new Supabase secret API keys are sent only through apikey", async () => {
+  const capture: { url?: string; init?: RequestInit } = {};
+  const secretKey = "sb_secret_test-only";
+  const store = new PostgrestDeviceCredentialStore({
+    supabaseUrl: "https://example.supabase.co",
+    serverApiKey: secretKey,
+    fetcher: mockFetcher(new Response("[]"), capture),
+  });
+  assertEquals(await store.findByCredentialKeyId("credential-01"), null);
+  const headers = new Headers(capture.init?.headers);
+  assertEquals(headers.get("apikey"), secretKey);
+  assertEquals(headers.get("Authorization"), null);
 });
 
 Deno.test("unknown credential lookup returns null", async () => {
