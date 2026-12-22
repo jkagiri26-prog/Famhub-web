@@ -203,6 +203,20 @@ Deno.test("impossible calendar dates and out-of-range RFC3339 fields are rejecte
   }
 });
 
+Deno.test("database-incompatible sequence and channel values are rejected", async () => {
+  const invalidObservations = [
+    { ...validBatch.observations[0], source_sequence: 0 },
+    { ...validBatch.observations[0], channel_key: "soil.1moisture" },
+  ];
+  for (const observation of invalidObservations) {
+    const d = await deps();
+    const invalid = { ...validBatch, observations: [observation] };
+    const response = await handleDeviceIngestionRequest(makeRequest(invalid), d.handlerDeps);
+    assertEquals(response.status, 400);
+    assertEquals(d.gateway.calls, 0);
+  }
+});
+
 Deno.test("duplicate message IDs inside a batch are rejected", async () => {
   const d = await deps();
   const duplicate = {
