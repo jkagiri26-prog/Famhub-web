@@ -2271,3 +2271,12 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Commit: `1f58ba31baacda90a51a0f919c9539511bd842c1`.
 - This is a source-level contract update only; SQL execution and fresh runtime validation remain outstanding.
 - Latest report: `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
+
+
+## 22 December 2026 — Agritech FK/trigger dependency trace
+
+- Traced four current-branch additive migrations: A3.1 telemetry, A3.3 manufacturer onboarding, A3.4 catalogue review and A3.5 unit registration/ownership acceptance.
+- Documented confirmed composite FK edges, restrictive deletion semantics, append-only history triggers, device-owner immutability and catalog-identity guards in the A2.7S report.
+- The current workspace tree does not include the original registry-governance migration for the pre-existing base tables. Therefore the full 37-table FK/trigger graph is not yet evidenced; no missing relationships were inferred.
+- Report: `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
+- Source inspection only; no SQL execution or production changes.
