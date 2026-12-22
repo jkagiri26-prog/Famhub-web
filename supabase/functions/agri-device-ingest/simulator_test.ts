@@ -38,6 +38,24 @@ Deno.test("same device/message and same payload returns the original receipt", a
   assertEquals(simulator.recordCount, 1);
 });
 
+Deno.test("same observation retried under a different batch ID remains a duplicate", async () => {
+  const simulator = new DeviceIngestionSimulator();
+  const first = await simulator.ingestBatch("device-A", {
+    protocolVersion: 1,
+    batchId: "batch-first",
+    observations: [reading],
+  });
+  const retry = await simulator.ingestBatch("device-A", {
+    protocolVersion: 1,
+    batchId: "batch-retry",
+    observations: [reading],
+  });
+  assertEquals(first[0].status, "accepted");
+  assertEquals(retry[0].status, "duplicate");
+  assertEquals(retry[0].receiptId, first[0].receiptId);
+  assertEquals(simulator.recordCount, 1);
+});
+
 Deno.test("same device/message with changed payload conflicts without overwriting", async () => {
   const simulator = new DeviceIngestionSimulator();
   const first = await simulator.ingest("device-A", reading);
