@@ -22,11 +22,13 @@
 
 - The migration has not been applied to production.
 - Disposable PostgreSQL execution and behavior tests have not yet been run. The SQL contract test checks function ownership, SECURITY DEFINER, pinned search_path, execute ACLs and absence of direct table grants.
-- The gateway requires exactly one current installation, monitoring capability, active sensor dataset, latest verified rights assertion, active steward and matching retention control. Missing or ambiguous trusted relationships fail closed.
-- Only an available monitoring capability is accepted; degraded is not accepted.
+- The gateway requires exactly one current installation, one published monitoring capability whose definition remains active and runtime is available, one active sensor dataset, latest verified rights assertion, one current active steward with a participant, and matching retention control. Missing or ambiguous trusted relationships fail closed.
+- Only an available monitoring capability is accepted; degraded is not accepted. Channel declarations must have unique keys, non-empty unique unit-code arrays, known fields and valid numeric bounds. Source sequence values must be safe positive integers.
 - Device-reported invalid quality is rejected. Accepted rows map good/suspect/null to good/suspect/unknown.
-- The function returns sanitized per-observation outcomes only.
+- The function returns sanitized per-observation outcomes only. Changed-hash conflicts are returned but do not yet write a separate security audit event; that audit-event path remains a follow-up because the existing audit actor contract needs separate validation.
+- Dataset/capability/rights/stewardship/retention mapping failures fail the RPC closed before any observation receipts are written; the adapter surfaces a generic unavailable response.
 - The HTTP Edge entrypoint remains a 503 placeholder; adapters are not wired. No secret, credential or endpoint was provisioned.
+- The current repository API-exposed schema list omits agri_tech_lab. Add it through a separately reviewed config/hosted API-settings change before PostgREST calls; schema exposure alone does not grant access, and this migration revokes schema USAGE from PUBLIC, anon and authenticated.
 
 ## Next verification
 
