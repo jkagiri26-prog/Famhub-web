@@ -1,6 +1,6 @@
 # Agritech A3.2 — Secure Device Ingestion Contract
 
-**Status:** Architecture and implementation contract only; not implemented  
+**Status:** Architecture contract plus repository-side HTTP/authentication starter; database gateway and deployment not implemented  
 **Date:** 17 December 2026  
 **Branch:** Assistant_workspace  
 **Production project inspected:** erbxiqdfjmqnoeyjupru
@@ -192,11 +192,11 @@ Also run Edge Function HTTP tests, security-negative tests, load/rate tests and 
 
 ## 11. Delivery sequence and release gates
 
-1. In parallel, prepare the Edge Function and narrow database gateway against synthetic interfaces/fixtures while A3.1 runtime, retention/deletion, credential key-version and mapping work proceeds.
+1. Continue the repository-side handler against synthetic interfaces/fixtures; the first pure HTTP/authentication starter now exists under `supabase/functions/agri-device-ingest/`. Add a simulator and deterministic payload-hash/idempotency tests without connecting to production.
 2. Resolve immutable-history retention/deletion behavior and dataset-registry/security dependencies before accepting real telemetry.
 3. Finalize the separate credential lookup ID versus pepper key-version semantics, rotation/retirement procedure, and channel/capability/dataset mapping before issuing real credentials.
 4. Validate the gateway in a disposable environment with simulated devices, failure/recovery, duplicate/concurrent delivery, session/credential revocation races, security and cost budgets.
 5. Review the complete migration/function/test diff and obtain explicit approval before any production application, secret creation, credential issuance, schema grant or deployment.
 6. Only after the live release gates pass, run a monitoring-only simulated/pilot cohort. A farmer read API is a separate later phase with its own RLS/session-bound access design.
 
-**Current status:** Design only. No Edge Function, RPC, migration, schema grant, credential, device, simulator, farmer API or hardware was created. No production, main branch, paid service or deployment was changed.
+**Current status:** Repository-side A3.2 starter exists under `supabase/functions/agri-device-ingest/`: strict request parser, bounded body reader, `Authorization: Device <credential_key_id>.<secret>` parser, HMAC-SHA-256 verifier using a supplied pepper version, credential/pepper/gateway interfaces, synthetic handler tests, and a fail-closed `index.ts` placeholder that always returns HTTP 503. The wire format and default limits are provisional. No database adapter, key-version metadata, managed secret provider, transactional ingestion RPC, simulator, real credential, device, dataset, farmer API or active endpoint has been created. The handler tests have not been run (Deno is unavailable in the connected environment); only source/static checks passed. No production, main branch, paid service or deployment was changed.
