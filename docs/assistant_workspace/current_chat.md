@@ -2619,3 +2619,16 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Validation is disposable local PostgreSQL 18.6 only, not hosted PG17/PostgREST/Auth/Edge. Production migration ledger still excludes `20261222140000`; no production changes made. Do not apply without separate explicit approval.
 - Remaining A3.2 gates: Deno suites; hosted Data API exposure and PostgREST secret-key role-claim validation; approved pepper secret provisioning; Edge deployment approval. Keep endpoint fail-closed and do not issue credentials/activate devices.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+## 22 December 2026 — A3.2 strict-cardinality migration applied to production
+
+- User explicitly approved production application of the locally validated strict mapping-cardinality follow-up.
+- Supabase project `erbxiqdfjmqnoeyjupru` is `ACTIVE_HEALTHY`, PostgreSQL 17.6.1.063. Migration application returned success.
+- Production migration ledger records version `20261222152030`, name `agri_a32_strict_mapping_cardinality`.
+- Production verification confirms `agri_tech_lab.ingest_device_batch` includes the complete device capability mapping-set lock (`FOR SHARE OF dc, cv, cd`); SECURITY DEFINER and empty search_path remain; EXECUTE is granted to `service_role` only, not `anon` or `authenticated`.
+- Repository migration file aligned to the version assigned by Supabase: `supabase/migrations/20261222152030_agri_a32_strict_mapping_cardinality.sql`. Superseded source filename `20261222140000_...` removed to prevent duplicate migration application.
+- No production synthetic data or device records were created. The concurrency fixture and observations remain local only.
+- Still not activated: Deno suites, hosted Data API/PostgREST validation, `AGRI_DEVICE_PEPPER_V1` secret provisioning, Edge Function deployment, credential issuance and device activation. Keep ingestion fail-closed.
+- Post-deployment issue scan showed existing broader findings (34 RLS-disabled exposed-schema tables and 11 SECURITY DEFINER views); these were not altered in this migration.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
