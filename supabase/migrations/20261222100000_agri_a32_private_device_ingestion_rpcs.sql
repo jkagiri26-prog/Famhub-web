@@ -44,10 +44,9 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF pg_catalog.current_setting('request.jwt.claim.role', true)
-       IS DISTINCT FROM 'service_role'
-     AND COALESCE(
-       pg_catalog.current_setting('request.jwt.claims', true)::jsonb ->> 'role',
+  IF COALESCE(
+       NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+       NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
        ''
      ) <> 'service_role' THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
@@ -108,10 +107,9 @@ DECLARE
   v_code text;
   v_outcomes jsonb := '[]'::jsonb;
 BEGIN
-  IF pg_catalog.current_setting('request.jwt.claim.role', true)
-       IS DISTINCT FROM 'service_role'
-     AND COALESCE(
-       pg_catalog.current_setting('request.jwt.claims', true)::jsonb ->> 'role',
+  IF COALESCE(
+       NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+       NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
        ''
      ) <> 'service_role' THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
@@ -306,7 +304,16 @@ BEGIN
        OR v_hash_item ->> 'sourceMessageId' IS DISTINCT FROM v_observation ->> 'sourceMessageId'
        OR v_hash_item ->> 'payloadHashHex' IS NULL
        OR v_hash_item ->> 'payloadHashHex' !~ '^[a-f0-9]{64}$'
-       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_observation)) <> 7 THEN
+       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_observation)) <> 7
+       OR EXISTS (
+         SELECT 1 FROM pg_catalog.jsonb_object_keys(v_observation) AS k
+         WHERE k <> ALL (ARRAY['sourceMessageId','observedAt','sourceSequence','channelKey','value','unitCode','reportedQuality'])
+       )
+       OR v_observation ->> 'sourceMessageId' IS NULL
+       OR v_observation ->> 'observedAt' IS NULL
+       OR v_observation ->> 'channelKey' IS NULL
+       OR v_observation ->> 'value' IS NULL
+       OR v_observation ->> 'unitCode' IS NULL THEN
       RAISE EXCEPTION 'invalid observation contract' USING ERRCODE = '22023';
     END IF;
 
@@ -419,6 +426,7 @@ REVOKE ALL ON FUNCTION agri_tech_lab.lookup_device_credential_verifier(text)
 REVOKE ALL ON FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb)
   FROM PUBLIC, anon, authenticated, service_role;
 
+REVOKE ALL ON SCHEMA agri_tech_lab FROM PUBLIC, anon, authenticated;
 GRANT USAGE ON SCHEMA agri_tech_lab TO service_role;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.lookup_device_credential_verifier(text) TO service_role;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb) TO service_role;
