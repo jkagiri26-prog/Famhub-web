@@ -2302,3 +2302,11 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Static source check: six revoke statements and exact six-function coverage. SQL/runtime/trigger-firing validation has not been run.
 - Files: docs/assistant_workspace/sql-drafts/agri-tech-sharing-trigger-function-acl-hardening.sql and supabase/tests/agri_tech_lab_sharing_trigger_function_acl_contract_test.sql.
 - No production ACL changes. A disposable Supabase branch may incur charges; do not create one without cost review and explicit approval.
+## 22 December 2026 — A3.2 credential schema clarification
+
+- Live credential table confirms credential_key_id is a unique credential lookup ID, not the pepper version. verifier_algorithm is fixed to hmac_sha256; verifier_hash is 32 bytes; no separate verifier_key_version field exists.
+- Credential table has no rows and no partial unique constraint limiting active credentials per device. Rotation overlap and issuance enforcement remain design requirements.
+- Existing credential identity trigger is SECURITY INVOKER with pinned empty search_path; it blocks deletion and identity/verifier/expiry mutation, prevents early expiry and terminal reactivation, and keeps last_used_at monotonic. It does not capture revocation actor/reason evidence.
+- Device, credential, capability, installation, dataset, rights, stewardship and retention operational tables are empty. Four dataset classification catalogue entries exist (public, entity_internal, restricted, sensitive); classification alone grants no access and export is disabled by default for all four.
+- Repository-level A3.2 preparation can continue. Real credential issuance/ingestion/deployment remains gated on distinct pepper versioning, retention execution, a narrow server write path and authoritative mappings. Details: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
+- Read-only inspection only; no secret values or device records were created/read.
