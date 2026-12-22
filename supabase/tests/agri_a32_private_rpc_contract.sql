@@ -39,11 +39,11 @@ BEGIN
     RAISE EXCEPTION 'gateway functions must be SECURITY DEFINER';
   END IF;
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid = v_lookup;
-  IF NOT (v_config @> ARRAY['search_path=', 'search_path=""']::text[]) THEN
+  IF NOT (v_config && ARRAY['search_path=', 'search_path=""']::text[]) THEN
     RAISE EXCEPTION 'lookup search_path must be pinned empty';
   END IF;
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid = v_ingest;
-  IF NOT (v_config @> ARRAY['search_path=', 'search_path=""']::text[]) THEN
+  IF NOT (v_config && ARRAY['search_path=', 'search_path=""']::text[]) THEN
     RAISE EXCEPTION 'ingest search_path must be pinned empty';
   END IF;
   IF EXISTS (
