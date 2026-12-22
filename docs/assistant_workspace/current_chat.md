@@ -1,10 +1,22 @@
 # Current Assistant Handover
 
-**Status:** Agritech A2.7S remains the active workstream. The read-only live audit found 37 Agritech tables (17 RLS-disabled, 20 RLS-enabled without policies, zero with policies, and no direct anon/authenticated/service_role table-data grants). The A2.7S report now includes 122 validated foreign keys, 84 trigger attachments (six cross-schema), a 37-table access classification, review of 18 non-trigger SECURITY DEFINER functions and 24 SECURITY DEFINER trigger functions. Six sharing trigger functions retain default PUBLIC EXECUTE; a branch-only revoke draft and disposable ACL contract test are prepared but not executed. On 22 Dec, the branch-only RLS baseline and contract test were corrected from 34 to all 37 tables by adding `device_credentials`, `device_ingestion_receipts` and `telemetry_observations`; no production changes were made. A2.7T session-bound context and client changes remain implemented/merged as previously recorded; hosted Auth-session lifecycle and client runtime checks remain partly unverified. A3.2 secure ingestion remains design-only; its existing contract is authoritative. Finance is parked.
+**Status:** Agritech A3.2 secure device ingestion is the active workstream. On 22 Dec, the two private SQL RPCs, exact service-role ACL migration and SQL ACL contract test were authored on `Assistant_workspace`; they have not been run in disposable PostgreSQL or applied to production. The implementation report is `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`. The Edge adapters remain unwired and the HTTP entrypoint remains 503. Before PostgREST wiring, `agri_tech_lab` must be added to the API-exposed schema list; grants still restrict schema USAGE and RPC execution to service_role only. A2.7S baseline was applied to production and merged; 37/37 Agritech base tables are RLS-enabled with no policies, and six trigger-only function EXECUTE grants were revoked as recorded in its live reconciliation report. A2.7T session-bound context migration was applied and client PR merged; hosted Auth-session lifecycle and client runtime checks remain partly unverified. A3.1 retention executor remains unimplemented and is separate from A3.2 ingestion admission. Finance is parked.
 **Last updated:** 2026-12-22  
 **Repository:** `jkagiri26-prog/Famhub-web`  
 **Working branch:** `Assistant_workspace`  
 **Production branch:** `main`
+
+## 22 December 2026 — A3.2 private database RPC implementation
+
+- Added `supabase/migrations/20261222100000_agri_a32_private_device_ingestion_rpcs.sql` with `lookup_device_credential_verifier` and `ingest_device_batch`.
+- Added `supabase/tests/agri_a32_private_rpc_contract.sql` for role ACLs, postgres ownership, SECURITY DEFINER, empty search_path and no direct service_role table privileges.
+- Both functions are postgres-owned SECURITY DEFINER with empty search_path and explicit service_role JWT role checks. The migration revokes schema access from PUBLIC/anon/authenticated, grants schema USAGE only to service_role, and grants EXECUTE on only the two RPCs.
+- Ingestion resolves trusted device, installation, published monitoring capability, active sensor dataset, latest verified rights assertion, current controller/steward and matching active retention control. It validates channel definitions, writes observation/receipt pairs atomically and uses per-device/message advisory locks.
+- Branch commits: migration `6509a857` (subsequently hardened through `5b2cc0c`), SQL test `5d0bef1` (subsequently expanded through `e2a233b`), report `bfc34de`.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+- Not run: PostgreSQL migration execution, SQL ACL test, behavioral/concurrency tests. No production migration, secrets, credentials, Edge wiring or deployment.
+- PostgREST dependency: `agri_tech_lab` is absent from the current repository API-exposed schema list. Add it in a separately reviewed config/deployment change before calling these RPCs through PostgREST; grants must remain service_role-only.
+- Next: run the migration and contract test in the local disposable PostgreSQL fixture, then add behavior tests and fix any discovered issues before seeking production approval.
 
 ## Purpose
 
