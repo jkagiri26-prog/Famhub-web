@@ -473,3 +473,14 @@ Production migration `20261222064400_agri_device_credential_pepper_key_version` 
 No pepper secret, credential issuance, device registration, active endpoint or deployment was created. Deno tests remain outstanding. Next work is the narrow credential lookup adapter and transactional ingestion gateway; endpoint must remain fail-closed until authoritative device, installation, capability, dataset, rights and retention checks are implemented.
 
 **Report:** `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-release-2026-12-22.md`.
+
+
+### Agritech A3.2 — private RPC adapter (22 December 2026)
+
+**Status:** Edge-side RPC adapters implemented on `Assistant_workspace`; database transaction functions and active endpoint remain unimplemented.
+
+The credential lookup adapter calls only the proposed private verifier RPC. The ingestion adapter calls only the proposed transactional batch RPC. The handler computes canonical payload hashes server-side. Live production ACL inspection confirms no service_role schema USAGE or direct Agritech table privileges; the design preserves table isolation and proposes only two narrowly granted RPCs. The entrypoint remains a fail-closed 503 placeholder.
+
+The database RPC contract is documented at `docs/architecture/agritech-a32-server-rpc-contract.md`. Remaining blockers are a versioned monitoring channel/unit schema in published capability definitions and finalized active-dataset retention semantics. Deno tests and disposable SQL behavior tests remain outstanding.
+
+**Report:** `docs/assistant_workspace/reports/agritech-a32-server-rpc-adapter-implementation-2026-12-22.md`.
