@@ -76,6 +76,26 @@ For a given device and message ID:
 - Different payload hash: return a conflict and record a sanitized security event; never overwrite the original.
 - Concurrent retries: resolve through the unique constraints and a single transaction, not a read-then-write race.
 
+
+### 3.4 Canonical payload hash
+
+The per-observation payload hash is an unkeyed SHA-256 digest over UTF-8 canonical JSON with this fixed property order:
+
+1. `protocolVersion` (currently `1`)
+2. `sourceMessageId`
+3. `observedAt` (the validated RFC3339 string exactly as received)
+4. `sourceSequence` (explicit `null` when absent)
+5. `channelKey`
+6. `value` (finite JSON number; normalize negative zero to zero)
+7. `unitCode`
+8. `reportedQuality` (explicit `null` when absent)
+
+The hash deliberately excludes `batchId`, server `receivedAt`, receipt IDs and the trusted device ID. The idempotency identity is the pair `(trusted device_id, source_message_id)`; the device ID scopes the unique key, while the payload hash determines same-payload retry versus changed-payload conflict. Timestamp text is included exactly, so changing its offset/format representation changes the payload hash even if it denotes the same instant.
+
+This SHA-256 hash is only for payload equality and is not device authentication. Authentication remains the separate HMAC-SHA-256 keyed bearer-verifier design in section 4.
+
+The current production schema already has unique indexes on `telemetry_observations(device_id, source_message_id)` and `device_ingestion_receipts(device_id, source_message_id)`, plus a unique receipt-to-observation reference. The future gateway must use those constraints inside one transaction: first insert or resolve the unique observation identity, compare the stored hash on conflict, return the existing receipt for an exact retry, and return a conflict for a changed payload. It must not rely on an unlocked read-then-write sequence.
+
 ## 4. Authentication and credential lifecycle
 
 - Issue cryptographically random, high-entropy device credentials individually. Reveal raw secret material once at provisioning and never store it in plaintext.
