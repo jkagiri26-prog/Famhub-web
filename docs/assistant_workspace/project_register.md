@@ -394,3 +394,8 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Added `supabase/functions/agri-device-ingest/{contract.ts,handler.ts,handler_test.ts,index.ts}`. Handler has bounded request reads, strict protocol parser, provisional custom device Authorization header, HMAC-SHA-256 verifier, constant-time comparison, key-version pepper interface, synthetic tests and a transaction-only gateway interface.
 - `index.ts` is a fail-closed 503 placeholder; there is no DB adapter, managed secret integration, transactional RPC, key-version schema field or deployment.
 - Static source checks passed; Deno tests/TypeScript compilation not run because Deno is unavailable. Do not call this a working ingestion endpoint.
+### A3.2 handler hardening — 22 December 2026
+
+- Strict RFC3339 timestamps with explicit timezone; JSON content-type enforcement; bounded streaming body; exact gateway outcome IDs and allowlisted response codes; no receipt IDs or arbitrary DB diagnostics returned.
+- 14 synthetic Deno tests authored; static checks pass. Runtime tests and compilation not run because Deno is unavailable.
+- Endpoint remains a fail-closed 503 placeholder. No DB/secret adapter or deployment.
