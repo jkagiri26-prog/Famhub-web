@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Branch:** Assistant_workspace  
-**Status:** Base production SQL RPC migration and ACL contract are deployed; strict-cardinality follow-up is locally validated but not production-applied. Disposable PostgreSQL behavioural/concurrency tests passed on a cloned fixture. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
+**Status:** Base production SQL RPC migration and ACL contract are deployed. The amended strict-cardinality follow-up and disposable PostgreSQL behavioural/concurrency/concurrency-race tests are locally validated on a cloned fixture, but the follow-up is not production-applied. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
 
 ## Files
 
@@ -231,3 +231,33 @@ A further static review identified a race not covered by the earlier local test 
 The follow-up migration was amended on `Assistant_workspace` to lock the complete set of device capability mappings and their referenced capability versions/definitions (`FOR SHARE OF dc, cv, cd`) before per-observation channel resolution. The ingestion function already holds `FOR UPDATE` on the parent device row; the immediate FK relationship prevents a concurrent new mapping row for that device from being inserted while this transaction holds that parent lock. The SQL source contract test now checks that the complete-set lock appears before the per-observation mapping loop and is scoped to the device.
 
 **Important validation boundary:** The earlier disposable PostgreSQL behavioural tests passed against the previous revision of `20261222140000`. The new complete-set locking amendment has been committed but has **not yet been applied to the disposable clone or executed**. Its concurrency behaviour, SQL parsing and updated source-contract test are pending local validation. The production migration ledger still does not contain `20261222140000`; no production change was made. Do not recommend or apply this migration to production until the amended revision is re-applied and tested, including a two-session attempt to change a nonmatching existing mapping to `available` while ingestion holds the complete-set lock.
+
+
+## Final amended strict-cardinality concurrency validation — 22 December 2026
+
+The amended repository revision of `20261222140000_agri_a32_strict_mapping_cardinality.sql` was applied successfully to the disposable Termux PostgreSQL clone `agri_a32_validation_20261222`. The updated SQL source contract test also completed successfully (`BEGIN`, `DO`, `ROLLBACK`).
+
+### Full mapping-set lock race
+
+- Created a second synthetic, published monitoring capability with an overlapping `soil.moisture` channel and attached it to the synthetic device with mapping runtime status `unavailable`.
+- Session A began a valid ingestion for `a32-message-0012` and kept its transaction open after the RPC returned.
+- Session B attempted to update the second existing mapping from `unavailable` to `available`. The update remained blocked while Session A held the ingestion transaction.
+- After Session A committed, Session B's update completed (`UPDATE 1`). This demonstrates the complete mapping-set lock blocks a concurrent eligibility change until ingestion commits.
+- The two mappings were then independently queried and both confirmed `available` with published capability versions.
+
+### Ambiguous channel rejection and persistence checks
+
+- A fresh ingestion for `a32-message-0013`, using the overlapping `soil.moisture` channel, returned `{"code":"ambiguous_channel","status":"rejected","source_message_id":"a32-message-0013"}`.
+- Receipt query confirmed `a32-message-0012` is `accepted` and `a32-message-0013` is `rejected`.
+- Observation query returned exactly one row for `a32-message-0012`, linked to the original capability version `00000000-0000-4000-8000-00000000a331`, channel `soil.moisture`, value `55.0`, unit `%`. No observation exists for rejected message `a32-message-0013`.
+
+### Validation boundary
+
+- The amended migration application and updated contract test passed on the disposable PostgreSQL 18.6 clone.
+- The full-set row-lock race was exercised with two live PostgreSQL sessions and observed to block until commit.
+- The ambiguous-channel rejection and receipt/observation persistence outcomes were verified against the clone.
+- This is not a clean-room full migration replay, hosted PostgreSQL 17 test, PostgREST request, Supabase Auth-session test, or deployed Edge Function test.
+- Production migration ledger still does **not** include `20261222140000`. No production changes were made. Do not apply the follow-up migration without separate explicit production approval.
+- Deno suites, hosted Data API schema exposure, actual PostgREST secret-key role-claim path, pepper secret provisioning, and Edge deployment remain outstanding.
+
+This section supersedes the earlier statement in this report that the amended complete-set locking revision had not yet been applied or tested. Earlier behavioral tests remain scoped to the disposable clone and their respective revisions.
