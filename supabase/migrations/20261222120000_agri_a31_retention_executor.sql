@@ -452,16 +452,8 @@ GRANT EXECUTE ON FUNCTION agri_tech_lab.process_dataset_deletion_batch(integer) 
 
 -- A single database-owned schedule. It can only consume requests already
 -- approved by the existing human governance workflow.
-DO $schedule$
-DECLARE v_job_id bigint;
-BEGIN
-  SELECT jobid INTO v_job_id FROM cron.job
-  WHERE jobname='agri-dataset-retention-executor';
-  IF v_job_id IS NOT NULL THEN PERFORM cron.unschedule(v_job_id); END IF;
-  PERFORM cron.schedule('agri-dataset-retention-executor','*/15 * * * *',
-    'select agri_tech_lab.process_dataset_deletion_batch(500);');
-END;
-$schedule$;
+SELECT cron.schedule('agri-dataset-retention-executor','*/15 * * * *',
+  'select agri_tech_lab.process_dataset_deletion_batch(500);');
 
 COMMENT ON TABLE agri_tech_lab.dataset_deletion_execution_runs IS
   'Private checkpoint/manifest for bounded dataset retention execution. The deletion request remains the governance authority; rejected device receipts are excluded because they are not dataset-attributed.';
