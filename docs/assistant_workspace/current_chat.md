@@ -2241,3 +2241,16 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 
 - Follow-up design precision: use the existing A2.7T primitives rather than inventing a second session mechanism. The proposed narrow fix is a session-row `FOR SHARE` lock followed by the existing active profile/owner/membership checks and an exact `core.get_active_entity() = represented Entity` guard inside `assert_sharing_signatory(uuid)`. This one shared guard covers all seven wrappers and follows the A2.7T session→profile→context lock order. Behavioral validation must use real Auth sessions and include a context-switch race; GUC-only tests are insufficient.
 - Latest A2.7S report commit: `0561210177873da6c64ab11e70060627db5fb4fe`.
+
+
+## 22 December 2026 — shared sharing-signatory guard drafted
+
+- Inspected the live production definition of `agri_tech_lab.assert_sharing_signatory(uuid)` read-only. It was postgres-owned, pinned to an empty search_path and owner-only, but checked the represented Entity's ownership/membership without requiring that Entity to equal the caller's A2.7T session-bound active Entity.
+- Added branch-only SQL draft: `docs/assistant_workspace/sql-drafts/agri-tech-sharing-signatory-session-guard.sql`.
+- Added source/ACL contract: `supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql`.
+- Draft enforces session-row `FOR SHARE` lock first, then active profile lock, exact `core.get_active_entity()` match, canonical Entity owner and active membership. Existing public RPC signatures and canonical-owner signing model remain unchanged.
+- Draft commit: `6ab6763009fc173ae12f56284c918921d97f6056`; test commit: `29e928104269e17d3a97664da31d02668869c0a8`.
+- No production changes. Neither draft nor test has been executed against a database.
+- Supabase CLI and local repository checkout are not available in this connected environment. To preserve the required migration workflow, SQL is stored as a clearly labelled draft, not assigned a fabricated migration timestamp. On a local checkout: run `supabase migration new agri_tech_lab_sharing_signatory_session_guard`, copy in the draft SQL, then run disposable contract and real Auth-session integration tests.
+- Supabase changelog reviewed through 22 Dec; no relevant breaking change affects this Postgres function change. Supabase docs reaffirm empty pinned search_path and explicit schema qualification for SECURITY DEFINER functions.
+- Latest A2.7S report commit: `568d821bababbb8bf71ebf3ba94d469bcb08b7dd`.
