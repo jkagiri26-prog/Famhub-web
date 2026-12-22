@@ -4,12 +4,12 @@
 -- Rejected receipts are deliberately excluded: they have no trusted dataset FK.
 BEGIN;
 
-DO $$
+DO $role$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='agri_retention_executor') THEN
     CREATE ROLE agri_retention_executor NOLOGIN NOINHERIT;
   END IF;
-END $;
+END $role$;
 
 -- Only the database administrator may assume this NOLOGIN role to assign
 -- ownership to the worker function; no application role is a member.
