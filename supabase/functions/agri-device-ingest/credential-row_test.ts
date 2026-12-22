@@ -3,7 +3,7 @@ import { mapDeviceCredentialRow } from "./credential-row.ts";
 
 const validRow = {
   credential_key_id: "device-key-0001",
-  verifier_hash: "\\\\x" + "ab".repeat(32),
+  verifier_hash: "\\x" + "ab".repeat(32),
   verifier_key_version: "v1",
   lifecycle_status: "active",
   expires_at: null,
@@ -23,6 +23,6 @@ Deno.test("credential row rejects missing or malformed pepper version", () => {
 });
 
 Deno.test("credential row rejects malformed verifier bytes and timestamps", () => {
-  assertEquals(mapDeviceCredentialRow({ ...validRow, verifier_hash: "\\\\x1234" }), null);
+  assertEquals(mapDeviceCredentialRow({ ...validRow, verifier_hash: "\\x1234" }), null);
   assertEquals(mapDeviceCredentialRow({ ...validRow, expires_at: "not-a-date" }), null);
 });
