@@ -2353,3 +2353,17 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Critical Supabase security findings still include RLS-disabled tables in other schemas and security-definer views; this Agritech-only change does not resolve those.
 - Remaining A2.7S candidates (dataset rights-holder INSERT guard and session-bound sharing-signatory guard) remain unapplied pending disposable behavioral validation. A3.2 handler remains fail-closed and is not deployed.
 - Report: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+
+
+## 22 December 2026 — A2.7S dataset rights and session-bound signatory guards applied
+
+- Dataset grant guard applied to production as migration version `20261222051527`; repository migration filename is aligned at `supabase/migrations/20261222051527_agri_tech_lab_dataset_verified_rights_guard.sql`.
+- New dataset grants now require `rights_status = 'verified'`, a non-null recorded `rights_holder_entity_id`, and exact equality between that rights-holder Entity and `NEW.granting_entity_id`. Existing agreement-version, party, acceptance and scope checks remain; the companion `guard_dataset_access_grant()` still enforces grantor-role and lifecycle INSERT/UPDATE checks.
+- Dataset guard catalog contract executed against production successfully. Postflight: both INSERT and companion INSERT/UPDATE triggers are attached; anon/authenticated/service_role EXECUTE is false on both helpers. Production currently has 0 dataset rows and 0 grants.
+- PR #49 merged the migration/test; PR #50 aligned the migration filename to Supabase's actual applied version. Main follow-up merge commit: `f316b4c2373ee3735305043552029d967ecb1bd6`.
+- Session-bound sharing signatory guard applied as migration version `20261222051711`; repository filename aligned at `supabase/migrations/20261222051711_agri_tech_lab_session_bound_sharing_signatory.sql`.
+- The signatory helper now requires the live Auth session, active profile, exact active Entity from `core.get_active_entity()`, canonical Entity ownership and active membership. It follows the existing context-writer lock order: Auth session -> profile -> context resolution -> Entity -> membership.
+- Production catalog contract executed successfully: helper remains postgres-owned SECURITY DEFINER with empty pinned search_path; anon/authenticated/service_role EXECUTE denied; all seven sharing RPC wrappers retain authenticated-only access and reach the helper directly or through the shared transition helper. Production currently has 0 sharing versions and 0 acceptances.
+- PR #51 merged the guard/test; PR #52 aligned the migration filename to the actual applied version. Main follow-up merge commit: `d25a479c2a7d7daa672abeab236377f68fc66f2b`.
+- Validation boundary: catalog/source contracts and production postflight passed. Real authenticated session lifecycle, concurrent context-switch/signature races, and behavioural INSERT scenarios were not exercised; no claim of runtime Auth integration testing is made.
+- Next A2.7S step: reconcile the remaining trigger/foreign-key graph and decide whether membership loss should suspend existing role assignments or only deny access while membership is absent. Then return to A3.2 simulator/idempotency work; do not deploy the fail-closed ingestion placeholder.
