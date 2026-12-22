@@ -131,7 +131,7 @@ BEGIN
      OR p_batch ->> 'protocolVersion' IS DISTINCT FROM '1'
      OR pg_catalog.jsonb_typeof(p_batch -> 'batchId') IS DISTINCT FROM 'string'
      OR length(p_batch ->> 'batchId') NOT BETWEEN 1 AND 128
-     OR p_batch ->> 'batchId' !~ '^[A-Za-z0-9._:-]+
+     OR p_batch ->> 'batchId' !~ '^[A-Za-z0-9._:-]+$' THEN
      OR pg_catalog.jsonb_typeof(p_batch -> 'observations') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(p_batch -> 'observations') NOT BETWEEN 1 AND 32
      OR pg_catalog.jsonb_array_length(p_payload_hashes)
@@ -214,7 +214,8 @@ BEGIN
     SELECT 1
     FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
     WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
-       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+       OR c.value ->> 'key' IS NULL
+       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
@@ -911,7 +912,8 @@ COMMIT;
     SELECT 1
     FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
     WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
-       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+       OR c.value ->> 'key' IS NULL
+       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
