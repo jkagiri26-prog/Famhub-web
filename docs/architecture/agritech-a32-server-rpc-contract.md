@@ -1,6 +1,6 @@
 # Agritech A3.2 — Private database RPC contract
 
-**Status:** Repository design and Edge-side RPC adapters prepared; database RPCs are not implemented or deployed.  
+**Status:** Repository design, Edge-side RPC adapters, SQL RPC migration and ACL contract test are authored on Assistant_workspace; disposable PostgreSQL execution, production migration and deployment remain outstanding.  
 **Date:** 22 December 2026  
 **Related:** `docs/architecture/agritech-a32-secure-device-ingestion-contract.md`
 
@@ -172,19 +172,25 @@ The adapters are deliberately not wired into `index.ts`. That entrypoint remains
 
 ## 7. Current implementation status
 
-Prepared on `Assistant_workspace`:
+Authored on `Assistant_workspace`:
 - Edge-side PostgREST RPC client and strict credential-store/gateway adapters;
 - server-computed canonical payload hashes forwarded with the batch;
-- adapter tests for RPC paths, headers, payload shape, malformed rows/outcomes and generic failure handling.
+- adapter tests for RPC paths, headers, payload shape, malformed rows/outcomes and generic failure handling;
+- migration `20261222100000_agri_a32_private_device_ingestion_rpcs.sql` defining both private RPCs and the exact service-role schema/function grants;
+- SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql`;
+- implementation report `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
 
-Not implemented:
-- SQL RPC functions and their ACL migration;
-- canonical capability channel schema and publication validation;
-- finalized active-dataset retention semantics;
-- disposable PostgreSQL behavioral tests;
-- secret provisioning, credentials, endpoint wiring or deployment.
+The SQL implementation rechecks credential/device/installation/capability/dataset/rights/stewardship/retention state server-side. It validates the versioned telemetry channel definition, writes accepted observation+receipt pairs atomically, records sanitized rejection receipts, and uses transaction-scoped advisory locks for message idempotency. Only the `available` monitoring runtime state is accepted. Same-hash retries return `duplicate` with `duplicate_payload`; changed hashes return `conflict`.
 
-**Next:** settle the channel-definition and retention-ingestion subcontracts, then implement both RPCs in a disposable database before requesting any production approval.
+Not yet verified or released:
+- Migration parsing/execution and behavioral tests in a disposable PostgreSQL database;
+- PostgREST schema exposure for `agri_tech_lab` (the current repository `supabase/config.toml` does not list it as an exposed API schema; the API must expose the schema for the adapter's profile headers, while grants continue to deny anon/authenticated);
+- catalogue review enforcement of the same channel-definition contract;
+- secret provisioning, credential issuance, Edge entrypoint wiring, deployment or activation.
+
+No production schema, grants, secrets or Edge Function settings were changed. The Edge entrypoint remains a fail-closed HTTP 503 placeholder.
+
+**Next:** run the migration and ACL test in a disposable local PostgreSQL fixture, add behavioral tests, and resolve any SQL/runtime issues before requesting separate production approval.
 
 
 ## 8. Supabase API-key compatibility
@@ -194,3 +200,8 @@ The Edge adapter accepts one server-only API key as `serverApiKey`. Prefer the c
 For temporary compatibility only, a legacy `service_role` JWT may be sent in both `apikey` and `Authorization: Bearer`. Supabase documentation states legacy `service_role` keys are supported only through the end of 2026, so new wiring should prefer `SUPABASE_SECRET_KEYS` and should not depend on the legacy environment variable.
 
 The device-facing Edge Function must disable platform JWT verification only when the custom device-credential handler is wired and tested; the handler itself must authenticate every request before calling either privileged RPC. Until then, the placeholder remains 503.
+
+
+## 9. PostgREST schema exposure dependency
+
+The Edge adapters use `Accept-Profile` and `Content-Profile` set to `agri_tech_lab`. The current repository Supabase API schema list does not include this schema. Before the adapters can call these RPCs through PostgREST, the schema must be added to the API-exposed schema list in a separately reviewed configuration change. Exposure is not authorization: this migration explicitly revokes schema access from PUBLIC, anon and authenticated, then grants USAGE only to service_role; the two exact RPCs alone receive service_role EXECUTE. No table grants or client policies are added. Verify the hosted Data API schema configuration before wiring the Edge Function.
