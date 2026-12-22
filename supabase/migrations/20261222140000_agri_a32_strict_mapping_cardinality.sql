@@ -112,75 +112,6 @@ BEGIN
     AND i.ended_at IS NULL
   FOR UPDATE;
 
-  SELECT pg_catalog.count(*) INTO v_count
-  FROM agri_tech_lab.device_capabilities AS dc
-  JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
-  JOIN agri_tech_lab.capability_definitions AS cd
-    ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
-  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
-    AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available';
-  IF v_count <> 1 THEN
-    RAISE EXCEPTION 'monitoring capability unavailable' USING ERRCODE = '55000';
-  END IF;
-  SELECT cv.* INTO STRICT v_capability
-  FROM agri_tech_lab.device_capabilities AS dc
-  JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
-  JOIN agri_tech_lab.capability_definitions AS cd
-    ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
-  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
-    AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available'
-  FOR SHARE OF dc, cv, cd;
-
-  v_definition := v_capability.definition;
-  IF pg_catalog.jsonb_typeof(v_definition) IS DISTINCT FROM 'object'
-     OR pg_catalog.jsonb_typeof(v_definition -> 'schema_version') IS DISTINCT FROM 'number'
-     OR v_definition ->> 'schema_version' IS DISTINCT FROM '1'
-     OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry') IS DISTINCT FROM 'object'
-     OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry' -> 'channels') IS DISTINCT FROM 'array'
-     OR pg_catalog.jsonb_array_length(v_definition -> 'telemetry' -> 'channels') < 1
-     OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS keys(key)
-       WHERE keys.key <> ALL (ARRAY['schema_version','telemetry'])
-     )
-     OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS keys(key)
-       WHERE keys.key <> ALL (ARRAY['channels'])
-     ) THEN
-    RAISE EXCEPTION 'capability definition unavailable' USING ERRCODE = '55000';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1
-    FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
-    WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
-       OR c.value ->> 'key' IS NULL
-       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
-       OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
-       OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
-       OR EXISTS (
-         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS keys(key)
-         WHERE keys.key <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
-       )
-       OR EXISTS (
-         SELECT 1
-         FROM pg_catalog.jsonb_array_elements(c.value -> 'unit_codes') AS u(value)
-         WHERE pg_catalog.jsonb_typeof(u.value) IS DISTINCT FROM 'string'
-            OR u.value #>> '{}' !~ '^[A-Za-z0-9._%/-]{1,32}$'
-       )
-       OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
-          <> (SELECT pg_catalog.count(DISTINCT u.value) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
-       OR (c.value ? 'minimum' AND pg_catalog.jsonb_typeof(c.value -> 'minimum') <> 'number')
-       OR (c.value ? 'maximum' AND pg_catalog.jsonb_typeof(c.value -> 'maximum') <> 'number')
-       OR (c.value ? 'minimum' AND c.value ? 'maximum'
-           AND (c.value ->> 'minimum')::numeric > (c.value ->> 'maximum')::numeric)
-  ) OR EXISTS (
-    SELECT 1
-    FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
-    GROUP BY c.value ->> 'key'
-    HAVING pg_catalog.count(*) > 1
-  ) THEN
-    RAISE EXCEPTION 'capability channel contract invalid' USING ERRCODE = '55000';
-  END IF;
 
   SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.dataset_registry AS ds
@@ -304,35 +235,131 @@ BEGIN
     v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
     v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
 
+    v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
+    v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
+
     IF v_source_message_id IS NULL OR pg_catalog.length(v_source_message_id) NOT BETWEEN 1 AND 128
        OR v_source_message_id !~ '^[A-Za-z0-9._:-]+$'
-       OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,4}$'
+       OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,4}$'
        OR v_unit_code IS NULL OR v_unit_code !~ '^[A-Za-z0-9._%/-]{1,32}$'
        OR v_quality NOT IN ('good','suspect','invalid','unknown')
        OR (v_source_sequence IS NOT NULL AND v_source_sequence <= 0) THEN
       v_status := 'rejected';
       v_code := 'invalid_measurement';
     ELSE
-      SELECT c.value INTO v_channel
-      FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
-      WHERE c.value ->> 'key' = v_channel_key;
-      IF NOT FOUND OR (
-        SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
-        WHERE c.value ->> 'key' = v_channel_key
-      ) <> 1 OR NOT EXISTS (
-        SELECT 1 FROM pg_catalog.jsonb_array_elements_text(v_channel -> 'unit_codes') AS u(value)
-        WHERE u.value = v_unit_code
-      ) THEN
+      SELECT pg_catalog.count(*) INTO v_count
+      FROM agri_tech_lab.device_capabilities AS dc
+      JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
+      JOIN agri_tech_lab.capability_definitions AS cd
+        ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
+      CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(
+        CASE
+          WHEN pg_catalog.jsonb_typeof(cv.definition -> 'telemetry' -> 'channels') = 'array'
+            THEN cv.definition -> 'telemetry' -> 'channels'
+          ELSE '[]'::jsonb
+        END
+      ) AS ch(value)
+      WHERE dc.device_id = v_device.id
+        AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
+        AND cv.interaction_kind = 'monitoring'
+        AND dc.runtime_status = 'available'
+        AND ch.value ->> 'key' = v_channel_key;
+
+      IF v_count = 0 THEN
         v_status := 'rejected';
         v_code := 'unsupported_channel';
-      ELSIF (v_channel ? 'minimum' AND v_value < (v_channel ->> 'minimum')::numeric)
-         OR (v_channel ? 'maximum' AND v_value > (v_channel ->> 'maximum')::numeric)
-         OR v_quality = 'invalid' THEN
+      ELSIF v_count > 1 THEN
         v_status := 'rejected';
-        v_code := 'invalid_measurement';
+        v_code := 'ambiguous_channel';
       ELSE
-        v_status := 'accepted';
-        v_code := NULL;
+        SELECT cv.* INTO STRICT v_capability
+        FROM agri_tech_lab.device_capabilities AS dc
+        JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
+        JOIN agri_tech_lab.capability_definitions AS cd
+          ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
+        CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(
+          CASE
+            WHEN pg_catalog.jsonb_typeof(cv.definition -> 'telemetry' -> 'channels') = 'array'
+              THEN cv.definition -> 'telemetry' -> 'channels'
+            ELSE '[]'::jsonb
+          END
+        ) AS ch(value)
+        WHERE dc.device_id = v_device.id
+          AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
+          AND cv.interaction_kind = 'monitoring'
+          AND dc.runtime_status = 'available'
+          AND ch.value ->> 'key' = v_channel_key
+        FOR SHARE OF dc, cv, cd;
+
+  v_definition := v_capability.definition;
+  IF pg_catalog.jsonb_typeof(v_definition) IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(v_definition -> 'schema_version') IS DISTINCT FROM 'number'
+     OR v_definition ->> 'schema_version' IS DISTINCT FROM '1'
+     OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry') IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry' -> 'channels') IS DISTINCT FROM 'array'
+     OR pg_catalog.jsonb_array_length(v_definition -> 'telemetry' -> 'channels') < 1
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['schema_version','telemetry'])
+     )
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['channels'])
+     ) THEN
+    RAISE EXCEPTION 'capability definition unavailable' USING ERRCODE = '55000';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+    WHERE pg_catalog.jsonb_typeof(c.value) IS DISTINCT FROM 'object'
+       OR c.value ->> 'key' IS NULL
+       OR c.value ->> 'key' !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+       OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
+       OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
+       OR EXISTS (
+         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS keys(key)
+         WHERE keys.key <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM pg_catalog.jsonb_array_elements(c.value -> 'unit_codes') AS u(value)
+         WHERE pg_catalog.jsonb_typeof(u.value) IS DISTINCT FROM 'string'
+            OR u.value #>> '{}' !~ '^[A-Za-z0-9._%/-]{1,32}$'
+       )
+       OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
+          <> (SELECT pg_catalog.count(DISTINCT u.value) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
+       OR (c.value ? 'minimum' AND pg_catalog.jsonb_typeof(c.value -> 'minimum') <> 'number')
+       OR (c.value ? 'maximum' AND pg_catalog.jsonb_typeof(c.value -> 'maximum') <> 'number')
+       OR (c.value ? 'minimum' AND c.value ? 'maximum'
+           AND (c.value ->> 'minimum')::numeric > (c.value ->> 'maximum')::numeric)
+  ) OR EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+    GROUP BY c.value ->> 'key'
+    HAVING pg_catalog.count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'capability channel contract invalid' USING ERRCODE = '55000';
+  END IF;
+
+        SELECT c.value INTO v_channel
+        FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+        WHERE c.value ->> 'key' = v_channel_key;
+        IF NOT FOUND OR NOT EXISTS (
+          SELECT 1 FROM pg_catalog.jsonb_array_elements_text(v_channel -> 'unit_codes') AS u(value)
+          WHERE u.value = v_unit_code
+        ) THEN
+          v_status := 'rejected';
+          v_code := 'unsupported_channel';
+        ELSIF (v_channel ? 'minimum' AND v_value < (v_channel ->> 'minimum')::numeric)
+           OR (v_channel ? 'maximum' AND v_value > (v_channel ->> 'maximum')::numeric)
+           OR v_quality = 'invalid' THEN
+          v_status := 'rejected';
+          v_code := 'invalid_measurement';
+        ELSE
+          v_status := 'accepted';
+          v_code := NULL;
+        END IF;
       END IF;
     END IF;
 
