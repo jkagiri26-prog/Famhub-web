@@ -2771,3 +2771,17 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - `core.entity_context_sessions` has broad anon/authenticated/service_role SELECT/INSERT/UPDATE/DELETE grants, while RLS has only authenticated SELECT scoped to own profile/current session and no anon or DML policies. Grants should be reduced to the intended RPC/policy model.
 - No grants, schema privileges, policies, rows, secrets or production configuration were changed.
 - Report: `docs/assistant_workspace/reports/agritech-core-anon-definer-review-2026-12-22.md`.
+
+
+## 22 December 2026 — Core context least-privilege ACL proposal
+
+- Reviewed current Flutter call paths and the session-bound context migration before drafting changes.
+- Confirmed the app calls `core.has_permission(text)` through an authenticated Supabase client, so authenticated EXECUTE is retained on all four audited context functions.
+- Confirmed authenticated app workflows call `users.*` RPCs and read selected `users` / `core` tables; the proposal preserves schema USAGE and does not revoke unrelated table grants.
+- The app context writer uses authenticated `users.*` RPCs and does not directly mutate `core.entity_context_sessions`. Draft therefore removes anon table access and authenticated direct DML while preserving authenticated SELECT and its session-bound RLS policy.
+- Service-role context-table grants are deliberately unchanged pending an Edge/backend consumer audit.
+- Added proposal-only SQL: `supabase/proposed/20261222_core_context_least_privilege_acl.sql`.
+- Added read-only contract test: `supabase/tests/core_context_least_privilege_acl_test.sql`. It has not been executed; requires a disposable Supabase environment.
+- Report: `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`.
+- Commits: proposal `10c3b8355f0eaa1a63a861deb21be993a445232d`; contract test `97335ee6715e08861207bbcf0f9c40bee6c9d39b`; report `ce33e30953afa6395ee2ec2e09d7ec42d7d697ba`.
+- No production permissions, schema settings, rows, functions, secrets, or API exposure were changed. No migration was created or applied.
