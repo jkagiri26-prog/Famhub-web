@@ -1,5 +1,6 @@
 name: Agritech Device Ingestion Tests
 # Keep this workflow independently triggerable for the A3.2 Edge contract suite.
+# Fresh runner-startup diagnostic after repository Actions settings review (2026-12-22).
 
 on:
   push:
