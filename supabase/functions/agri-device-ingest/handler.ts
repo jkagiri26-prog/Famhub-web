@@ -149,10 +149,17 @@ function sanitizeOutcomes(
   if (outcomes.length !== expected.size) return null;
   const seen = new Set<string>();
   const safe: DeviceIngestionOutcome[] = [];
+  const allowedCodes = [
+    "duplicate_payload", "message_id_conflict", "unsupported_channel",
+    "invalid_measurement", "timestamp_out_of_range", "mapping_unavailable",
+    "rights_unverified", "retention_blocked", "device_not_operational",
+    "rate_limited", "temporarily_unavailable",
+  ];
   for (const outcome of outcomes) {
     if (!expected.has(outcome.sourceMessageId) ||
         seen.has(outcome.sourceMessageId) ||
-        !["accepted", "duplicate", "rejected", "conflict"].includes(outcome.status)) {
+        !["accepted", "duplicate", "rejected", "conflict"].includes(outcome.status) ||
+        (outcome.code !== undefined && !allowedCodes.includes(outcome.code))) {
       return null;
     }
     seen.add(outcome.sourceMessageId);
