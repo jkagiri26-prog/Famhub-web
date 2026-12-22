@@ -2338,3 +2338,8 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - `index.ts` always returns 503; no DB adapter, secrets, RPC, schema grant, credential issuance or deployment exists.
 - Static source checks passed. Deno/TypeScript tests not run because Deno is unavailable; no runtime pass is claimed. Limits/header format remain provisional.
 - Full details: docs/assistant_workspace/reports/agritech-a32-secure-ingestion-gateway-design-2026-12-21.md.
+### A3.2 handler hardening follow-up
+
+- Added strict RFC3339 timestamp validation, JSON content-type enforcement, and response sanitization against arbitrary gateway/SQL diagnostics.
+- Gateway outcomes must match the submitted message IDs and a fixed status/rejection-code allowlist; internal receipt IDs are not exposed.
+- 14 Deno tests authored. Static source checks passed; no runtime test or TypeScript compile claimed (Deno unavailable).
