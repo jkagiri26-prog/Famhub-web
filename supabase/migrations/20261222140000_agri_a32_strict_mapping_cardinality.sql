@@ -247,6 +247,7 @@ BEGIN
     RAISE EXCEPTION 'dataset retention unavailable' USING ERRCODE = '55000';
   END IF;
   SELECT r.* INTO STRICT v_retention
+  FROM agri_tech_lab.dataset_retention_controls AS r
   WHERE r.dataset_id = v_dataset.id
     AND r.responsible_stewardship_link_id = v_steward.id
     AND NULLIF(pg_catalog.btrim(r.retention_policy_identifier), '') IS NOT NULL
