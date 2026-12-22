@@ -2317,3 +2317,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Acceptance uniqueness on (version_id, represented_entity_id) and (version_id, signatory_profile_id) supports the bilateral two-party activation count.
 - Extended supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql to assert all seven wrappers reach the guard and preserve ACL/configuration. Static-only; SQL not executed.
 - Report: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+## 22 December 2026 — dataset grant rights-holder validation
+
+- Found grant INSERT guard accepts rights states other than `unknown` and does not require `granting_entity_id` to equal the dataset's recorded rights holder.
+- `evaluate_authorization()` independently requires verified rights and exact rights-holder/grantor match, so the current issue is grant-record governance: a grant may be stored while unusable and could become eligible later after rights verification without a fresh grant decision. Production dataset_registry currently has zero rows.
+- Prepared `docs/assistant_workspace/sql-drafts/agri-tech-dataset-grant-verified-rights-guard.sql` and `supabase/tests/agri_tech_lab_dataset_grant_verified_rights_contract_test.sql`. Candidate only tightens INSERT; preserves UPDATE lifecycle path and existing SECURITY DEFINER/owner/search_path contract.
+- Static review only; no migration/runtime test or production change. Disposable tests should cover all rights states, exact/mismatched grantor, both grant bases and lifecycle updates.
+- Full details: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
