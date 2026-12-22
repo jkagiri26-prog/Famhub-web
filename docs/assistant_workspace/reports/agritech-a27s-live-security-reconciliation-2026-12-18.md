@@ -515,3 +515,19 @@ The acceptance table also has UNIQUE(version_id, represented_entity_id) and UNIQ
 Extended supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql to check all seven wrapper signatures, their authenticated-only ACL and pinned SECURITY DEFINER configuration, and the direct/indirect call chain to the session-bound signatory guard. Static source check only; test has not been executed. The branch-only helper replacement draft still needs to become a migration on a local checkout and pass real Auth-session/concurrency tests.
 
 No production function, ACL, data, RLS or deployment changes.
+## 22 December 2026 — dataset grant rights-holder fail-closed gap
+
+Function-level review found a difference between grant creation and authorization evaluation:
+
+- `guard_dataset_access_grant_agreement_integrity()` currently rejects a missing/unclassified dataset and `rights_status='unknown'`, but does not require `rights_status='verified'` and does not require `rights_holder_entity_id = NEW.granting_entity_id`.
+- The main `guard_dataset_access_grant()` validates dataset lifecycle/classification and the grantor's active accepted Agritech role assignment, but it does not close that rights-status/rights-holder gap.
+- `evaluate_authorization()` does fail closed: it requires `rights_status='verified'` and a non-null rights holder, and requires the grant's `granting_entity_id` to match that rights holder. Thus the inspected evaluator does not authorize a disputed/unverified dataset grant, but the database can store such an inactive grant. If rights later become verified, the previously stored grant may become eligible without a fresh grant-creation decision.
+
+This is a governance/lifecycle gap rather than a demonstrated current data-read bypass. Production `dataset_registry` currently has zero rows, so there is no affected live dataset/grant. The safer INSERT contract is to require verified rights and exact rights-holder/grantor equality at grant creation for both direct-authority and sharing-agreement bases. Existing UPDATE lifecycle path is intentionally retained so suspend/revoke/expiry transitions are not blocked by subsequent rights-state changes.
+
+Prepared branch-only candidate and test:
+
+- `docs/assistant_workspace/sql-drafts/agri-tech-dataset-grant-verified-rights-guard.sql` — replaces only `guard_dataset_access_grant_agreement_integrity()` and preserves its UPDATE early-return path, postgres owner, SECURITY DEFINER and empty pinned search_path.
+- `supabase/tests/agri_tech_lab_dataset_grant_verified_rights_contract_test.sql` — asserts verified rights, exact rights-holder/grantor match, internal ACL, trigger attachment and preserved UPDATE path.
+
+Static source review confirms the draft and contract cover the intended predicates. Neither has been executed; no migration timestamp was invented because Supabase CLI/local checkout is unavailable. Convert the draft through `supabase migration new` on a local checkout, then run a disposable behavioral test covering unknown, asserted, disputed and verified rights, wrong/matching grantor, direct-authority and agreement grant bases, plus revoke/suspend/expiry updates. No production changes.
