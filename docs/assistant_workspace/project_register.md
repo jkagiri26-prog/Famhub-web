@@ -380,3 +380,11 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 **Next:** finish A2.7S table classification and sharing RPC/session-context review, then implement policies/ACL changes only after disposable hosted-equivalent tests and explicit approval. A3.3–A3.5 runtime validation and A3.6 preflight remain open.
 
 - Follow-up schema-shape review classified all 37 Agritech tables into reference catalogue, device identity/credentials, resource/installation graph, role/authority governance, sharing agreements, dataset rights/stewardship, and telemetry/ingestion domains. This is preliminary classification only; table-specific owners, actions, scope predicates, lifecycle rules and negative tests remain to be defined before policy SQL.
+
+
+### Agritech A2.7S update — 22 December 2026
+
+- Complete 37-table RLS baseline inventory correction committed on `Assistant_workspace`; exact table parity statically checked.
+- Non-trigger SECURITY DEFINER review completed for 18 functions; all postgres-owned with pinned empty search_path; seven authenticated sharing wrappers; internal helpers owner-only.
+- Shared sharing-signatory guard drafted to enforce live Auth-session lock and exact active-Entity match. SQL draft: `docs/assistant_workspace/sql-drafts/agri-tech-sharing-signatory-session-guard.sql`; source/ACL contract: `supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql`.
+- Draft and contract test are repository-only and not yet database-executed. Production remains unchanged. Behavioral Auth-session and concurrency tests remain.
