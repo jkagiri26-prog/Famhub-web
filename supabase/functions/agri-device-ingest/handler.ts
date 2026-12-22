@@ -1,4 +1,5 @@
 import { isStrictTimestamp } from "./timestamp.ts";
+import { hashObservationPayload } from "./idempotency.ts";
 import {
   DEFAULT_DEVICE_INGESTION_LIMITS,
   DeviceIngestionUnavailableError,
@@ -269,10 +270,15 @@ export async function handleDeviceIngestionRequest(
 
     // The gateway must re-check credential revocation and all device/mapping/
     // rights/retention conditions inside the same transaction as the writes.
+    const payloadHashes = await Promise.all(batch.observations.map(async (observation) => ({
+      sourceMessageId: observation.sourceMessageId,
+      payloadHashHex: await hashObservationPayload(observation),
+    })));
     const outcomes = await deps.gateway.acceptBatch({
       credentialKeyId: auth.keyId,
       receivedAt: now.toISOString(),
       batch,
+      payloadHashes,
     });
     const safeOutcomes = sanitizeOutcomes(outcomes, batch);
     if (!safeOutcomes) {
