@@ -5,6 +5,7 @@ import {
   type CredentialVerifierRecord,
   type DeviceCredentialStore,
   type DeviceIngestionBatch,
+  type DeviceIngestionOutcome,
   type DeviceIngestionGateway,
   type DeviceIngestionLimits,
   type DevicePepperProvider,
@@ -68,6 +69,11 @@ function parseDeviceAuthorization(header: string | null): { keyId: string; secre
   return { keyId: match[1], secret: match[2] };
 }
 
+function isStrictTimestamp(value: string): boolean {
+  return /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value)
+    && Number.isFinite(Date.parse(value));
+}
+
 function parseBatch(value: unknown, limits: DeviceIngestionLimits): DeviceIngestionBatch | null {
   if (!isRecord(value) || !hasOnlyKeys(value, ["protocol_version", "batch_id", "observations"])) {
     return null;
@@ -105,7 +111,7 @@ function parseBatch(value: unknown, limits: DeviceIngestionLimits): DeviceIngest
         !/^[A-Za-z0-9._:-]+$/.test(messageId) ||
         seen.has(messageId) ||
         typeof observedAt !== "string" ||
-        !Number.isFinite(Date.parse(observedAt)) ||
+        !isStrictTimestamp(observedAt) ||
         (sequence !== undefined && sequence !== null &&
           (!Number.isSafeInteger(sequence) || (sequence as number) < 0)) ||
         typeof channel !== "string" ||
@@ -133,6 +139,30 @@ function parseBatch(value: unknown, limits: DeviceIngestionLimits): DeviceIngest
   }
 
   return { protocolVersion: 1, batchId: value.batch_id, observations };
+}
+
+function sanitizeOutcomes(
+  outcomes: DeviceIngestionOutcome[],
+  batch: DeviceIngestionBatch,
+): DeviceIngestionOutcome[] | null {
+  const expected = new Set(batch.observations.map((item) => item.sourceMessageId));
+  if (outcomes.length !== expected.size) return null;
+  const seen = new Set<string>();
+  const safe: DeviceIngestionOutcome[] = [];
+  for (const outcome of outcomes) {
+    if (!expected.has(outcome.sourceMessageId) ||
+        seen.has(outcome.sourceMessageId) ||
+        !["accepted", "duplicate", "rejected", "conflict"].includes(outcome.status)) {
+      return null;
+    }
+    seen.add(outcome.sourceMessageId);
+    safe.push({
+      sourceMessageId: outcome.sourceMessageId,
+      status: outcome.status,
+      ...(outcome.code ? { code: outcome.code } : {}),
+    });
+  }
+  return safe;
 }
 
 function isCredentialCurrentlyEligible(record: CredentialVerifierRecord, now: Date): boolean {
@@ -192,6 +222,9 @@ export async function handleDeviceIngestionRequest(
 
   const auth = parseDeviceAuthorization(req.headers.get("authorization"));
   if (!auth) return json(401, { ok: false, error: "invalid_device_credentials" });
+  if ((req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+    return json(415, { ok: false, error: "unsupported_media_type" });
+  }
 
   let rawBody: Uint8Array | null;
   try {
@@ -236,7 +269,11 @@ export async function handleDeviceIngestionRequest(
       receivedAt: now.toISOString(),
       batch,
     });
-    return json(202, { ok: true, outcomes });
+    const safeOutcomes = sanitizeOutcomes(outcomes, batch);
+    if (!safeOutcomes) {
+      return json(503, { ok: false, error: "device_ingestion_unavailable" });
+    }
+    return json(202, { ok: true, outcomes: safeOutcomes });
   } catch (error) {
     if (error instanceof InvalidDeviceCredentialError) {
       return json(401, { ok: false, error: "invalid_device_credentials" });
