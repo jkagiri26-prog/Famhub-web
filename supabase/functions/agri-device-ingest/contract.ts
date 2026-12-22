@@ -26,11 +26,23 @@ export type CredentialVerifierRecord = {
   revokedAt: string | null;
 };
 
+export type DeviceIngestionOutcomeCode =
+  | "duplicate_payload"
+  | "message_id_conflict"
+  | "unsupported_channel"
+  | "invalid_measurement"
+  | "timestamp_out_of_range"
+  | "mapping_unavailable"
+  | "rights_unverified"
+  | "retention_blocked"
+  | "device_not_operational"
+  | "rate_limited"
+  | "temporarily_unavailable";
+
 export type DeviceIngestionOutcome = {
   sourceMessageId: string;
   status: "accepted" | "duplicate" | "rejected" | "conflict";
-  receiptId?: string;
-  code?: string;
+  code?: DeviceIngestionOutcomeCode;
 };
 
 export interface DeviceCredentialStore {
