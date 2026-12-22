@@ -399,3 +399,11 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Strict RFC3339 timestamps with explicit timezone; JSON content-type enforcement; bounded streaming body; exact gateway outcome IDs and allowlisted response codes; no receipt IDs or arbitrary DB diagnostics returned.
 - 14 synthetic Deno tests authored; static checks pass. Runtime tests and compilation not run because Deno is unavailable.
 - Endpoint remains a fail-closed 503 placeholder. No DB/secret adapter or deployment.
+### A2.7S production baseline rollout — 22 December 2026
+
+- Applied production migration 20261222051057_agri_tech_lab_rls_baseline_hardening.
+- Postflight: 37/37 Agritech Lab base tables RLS-enabled; no policies or direct grants added; schema remains private.
+- Six postgres-owned SECURITY DEFINER trigger-only sharing functions now deny PUBLIC, anon, authenticated and service_role EXECUTE; all six remain attached across nine triggers.
+- Isolated main-branch PR #48 merged at 96d146192b3618d3c40c5991b9b3a759a6a9d8e9. Main migration and contract-test paths: supabase/migrations/20261222051057_agri_tech_lab_rls_baseline_hardening.sql and supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql.
+- This is an applied security baseline, not access enablement: no policies, grants, API exposure or ingestion endpoint were added.
+- Still pending: disposable behavioral validation for the dataset rights-holder guard and session-bound sharing-signatory guard; A3.2 Deno tests/runtime adapter/managed pepper and retention work.
