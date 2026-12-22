@@ -459,3 +459,6 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Report: `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-2026-12-22.md`.
 
 - Added strict `credential-row.ts` mapping and tests for database `verifier_hash bytea` plus `verifier_key_version` into the handler's credential record. Mapper rejects missing/invalid version labels and malformed verifier/timestamp values.
+
+
+- Additive DDL and contract assertions passed a production-schema `BEGIN … ROLLBACK` dry-run. Follow-up confirmed zero credential rows and no persisted `verifier_key_version` column; no production schema change was made.
