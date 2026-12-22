@@ -2572,3 +2572,15 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 
 
 - Follow-up CI run `51041069049` for the A3.2 strict-cardinality migration/test commit ended `startup_failure` before any job was created; no SQL test ran. Do not mark this test as passed.
+
+
+
+### A3.2 channel-scoped capability mapping — 22 December 2026
+
+- Review found the gateway incorrectly required exactly one monitoring capability across the entire device. Devices can have multiple published monitoring capabilities; observations must resolve by channel key.
+- Updated the repository-only follow-up migration `20261222140000_agri_a32_strict_mapping_cardinality.sql` to select and lock the exact published capability defining each observation channel. No match returns rejected `unsupported_channel`; multiple matches return rejected `ambiguous_channel`; exactly one match is attached to the accepted observation.
+- Updated the source contract test accordingly. Not applied to production or executed against PostgreSQL.
+- Read-only production catalog inspection confirms multiple device capability mappings are allowed, installation has one-active-episode partial uniqueness, retention is unique per dataset, and active stewardship links do not have uniqueness protection. Disposable tests must cover these cardinalities.
+- Fixture graph requires Entity, operational location, device, installation, capabilities, dataset, verified rights, stewardship, retention control and credential. No production writes were made.
+- CI DB workflow continues to fail before job creation; no runtime test pass claimed.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
