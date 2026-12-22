@@ -342,6 +342,9 @@ BEGIN
        OR pg_catalog.jsonb_typeof(v_observation -> 'value') IS DISTINCT FROM 'number'
        OR pg_catalog.jsonb_typeof(v_observation -> 'unitCode') IS DISTINCT FROM 'string'
        OR pg_catalog.jsonb_typeof(v_observation -> 'sourceSequence') NOT IN ('number','null')
+       OR (pg_catalog.jsonb_typeof(v_observation -> 'sourceSequence') = 'number'
+           AND ((v_observation ->> 'sourceSequence')::numeric <> pg_catalog.trunc((v_observation ->> 'sourceSequence')::numeric)
+             OR pg_catalog.abs((v_observation ->> 'sourceSequence')::numeric) > 9007199254740991))
        OR pg_catalog.jsonb_typeof(v_observation -> 'reportedQuality') NOT IN ('string','null')
        OR NOT (v_observation ? 'sourceSequence')
        OR NOT (v_observation ? 'reportedQuality')
@@ -1040,6 +1043,9 @@ COMMIT;
        OR pg_catalog.jsonb_typeof(v_observation -> 'value') IS DISTINCT FROM 'number'
        OR pg_catalog.jsonb_typeof(v_observation -> 'unitCode') IS DISTINCT FROM 'string'
        OR pg_catalog.jsonb_typeof(v_observation -> 'sourceSequence') NOT IN ('number','null')
+       OR (pg_catalog.jsonb_typeof(v_observation -> 'sourceSequence') = 'number'
+           AND ((v_observation ->> 'sourceSequence')::numeric <> pg_catalog.trunc((v_observation ->> 'sourceSequence')::numeric)
+             OR pg_catalog.abs((v_observation ->> 'sourceSequence')::numeric) > 9007199254740991))
        OR pg_catalog.jsonb_typeof(v_observation -> 'reportedQuality') NOT IN ('string','null')
        OR NOT (v_observation ? 'sourceSequence')
        OR NOT (v_observation ? 'reportedQuality')
