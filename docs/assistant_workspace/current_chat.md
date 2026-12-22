@@ -2416,3 +2416,14 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 
 
 - Additive DDL and contract assertions passed a production-schema `BEGIN … ROLLBACK` dry-run. Follow-up confirmed zero credential rows and no persisted `verifier_key_version` column; no production schema change was made.
+
+
+### A3.2 credential pepper key-version release — 22 December 2026
+
+- Production migration `20261222064400_agri_device_credential_pepper_key_version` applied to project `erbxiqdfjmqnoeyjupru`.
+- Postflight verified `verifier_key_version` is NOT NULL, has no default, and has the bounded lowercase version-label CHECK constraint. Production credential table remains empty.
+- The schema contract test passed against production inside `BEGIN … ROLLBACK`; this is not disposable-cluster validation.
+- Matching migration, contract test and release report merged to `main` via PR #53; merge commit `1011e786fd27317b9dfc578ec8f50b14c1c8e9e0`.
+- Release report: `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-release-2026-12-22.md`.
+- No pepper secret configured, credentials issued, device records created, or endpoint deployed/activated. The ingestion entrypoint remains fail-closed. Deno tests remain unrun.
+- Next A3.2 work: finish the credential lookup adapter and transactional gateway using the already prepared pepper provider and row mapper; preserve the passive-monitoring boundary and all device/installation/capability/dataset/rights/retention checks.
