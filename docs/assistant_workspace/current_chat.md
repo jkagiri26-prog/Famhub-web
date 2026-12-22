@@ -1,3 +1,12 @@
+
+
+## 22 December 2026 — A3.2 production Edge smoke test
+
+- User ran a safe GET request against the deployed production endpoint `/functions/v1/agri-device-ingest`.
+- Response body: `{"ok":false,"error":"method_not_allowed"}`. This is the expected handler response for GET and confirms the request reached the deployed handler's method guard.
+- This is an endpoint reachability/method-guard check only. It does not test device authentication, pepper retrieval, valid ingestion, or telemetry writes.
+- No credentials, secrets, device state, database records, or production settings were changed. `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no device credentials have been issued and no devices activated.
+- Production function remains ACTIVE version 1 and fail-closed for valid device ingestion until the remaining separately approved readiness gates are completed.
 # Current Assistant Handover
 
 
