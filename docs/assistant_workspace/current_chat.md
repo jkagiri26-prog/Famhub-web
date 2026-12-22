@@ -2439,3 +2439,11 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Full contract: `docs/architecture/agritech-a32-server-rpc-contract.md`; report: `docs/assistant_workspace/reports/agritech-a32-server-rpc-adapter-implementation-2026-12-22.md`.
 - SQL RPCs not yet implemented. Two prerequisites: versioned capability-channel/unit declaration and finalized active-dataset retention semantics. Deno tests and disposable PostgreSQL behavior tests remain unrun.
 - No production grant/RPC/secret/credential/device/endpoint/deployment change.
+
+
+### A3.2 channel and retention contract resolution — 22 December 2026
+
+- Defined versioned monitoring-channel JSON in `capability_versions.definition`: schema_version 1, telemetry.channels array, exact dotted key, allowed unit codes and optional finite bounds. Ingestion RPC validates each channel; A3.4 catalogue review currently lacks matching publication validation, so that follow-up is tracked in the A3.4 architecture doc.
+- Resolved active dataset retention admission: dataset lifecycle active; complete unique retention control; non-empty policy identifier; positive duration; start event `dataset_archived`; no started timestamp while active; no hold; eligibility exactly `unknown`; matching active controller/steward link. Other eligibility states block ingestion. This does not implement the retention executor.
+- Updated full contract: `docs/architecture/agritech-a32-server-rpc-contract.md`.
+- Next: implement the two private SQL RPCs and disposable PostgreSQL contract/behavior tests. No production grant/RPC or deployment is authorised by this design work.
