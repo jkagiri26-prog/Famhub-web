@@ -2411,3 +2411,5 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Local Node check passed for base64url and version-label validation. Deno and SQL tests remain unrun.
 - No production DDL, secret, credential, endpoint or deployment changed. The SQL draft must be turned into a proper CLI-generated migration and tested before production apply. Do not issue credentials yet.
 - Report: `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-2026-12-22.md`.
+
+- Added strict `credential-row.ts` mapping and tests for database `verifier_hash bytea` plus `verifier_key_version` into the handler's credential record. Mapper rejects missing/invalid version labels and malformed verifier/timestamp values.
