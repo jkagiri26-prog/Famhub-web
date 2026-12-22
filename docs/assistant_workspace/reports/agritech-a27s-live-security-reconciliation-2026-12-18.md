@@ -240,3 +240,29 @@ The narrowest correction is in the shared internal `agri_tech_lab.assert_sharing
 This follows the A2.7T context-writer lock order (Auth session before profile/context). The shared helper is already used by create, publish, accept and lifecycle implementation paths, so one guard covers all seven public RPCs without changing their public signatures. It preserves the current canonical-owner signing model; it does not silently introduce delegated signatory rights or a new permission dependency.
 
 A test must exercise actual Auth claims and `auth.sessions` rows, not only mock `request.jwt.claims` or a user-settable GUC. It must prove a legitimate owner succeeds only when the matching active Entity is selected in the same live Auth session; a switched/stale/revoked session, wrong Entity, non-owner member or inactive profile fails. Also test a context-switch race against the helper's session lock. This remains a repo design recommendation only; no function definition, ACL, migration or production data was changed.
+
+
+## 22 December 2026 — shared signatory guard implementation draft
+
+A branch-only SQL draft now exists at `docs/assistant_workspace/sql-drafts/agri-tech-sharing-signatory-session-guard.sql`.
+
+The replacement `agri_tech_lab.assert_sharing_signatory(uuid)` now follows the A2.7T lock and authorization contract:
+
+1. Resolve the JWT session using the private `core.current_auth_session_id()` and acquire `FOR SHARE` on the matching, unexpired `auth.sessions` row for `auth.uid()`. Fail closed if no live row exists.
+2. Resolve the current profile, then lock and validate the active, non-deleted profile bound to the same Auth UID.
+3. Resolve `core.get_active_entity()` and require exact equality with the Entity represented by the sharing operation.
+4. Lock and validate that Entity is active and canonically owned by the caller.
+5. Retain the existing active membership requirement.
+6. Preserve postgres ownership, empty pinned search_path and owner-only EXECUTE ACL.
+
+This uses the existing shared helper so all seven authenticated sharing wrappers inherit the same guard. It deliberately preserves canonical-owner-only signing; it does not grant signatory powers to delegated members or add a second permission system.
+
+A source/ACL contract test was added at `supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql`. It checks function ownership, search_path, direct execute ACLs, the session/profile/context/entity/membership source order, and the required authorization predicates. It is designed to run in a disposable database after applying the draft. It is not a substitute for behavioral integration tests using real Auth session rows and claims.
+
+### Evidence and limits
+
+- The current production helper definition and ACL were inspected read-only before drafting.
+- The draft and contract test were committed to `Assistant_workspace`; neither was applied to production or executed against a database.
+- The Supabase CLI is not available in the connected working environment, and no local repository checkout is mounted. Per the Supabase migration workflow, the SQL has therefore been kept in an explicitly named workspace SQL-draft directory rather than inventing a migration timestamp/file. When a local checkout is available, create the migration with `supabase migration new agri_tech_lab_sharing_signatory_session_guard`, copy in the draft, then run the disposable contract and Auth-session integration tests.
+- Remaining behavioral tests: matching owner/session/Entity succeeds; wrong active Entity, stale/revoked session, inactive/deleted profile, non-owner member and unrelated Entity fail; context switching and session revocation serialize correctly against the helper's session-row lock.
+- No production schema, function, ACL, grants, role mappings, data, device records or deployments were changed.
