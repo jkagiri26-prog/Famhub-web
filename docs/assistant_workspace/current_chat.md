@@ -2447,3 +2447,6 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Resolved active dataset retention admission: dataset lifecycle active; complete unique retention control; non-empty policy identifier; positive duration; start event `dataset_archived`; no started timestamp while active; no hold; eligibility exactly `unknown`; matching active controller/steward link. Other eligibility states block ingestion. This does not implement the retention executor.
 - Updated full contract: `docs/architecture/agritech-a32-server-rpc-contract.md`.
 - Next: implement the two private SQL RPCs and disposable PostgreSQL contract/behavior tests. No production grant/RPC or deployment is authorised by this design work.
+
+
+- Supabase API-key compatibility: the adapter now sends new `sb_secret_...` keys only as `apikey` (not Bearer JWT); legacy service_role JWTs use dual headers only as a temporary fallback. Future Edge wiring should read `SUPABASE_SECRET_KEYS` and prefer the new secret key because legacy keys are scheduled to stop working after 2026. Added a Deno header test; not yet run.
