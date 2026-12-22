@@ -11,6 +11,7 @@ DECLARE
     'INTO STRICT v_dataset',
     'INTO STRICT v_steward',
     'INTO STRICT v_retention',
+    'FROM agri_tech_lab.dataset_retention_controls AS r',
     'pg_advisory_xact_lock',
     'FOR UPDATE',
     'FOR SHARE'
