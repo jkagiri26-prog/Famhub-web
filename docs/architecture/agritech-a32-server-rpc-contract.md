@@ -1,6 +1,6 @@
 # Agritech A3.2 — Private database RPC contract
 
-**Status:** Repository design, Edge-side RPC adapters, SQL RPC migration and ACL contract test are authored on Assistant_workspace; disposable PostgreSQL execution, production migration and deployment remain outstanding.  
+**Status:** SQL RPC migration is applied to production and the production ACL contract test passed; disposable behavioural tests, API schema exposure and Edge deployment remain outstanding.  
 **Date:** 22 December 2026  
 **Related:** `docs/architecture/agritech-a32-secure-device-ingestion-contract.md`
 
@@ -15,12 +15,12 @@ This document is a contract for the next SQL implementation. It is not a migrati
 Read-only production catalog inspection confirms:
 
 - Agritech base tables have RLS enabled.
-- `service_role` has no `USAGE` on schema `agri_tech_lab`.
+- `service_role` now has `USAGE` on schema `agri_tech_lab` through the A3.2 production migration; anon/authenticated remain denied.
 - `service_role` has no direct SELECT/INSERT/UPDATE privilege on the inspected Agritech tables.
 - Device credentials, telemetry observations and ingestion receipts have immutability/identity triggers.
 - Credential rows remain absent.
 
-Preserve that table-level isolation. The eventual migration may grant only:
+Preserve that table-level isolation. The applied migration grants only:
 1. `USAGE ON SCHEMA agri_tech_lab TO service_role`;
 2. `EXECUTE` on the two exact gateway functions to `service_role`.
 
@@ -207,3 +207,17 @@ The device-facing Edge Function must disable platform JWT verification only when
 ## 9. PostgREST schema exposure dependency
 
 The Edge adapters use `Accept-Profile` and `Content-Profile` set to `agri_tech_lab`. The current repository Supabase API schema list does not include this schema. Before the adapters can call these RPCs through PostgREST, the schema must be added to the API-exposed schema list in a separately reviewed configuration change. Exposure is not authorization: this migration explicitly revokes schema access from PUBLIC, anon and authenticated, then grants USAGE only to service_role; the two exact RPCs alone receive service_role EXECUTE. No table grants or client policies are added. Verify the hosted Data API schema configuration before wiring the Edge Function.
+
+
+## Production release update — 22 December 2026
+
+The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
+
+- Applied migration: `agri_a32_private_device_ingestion_rpcs`
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
+- Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
+- No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
+- The Edge entrypoint remains fail-closed (503) and adapters remain unwired. PostgREST API schema exposure, disposable behavioural/concurrency tests, Deno tests, catalogue publication-time channel validation and the retention executor remain follow-up work.
+
+This production ACL contract pass is not a behavioural ingestion test. Do not provision credentials or activate the endpoint until the remaining gateway and Edge integration checks are completed.
