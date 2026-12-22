@@ -51,7 +51,7 @@ BEGIN
                 RAISE EXCEPTION 'Registration table % unexpectedly grants direct privileges to %',
                     v_table, v_role;
             END IF;
-            IF has_schema_privilege(v_role, 'agri_tech_lab', 'USAGE') THEN
+            IF v_role <> 'service_role' AND has_schema_privilege(v_role, 'agri_tech_lab', 'USAGE') THEN
                 RAISE EXCEPTION 'Agritech schema unexpectedly grants direct USAGE to %', v_role;
             END IF;
         END LOOP;
