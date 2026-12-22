@@ -506,3 +506,12 @@ The contract checks all six exact signatures remain postgres-owned SECURITY DEFI
 Validation boundary: source/static consistency only. The SQL and contract test have not been executed. A separate disposable behavioral test must demonstrate the existing trigger paths still fire after ACL revocation. The current Supabase project has only its production branch; creating a paid/usage-billed disposable branch requires separate cost review and explicit approval. No production ACL changes were made.
 
 Commits: SQL draft 46643958c33e96aeaf2e8adaeff28bbfa3fd5f26; contract test 19ba7487a37ef3517d7a9991372f45b2fa873fb5.
+## 22 December 2026 — sharing RPC call-chain reconciliation
+
+Read-only inspection of the seven authenticated sharing RPCs confirms all seven are postgres-owned SECURITY DEFINER functions with empty pinned search_path and authenticated-only EXECUTE (anon and service_role denied). Four wrappers call assert_sharing_signatory directly: accept, create, expire and publish. Resume, revoke and suspend call the shared internal _transition_sharing_version helper, which itself calls assert_sharing_signatory for the represented granting or receiving Entity. The helper is owner-only and not API-callable.
+
+The acceptance table also has UNIQUE(version_id, represented_entity_id) and UNIQUE(version_id, signatory_profile_id), so the activation guard's requirement for exactly two acceptance rows cannot be satisfied by duplicating the same represented Entity or signatory. The exact version/agreement composite FK preserves agreement identity.
+
+Extended supabase/tests/agri_tech_lab_sharing_signatory_session_contract_test.sql to check all seven wrapper signatures, their authenticated-only ACL and pinned SECURITY DEFINER configuration, and the direct/indirect call chain to the session-bound signatory guard. Static source check only; test has not been executed. The branch-only helper replacement draft still needs to become a migration on a local checkout and pass real Auth-session/concurrency tests.
+
+No production function, ACL, data, RLS or deployment changes.
