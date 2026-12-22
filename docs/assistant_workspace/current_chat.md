@@ -2747,3 +2747,15 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Only runtime source files were uploaded: `index.ts`, `handler.ts`, `database.ts`, `contract.ts`, `credential-row.ts`, `idempotency.ts`, `pepper.ts`, and `timestamp.ts`. Test files were not deployed.
 - Deployment approval did not include secret provisioning. `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials were issued and no devices activated. With the pepper unavailable, credentials using key version `v1` cannot authenticate. Do not treat deployment as readiness for live device ingestion.
 - No production SQL, grants, API exposure settings, credentials, or device records were changed in this deployment.
+
+
+## 22 December 2026 — A2.7T production read-only verification
+
+- Confirmed `core.entity_context_sessions.session_id uuid` exists in production and is nullable to preserve historical rows.
+- Live counts: 547 total rows; 1 active row and it has a session ID; 546 expired rows, 516 of them with null session IDs. No active row has a null session ID.
+- RLS is enabled; the only table policy is authenticated SELECT scoped to the caller's profile and current Auth session. Resolver and wrapper definitions check JWT subject/session ID/expiry and the matching `auth.sessions` row / `not_after`.
+- `core.get_effective_context()` and `users.get_current_workspace_context()` both include session binding. The latter has authenticated-only EXECUTE.
+- Separate security-review findings: anon has EXECUTE on four SECURITY DEFINER functions in `core` (`get_effective_context`, `get_active_entity`, `has_permission`, `set_active_entity`); anon/authenticated also have broad table grants on `core.entity_context_sessions`, although the only policy is authenticated SELECT. The `core` schema reports USAGE for anon/authenticated/service_role. These grants were not tested for exploitability and were not changed; review function bodies and intended schema boundary before any ACL migration.
+- Supabase Security Advisor also reports broad project-wide RLS-policy/SECURITY DEFINER findings and leaked-password protection disabled; these are not remediated in this A2.7T check.
+- Runtime tests for actual valid/stale/revoked Auth sessions, concurrency/lock ordering and evaluator fail-closed behaviour remain outstanding. No production writes, grants, migrations or configuration changes were made.
+- Report: `docs/assistant_workspace/reports/agritech-a27t-production-readonly-verification-2026-12-22.md`.
