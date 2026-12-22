@@ -6,7 +6,7 @@
 
 ## Files
 
-- supabase/migrations/20261222100000_agri_a32_private_device_ingestion_rpcs.sql
+- supabase/migrations/20261222082132_agri_a32_private_device_ingestion_rpcs.sql
 - supabase/tests/agri_a32_private_rpc_contract.sql
 - Related architecture: docs/architecture/agritech-a32-server-rpc-contract.md
 
@@ -45,7 +45,7 @@ The production migration is already applied. Keep repository changes on Assistan
 The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
 
 - Applied migration: `agri_a32_private_device_ingestion_rpcs`
-- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222082132_agri_a32_private_device_ingestion_rpcs.sql`).
 - The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
 - Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
 - No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
