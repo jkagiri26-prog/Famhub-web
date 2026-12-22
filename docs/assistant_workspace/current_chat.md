@@ -2324,3 +2324,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Prepared `docs/assistant_workspace/sql-drafts/agri-tech-dataset-grant-verified-rights-guard.sql` and `supabase/tests/agri_tech_lab_dataset_grant_verified_rights_contract_test.sql`. Candidate only tightens INSERT; preserves UPDATE lifecycle path and existing SECURITY DEFINER/owner/search_path contract.
 - Static review only; no migration/runtime test or production change. Disposable tests should cover all rights states, exact/mismatched grantor, both grant bases and lifecycle updates.
 - Full details: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+## 22 December 2026 — trigger semantic review, first tranche
+
+- Reviewed authority, role assignment, dataset governance and sharing trigger definitions/attachments. Confirmed canonical owner and membership checks, exact-term acceptance, constrained lifecycle transitions, append-only evidence and subject ownership checks. Full details: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Follow-up design decision: role assignments remain active when Entity membership is removed. Authorization evaluation denies while membership is absent, but re-adding the member can make the old assignment usable again. Decide whether that restoration is intended or membership loss should suspend the assignment.
+- Trigger guards do not independently bind actor Entity to the session-bound active Entity. There are no direct API table grants; any future client writes must go through narrow RPCs enforcing exact session-bound context.
+- Automated role-assignment lifecycle updates need an explicit service/system actor model because the event trigger requires an authenticated profile.
+- Catalog/source review only; no behavioural tests or production changes.
