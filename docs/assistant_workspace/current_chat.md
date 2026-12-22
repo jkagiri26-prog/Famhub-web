@@ -2295,3 +2295,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - The 17 RLS-disabled tables must have RLS enabled before any future exposure; the 20 RLS-enabled tables still have no policies. The baseline migration remains unapplied in production.
 - Full matrix and negative-test expectations: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Classification is proposed design, not implemented policy. No database changes.
+## 22 December 2026 — sharing trigger-function ACL draft
+
+- Added branch-only ACL hardening SQL draft for the six sharing SECURITY DEFINER trigger functions with default PUBLIC EXECUTE.
+- Added a disposable contract test for owner, SECURITY DEFINER, pinned search_path, trigger attachment, and denial of anon/authenticated/service_role EXECUTE while retaining postgres owner access.
+- Static source check: six revoke statements and exact six-function coverage. SQL/runtime/trigger-firing validation has not been run.
+- Files: docs/assistant_workspace/sql-drafts/agri-tech-sharing-trigger-function-acl-hardening.sql and supabase/tests/agri_tech_lab_sharing_trigger_function_acl_contract_test.sql.
+- No production ACL changes. A disposable Supabase branch may incur charges; do not create one without cost review and explicit approval.
