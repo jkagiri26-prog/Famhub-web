@@ -484,3 +484,6 @@ The credential lookup adapter calls only the proposed private verifier RPC. The 
 The database RPC contract is documented at `docs/architecture/agritech-a32-server-rpc-contract.md`. Remaining blockers are a versioned monitoring channel/unit schema in published capability definitions and finalized active-dataset retention semantics. Deno tests and disposable SQL behavior tests remain outstanding.
 
 **Report:** `docs/assistant_workspace/reports/agritech-a32-server-rpc-adapter-implementation-2026-12-22.md`.
+
+
+A3.2 design update (22 December 2026): standardized the monitoring capability channel/unit declaration and defined strict active-dataset retention admission for ingestion. The current A3.4 catalogue-review RPC still needs matching publication-time JSON validation; A3.2 gateway will independently reject malformed definitions. Next is the private SQL RPC implementation and disposable tests; no production change.
