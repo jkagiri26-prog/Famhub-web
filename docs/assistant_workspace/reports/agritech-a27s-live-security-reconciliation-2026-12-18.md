@@ -531,3 +531,33 @@ Prepared branch-only candidate and test:
 - `supabase/tests/agri_tech_lab_dataset_grant_verified_rights_contract_test.sql` — asserts verified rights, exact rights-holder/grantor match, internal ACL, trigger attachment and preserved UPDATE path.
 
 Static source review confirms the draft and contract cover the intended predicates. Neither has been executed; no migration timestamp was invented because Supabase CLI/local checkout is unavailable. Convert the draft through `supabase migration new` on a local checkout, then run a disposable behavioral test covering unknown, asserted, disputed and verified rights, wrong/matching grantor, direct-authority and agreement grant bases, plus revoke/suspend/expiry updates. No production changes.
+## 22 December 2026 — trigger semantic review, first tranche
+
+Reviewed live definitions and trigger attachments for the authority, Agritech role, dataset governance and sharing lifecycle groups. This is source/catalog review, not behavioral validation.
+
+### Confirmed guard and lifecycle behaviour
+
+- Direct authority INSERT requires an active authenticated profile, non-self grant, same active Entity membership for grantor and recipient, an active Authority Steward assignment and module permission, exact canonical subject ownership, eligible active/provisioned device or active resource, compatible distinct action scopes and a non-empty idempotency key. Offered terms/hash and identity are fixed; only enumerated lifecycle transitions are allowed. Recipient acceptance must match the exact offered hash. The direct-authority invalidation trigger suspends assignments when a relevant owner, subject, membership, role, permission or profile prerequisite ceases to hold.
+- Direct authority scopes are generated from offered actions, validate pending assignment and compatible action, and are immutable/append-only.
+- Agritech role assignment INSERT is root-only: canonical Entity owner, active owner membership, active recipient, active role, non-self grant, no parent delegation. Recipient accepts exact terms before expiry; current Entity owner manages later lifecycle transitions. A separate BEFORE UPDATE trigger rechecks that the original issuing owner remains the active canonical owner when the offer is accepted.
+- Dataset grant guards validate classified/active dataset, active accepted grantor role assignment, current agreement version, bilateral current-owner acceptances and exact dataset/action scope. The separate rights-holder gap is documented above with a candidate fix.
+- Dataset classification levels are fixed to four catalogue rows; inserts/deletes are blocked, default export remains false, and only a strict reduction of default access actions is permitted. Rights assertions and stewardship links are append-only/controlled-lifecycle records; dataset registry, retention, telemetry, receipts and audit evidence have delete/mutation guards.
+- Sharing version scopes can only be inserted while a version is pending and before acceptance begins, must exactly match immutable terms and identify one device or resource owned by the granting Entity. Activation rechecks two current canonical-owner acceptances for the exact hash and current subject ownership. Version terms/lineage are immutable; state transitions are constrained; history/acceptances/scopes are append-only; agreement identity is protected after version publication.
+- The six cross-schema invalidation attachments suspend direct-authority assignments after prerequisite loss. They do not currently suspend Agritech role assignments when Entity membership is removed.
+
+### Follow-up design decisions and cautions
+
+1. **Role assignment after membership loss:** authorization evaluation checks current Entity membership on every request, so a removed member cannot use an assignment while absent. The role assignment itself remains active, however; if the profile is later re-added to the same Entity, the old assignment can become usable again without a new offer. Decide whether this is intended restoration or whether membership loss should permanently suspend role assignments. Do not silently change this behaviour until the desired lifecycle is agreed and event/audit handling is designed.
+2. **Session-bound Entity context in trigger functions:** direct-authority and role-assignment guards validate actor profile and Entity membership but do not independently bind the represented Entity to `core.get_active_entity()`/the current Auth session. No direct API table grants exist, and the direct-authority/role-assignment write RPC surface was not established in this review. Any future client write path must enforce exact session-bound active Entity context in its narrow RPC; trigger-level context hardening should be considered if direct writes are ever introduced.
+3. **Classification audit:** catalogue insert/delete is intentionally blocked; its audit trigger records permitted UPDATEs only. This is consistent with a fixed four-row catalogue, but any future policy/catalogue change must be reviewed as a governance migration.
+4. **Service/system lifecycle actors:** `record_role_assignment_event()` requires `core.current_profile_id()` and therefore assumes user-attributed lifecycle updates. A future automated suspension/expiry worker must define explicit service actor evidence rather than bypassing or fabricating a profile.
+
+### Trigger DELETE coverage
+
+A read-only trigger inventory shows delete guards on audit events, authority scopes/direct-authority assignments, authorization decisions, dataset grant/scope/deletion/provenance/registry/retention history, device credentials, ingestion receipts, role-assignment events, sharing acceptances/events/scopes/versions and telemetry observations. Several base identity/link tables rely on restrictive foreign keys and controlled workflow rather than a universal no-delete trigger. No direct table DELETE privileges are currently granted to anon, authenticated or service_role.
+
+### Validation boundary
+
+- Production catalog/source inspection only; no DML/DDL, policy, ACL, RLS, role mapping or deployment changes.
+- No disposable behavioural test has been run for these trigger paths.
+- Keep the current default-deny posture. Do not add broad table policies or direct grants to make unfinished lifecycle flows usable.
