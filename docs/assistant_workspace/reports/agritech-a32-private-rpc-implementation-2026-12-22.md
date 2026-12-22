@@ -328,3 +328,16 @@ The dedicated workflow was changed to trigger on a push to `Assistant_workspace`
 A repository-wide comparison of the 15 newest Actions runs on 22 December found the same `startup_failure` conclusion across both `Agritech Device Ingestion Tests` and the separate `Supabase DB Contract Tests` workflows. This rules against the new workflow's test command being the sole cause and points to a repository/account-level Actions runner or orchestration issue. GitHub's public status page reported no incident on 22 December, so no public platform incident currently explains it. The available GitHub connector exposes read-only run/job inspection and job-level rerun operations, but this run has no jobs to rerun and no workflow-dispatch operation is available here.
 
 **Outcome:** no Deno tests executed; no pass claimed. The workflow file itself was inspected and is syntactically structured with a push trigger and `workflow_dispatch`. The next required diagnostic is in the repository owner's GitHub UI: open the failed run and inspect any banner/annotations; then check Settings → Actions → General for Actions policy/runner availability and whether GitHub-hosted runners are permitted. If the UI offers a rerun-all option for the startup-failed run, retry once after confirming the repository Actions setting. Do not add secrets or deploy the Edge Function to work around this infrastructure gate. Production remains fail-closed.
+
+
+## GitHub Actions billing lock — 22 December 2026
+
+The repository owner inspected the GitHub Actions run UI and provided the explicit message: **“The job was not started because your account is locked due to a billing issue.”** This confirms that the zero-job `startup_failure` runs are blocked at the GitHub account billing layer, before any runner job or test command begins. The earlier tentative possibilities around workflow permissions, allowlists, or Deno configuration are not the cause established by this message.
+
+The fresh workflow-trigger commit `d72e5ca310274ace93d36872023f48b088927556` did not bypass the account lock. Further trigger commits and reruns are paused while the lock persists. The user is not ready to upgrade or pay; no paid upgrade is recommended or assumed.
+
+**Test status:** all Deno suites remain unexecuted. The available local environment has no Deno binary, and outbound DNS resolution to `deno.land` is unavailable. A GitHub Actions startup failure is not a test result. No pass is claimed.
+
+**No-cost continuation:** keep the existing repository branch and production database state. Continue source-level review and safe database checks that do not depend on Actions. Revisit Deno execution only when a free runtime with the required dependency access is available. Do not change test semantics merely to work around the missing runtime.
+
+**Production boundary unchanged:** migration `20261222152030` remains applied and verified. The endpoint remains undeployed and fail-closed. The hosted Data API Exposed schemas check remains a manual Dashboard gate. `AGRI_DEVICE_PEPPER_V1` is not provisioned; no credentials have been issued; no devices have been activated. This documentation update does not authorize any of those actions.
