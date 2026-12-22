@@ -40,3 +40,16 @@ The test covers RLS/no policies/no direct grants, unassigned permission, immutab
 ## Change boundary
 
 Only `Assistant_workspace` was changed. No production DDL, role mapping, manufacturer/device rows, credentials, secrets, Data API exposure, deployment, main merge, purchase or supplier agreement was made.
+
+
+### A3.4 monitoring telemetry publication guard — 22 December 2026
+
+- Applied production migration `20261222082434_agri_monitoring_capability_telemetry_contract`.
+- Added an owner-only validator and trigger on `agri_tech_lab.capability_versions`. A monitoring capability cannot be inserted or promoted to `published` unless its definition uses schema version 1 with 1–64 unique telemetry channels, unique allowed unit codes, and valid optional numeric bounds. Unknown fields and malformed declarations are rejected.
+- Production SQL contract test `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql` passed inside `BEGIN … ROLLBACK`.
+- A separate transactional publication test passed for a valid published monitoring capability and a malformed draft promotion. Negative validator cases for duplicate channels, duplicate units, invalid unit codes, unknown fields and reversed bounds were rejected.
+- Postflight confirms the trigger is attached and both `capability_versions` and `capability_definitions` remain empty; all fixture inserts were rolled back.
+- No permissions, API schema exposure, credentials, devices or telemetry rows were added. This closes the publication-time channel-contract gap; hosted API schema exposure and Edge wiring remain separate.
+
+**Migration:** `supabase/migrations/20261222082434_agri_monitoring_capability_telemetry_contract.sql`  
+**Test:** `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql`
