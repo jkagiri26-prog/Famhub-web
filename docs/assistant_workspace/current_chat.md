@@ -14,7 +14,7 @@
 - Ingestion resolves trusted device, installation, published monitoring capability, active sensor dataset, latest verified rights assertion, current controller/steward and matching active retention control. It validates channel definitions, writes observation/receipt pairs atomically and uses per-device/message advisory locks.
 - Latest file commits: clean hardened RPC migration `b3c8dd1d`, ACL SQL test `5515a648`, implementation report `cdbc8ebc`, RPC architecture contract `1e7497fb`. Earlier intermediate migration revisions were replaced by the clean final migration file.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
-- Not run: PostgreSQL migration execution, SQL ACL test, behavioral/concurrency tests. No production migration, secrets, credentials, Edge wiring or deployment.
+- Not run: PostgreSQL migration execution, SQL ACL test, behavioral/concurrency tests. No production migration, secrets, credentials, Edge wiring or deployment. The GitHub Actions DB-contract workflow for migration commit `b3c8dd1d` ended `startup_failure` before creating a job; no tests ran.
 - PostgREST dependency: `agri_tech_lab` is absent from the current repository API-exposed schema list. Add it in a separately reviewed config/deployment change before calling these RPCs through PostgREST; grants must remain service_role-only.
 - Next: run the migration and contract test in the local disposable PostgreSQL fixture, then add behavior tests and fix any discovered issues before seeking production approval.
 
