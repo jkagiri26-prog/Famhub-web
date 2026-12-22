@@ -1,5 +1,16 @@
 
 
+## 22 December 2026 — Agritech completed-work vs production reconciliation
+
+- Compared the complete `Assistant_workspace/supabase/migrations` inventory with the live production migration ledger for `erbxiqdfjmqnoeyjupru`.
+- Confirmed production records A2.7S RLS baseline (`20261222051057`), both A2.7T session-context migrations (`20261217223835`, `20261218123205`), A3.1 retention (`20261222084003`, `20261222084041`), A3.2 private RPCs/telemetry/strict cardinality (`20261222082132`, `20261222082434`, `20261222152030`), and A3.3–A3.5 (`20261222084954`, `20261222085001`, `20261222085009`).
+- Six older branch migration filenames have absent version numbers but are superseded by the production versions above. They were deliberately not applied to avoid duplicate/conflicting DDL.
+- A3.2 Edge Function is deployed ACTIVE version 1 and its safe GET smoke test returned `method_not_allowed`. Pepper remains unprovisioned; no device credentials or devices are active; valid ingestion remains untested.
+- A3.3–A3.5 role mappings remain intentionally empty; no real manufacturer/catalogue/registration/device records were created. A3.6 remains design-only.
+- **No production changes were made during this reconciliation.** No ready unapplied Agritech migration was identified from the branch migration inventory.
+- Report: `docs/assistant_workspace/reports/agritech-completed-vs-production-reconciliation-2026-12-22.md`.
+
+
 ## 22 December 2026 — A3.2 production Edge smoke test
 
 - User ran a safe GET request against the deployed production endpoint `/functions/v1/agri-device-ingest`.
