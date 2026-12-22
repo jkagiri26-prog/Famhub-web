@@ -2493,3 +2493,11 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 
 **Migration:** `supabase/migrations/20261222082434_agri_monitoring_capability_telemetry_contract.sql`  
 **Test:** `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql`
+
+
+### A3.2 Edge entrypoint wiring — 22 December 2026
+
+- Wired `supabase/functions/agri-device-ingest/index.ts` to the strict credential lookup adapter, allowlisted environment pepper provider and transactional ingestion RPC adapter.
+- Prefers the `default` key in `SUPABASE_SECRET_KEYS`; legacy `SUPABASE_SERVICE_ROLE_KEY` is a temporary compatibility fallback. Missing/malformed server configuration returns a generic 503 without logging secret material.
+- This is repository code on `Assistant_workspace` only. Production currently has no deployed `agri-device-ingest` Edge Function; no deployment or secret provisioning was performed.
+- Do not deploy yet. First add `agri_tech_lab` to the hosted Data API Exposed schemas setting, provision the 32-byte `AGRI_DEVICE_PEPPER_V1` secret when credential issuance is approved, run Deno adapter/handler tests, and deploy with platform JWT verification disabled only when the custom device Authorization handler is ready.
