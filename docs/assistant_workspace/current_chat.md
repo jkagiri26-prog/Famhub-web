@@ -4,6 +4,17 @@
 
 **Latest A3.2 report:** `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`
 
+## 22 December 2026 — A3.2 validation reconciliation
+
+- The disposable database `agri_a32_validation_20261222` was cloned from the existing local A3.1–A3.5 fixture; the original fixture was left untouched. The clone had the A3.2 base RPC migration and `20261222140000` strict mapping-cardinality follow-up applied, plus required contract/fixture prerequisites.
+- PostgreSQL 18.6 behavioural tests passed: accepted observation/receipt linkage; unsupported-channel rejection; same-payload duplicate; changed-payload conflict; concurrent duplicate submissions; revoked credential rejection; full rollback after a deliberate second-observation DB exception; mixed accepted/rejected batch; verifier lookup followed by revocation then rejected ingestion; revocation waiting behind an in-flight ingestion row lock; and rejection after revocation commits.
+- The atomic rollback test's temporary trigger and function were dropped. The mixed-outcome test confirmed only the accepted item produced an observation.
+- Fresh production migration inventory confirms `20261222064400`, `20261222082132`, and `20261222082434` are applied; `20261222140000` is absent. Production is PostgreSQL 17.6 and ACTIVE_HEALTHY.
+- Production Edge Function inventory still has no `agri-device-ingest`. No production changes, API schema exposure changes, secret provisioning, credential issuance or Edge deployment occurred during this reconciliation.
+- Remaining release gates: review/approve the strict-cardinality production migration separately; run Deno suites in a functioning runner; confirm hosted `agri_tech_lab` API schema exposure and PostgREST cache; validate the real secret-key/PostgREST role path; separately approve pepper provisioning and Edge deployment.
+- Scope limitation: the local clone tests are not hosted PG17/PostgREST/Auth/Edge runtime tests, and the tested fixture does not establish every zero/one/multiple mapping case (notably ambiguous multi-capability channel mapping).
+
+
 ## 22 December 2026 — A3.2 Edge review and validation status
 
 - Reviewed `index.ts`, `handler.ts`, `database.ts`, `pepper.ts`, protocol/hash/timestamp helpers and all existing Deno test suites.
