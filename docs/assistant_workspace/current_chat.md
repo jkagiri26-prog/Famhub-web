@@ -2652,3 +2652,14 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - `index.ts` is wired in repository source, but the production Edge Function remains undeployed; no pepper secret, credentials or devices were created.
 - Next: verify hosted Data API Exposed schemas in the Dashboard, run Deno tests on a functioning runner, then validate the service-role secret-key PostgREST request path. Keep anon/authenticated denied and keep endpoint fail-closed. Secret provisioning, Edge deployment and device activation require separate approval.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+## 22 December 2026 — A3.2 GitHub Actions runner startup failure diagnosed
+
+- Dedicated workflow push trigger is working: commit b31714c9acfdad8eccc8521cd9db22623856a062 produced run 51097142056.
+- Run conclusion is startup_failure; GitHub returned zero jobs and no run logs. Therefore no Deno test command ran and no pass is claimed.
+- Inspected the 15 newest repository Actions runs: both the A3.2 Edge test workflow and the separate Supabase DB Contract Tests workflow repeatedly show startup_failure. This points to a repository/account-level Actions runner/orchestration problem, not just the A3.2 test command.
+- GitHub public status page showed no incident for 22 December. The available connector has no workflow-dispatch operation, and there are no jobs in this run to rerun at job level.
+- Required owner-side check: GitHub repository Settings → Actions → General; confirm Actions are enabled and GitHub-hosted runners are allowed. Inspect the failed run's banner/annotations and use rerun-all once if GitHub offers it after confirming settings.
+- Do not provision AGRI_DEVICE_PEPPER_V1, deploy agri-device-ingest, issue credentials or activate devices while this gate remains unresolved. Production endpoint remains fail-closed.
+- Report: docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md (diagnosis commit 46e21d5f106c22faced595c9e8bea6481556a50d).
