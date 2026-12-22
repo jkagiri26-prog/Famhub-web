@@ -47,7 +47,7 @@ class AgritechRpcClient {
     config: DeviceDatabaseConfig,
   ) {
     if (!serverApiKey || serverApiKey.trim() !== serverApiKey) {
-      throw new TypeError("missing_service_role_key");
+      throw new TypeError("missing_server_api_key");
     }
     this.baseUrl = validateBaseUrl(config.supabaseUrl);
     this.fetcher = config.fetcher ?? fetch;
@@ -160,7 +160,7 @@ export class PostgrestDeviceIngestionGateway implements DeviceIngestionGateway {
   private readonly rpc: AgritechRpcClient;
 
   constructor(config: DeviceDatabaseConfig) {
-    this.rpc = new AgritechRpcClient(config.serviceRoleKey, config);
+    this.rpc = new AgritechRpcClient(config.serverApiKey, config);
   }
 
   async acceptBatch(input: {
