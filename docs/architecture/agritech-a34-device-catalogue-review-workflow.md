@@ -68,3 +68,16 @@ Repository-only on `Assistant_workspace`. No production migration, role mapping,
 A3.2 now defines a canonical `capability_versions.definition` contract for passive telemetry: `schema_version=1`, `telemetry.channels[]`, exact channel key, allowed unit codes and optional finite min/max bounds. The ingestion RPC will validate this declaration on every observation and reject missing, malformed, duplicate or unsupported mappings.
 
 **Important:** the current A3.4 review RPC does not yet validate this JSON shape before publication. A follow-up catalogue-review hardening task must add the same validation to the capability publication/review path before relying on catalogue publication as evidence of a well-formed telemetry mapping. Until then, A3.2 ingestion independently fails closed on malformed published definitions. No A3.4 SQL or production change is made by this design note.
+
+
+### A3.4 monitoring telemetry publication guard — 22 December 2026
+
+- Applied production migration `20261222082434_agri_monitoring_capability_telemetry_contract`.
+- Added an owner-only validator and trigger on `agri_tech_lab.capability_versions`. A monitoring capability cannot be inserted or promoted to `published` unless its definition uses schema version 1 with 1–64 unique telemetry channels, unique allowed unit codes, and valid optional numeric bounds. Unknown fields and malformed declarations are rejected.
+- Production SQL contract test `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql` passed inside `BEGIN … ROLLBACK`.
+- A separate transactional publication test passed for a valid published monitoring capability and a malformed draft promotion. Negative validator cases for duplicate channels, duplicate units, invalid unit codes, unknown fields and reversed bounds were rejected.
+- Postflight confirms the trigger is attached and both `capability_versions` and `capability_definitions` remain empty; all fixture inserts were rolled back.
+- No permissions, API schema exposure, credentials, devices or telemetry rows were added. This closes the publication-time channel-contract gap; hosted API schema exposure and Edge wiring remain separate.
+
+**Migration:** `supabase/migrations/20261222082434_agri_monitoring_capability_telemetry_contract.sql`  
+**Test:** `supabase/tests/agri_monitoring_capability_telemetry_contract_test.sql`
