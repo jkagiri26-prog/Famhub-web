@@ -9,7 +9,7 @@ function canonicalObservation(observation: DeviceObservation): string {
       !observation.unitCode ||
       !Number.isFinite(observation.value) ||
       (observation.sourceSequence !== null &&
-        (!Number.isSafeInteger(observation.sourceSequence) || observation.sourceSequence < 0)) ||
+        (!Number.isSafeInteger(observation.sourceSequence) || observation.sourceSequence <= 0)) ||
       (observation.reportedQuality !== null &&
         !["good", "suspect", "invalid"].includes(observation.reportedQuality))) {
     throw new TypeError("invalid_observation_for_hash");
