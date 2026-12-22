@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Branch:** Assistant_workspace  
-**Status:** Base production SQL RPC migration and ACL contract are deployed. The amended strict-cardinality follow-up and disposable PostgreSQL behavioural/concurrency/concurrency-race tests are locally validated on a cloned fixture, but the follow-up is not production-applied. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
+**Status:** Base production SQL RPC migration and ACL contract are deployed. The amended strict-cardinality follow-up and disposable PostgreSQL behavioural/concurrency/race tests are locally validated on a cloned fixture, but the follow-up is not production-applied. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
 
 ## Files
 
