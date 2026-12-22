@@ -437,3 +437,12 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Existing production unique indexes already enforce `(device_id, source_message_id)` on both observations and ingestion receipts. No schema change was needed.
 - Local Node harness passed 9/9 cases; strict TypeScript 5.8.3 no-emit compile passed for contract/hash/simulator/timestamp modules. Deno is unavailable, so committed Deno and full handler integration suites remain unrun.
 - Repository-only on `Assistant_workspace`; no production schema, secret, credential, DB adapter, RPC or deployment. The entrypoint remains 503 fail-closed. Do not merge/deploy until the trusted transaction gateway and Edge/Deno tests are ready.
+
+
+### A3.1 retention executor readiness — 22 December 2026
+
+- Live schema reconciliation shows the current `eligible` flag does not prove elapsed retention; request lifecycle blocks `fulfilled`; audit capture requires an Auth profile; immutable telemetry/receipt triggers reject all mutation.
+- Accepted receipts are linked to observations and must be deleted first. Rejected receipts are not dataset-linked and need device-level retention.
+- `pg_cron` 1.6.4 is installed; no worker/job exists.
+- Recommended design: dataset archival starts the retention clock; dedicated NOLOGIN executor role and private pg_cron worker; narrowly permitted DELETE-only trigger exception; per-batch transaction/checkpoint; execution manifest and system audit actor. No implementation or deletion was performed.
+- Report: `docs/assistant_workspace/reports/agritech-a31-retention-executor-readiness-2026-12-22.md`.
