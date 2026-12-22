@@ -117,7 +117,7 @@ function parseBatch(value: unknown, limits: DeviceIngestionLimits): DeviceIngest
         typeof measurement !== "number" ||
         !Number.isFinite(measurement) ||
         typeof unit !== "string" ||
-        !/^[a-z][a-z0-9_]{0,31}$/.test(unit) ||
+        !/^[A-Za-z0-9._%/-]{1,32}$/.test(unit) ||
         (quality !== undefined && quality !== null &&
           !["good", "suspect", "invalid"].includes(String(quality)))) {
       return null;
