@@ -168,3 +168,9 @@ Read-only schema inspection established the minimum trusted data graph needed fo
 Important cardinality details confirmed from production catalog metadata: installation episodes have a partial unique index for one active episode per device; device-capability mappings are unique per device/version but allow multiple capabilities; dataset retention controls are unique per dataset; active stewardship links have no corresponding uniqueness constraint. The runtime test therefore needs explicit zero/one/multiple stewardship cases and multi-capability channel mapping cases.
 
 The available GitHub Actions DB workflow again failed at startup before creating jobs. No PostgreSQL test was executed. The fixture implementation and all runtime scenarios remain outstanding; do not apply this follow-up migration to production.
+
+
+### CI status for channel-scoped capability correction — 22 December 2026
+
+- DB workflow runs triggered for migration source correction commit `9cef0c6ecdbcc2a325c73b1ce2f5c985a1f91867` (run `51052867845`) and test-source update `fec387527f6257ddadbff59e4ce33ca52027df4a` (run `51052890699`). Both concluded `startup_failure` before jobs were created.
+- No SQL migration or test executed. The source remains unvalidated by PostgreSQL.
