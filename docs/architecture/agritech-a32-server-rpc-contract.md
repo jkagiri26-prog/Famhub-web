@@ -178,7 +178,7 @@ Authored on `Assistant_workspace`:
 - Edge-side PostgREST RPC client and strict credential-store/gateway adapters;
 - server-computed canonical payload hashes forwarded with the batch;
 - adapter tests for RPC paths, headers, payload shape, malformed rows/outcomes and generic failure handling;
-- migration `20261222100000_agri_a32_private_device_ingestion_rpcs.sql` defining both private RPCs and the exact service-role schema/function grants;
+- migration `20261222082132_agri_a32_private_device_ingestion_rpcs.sql` defining both private RPCs and the exact service-role schema/function grants;
 - SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql`;
 - implementation report `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
 
@@ -214,7 +214,7 @@ The Edge adapters use `Accept-Profile` and `Content-Profile` set to `agri_tech_l
 The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
 
 - Applied migration: `agri_a32_private_device_ingestion_rpcs`
-- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222082132_agri_a32_private_device_ingestion_rpcs.sql`).
 - The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
 - Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
 - No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
