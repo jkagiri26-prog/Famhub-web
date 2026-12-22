@@ -353,3 +353,92 @@ The current `Assistant_workspace` tree contains the above additive migrations bu
 - The nine trigger rows above are source-confirmed in these four migrations only; this is not a claim that the entire schema has only nine triggers.
 
 **Validation:** migration source files were fetched from the current workspace tree and their FK/trigger declarations enumerated. No SQL was executed. No production objects, data, grants, RLS, permissions or deployments were changed.
+
+## 22 December 2026 — fresh production FK and trigger catalog reconciliation
+
+This pass used read-only PostgreSQL catalogs on production project erbxiqdfjmqnoeyjupru. It closes the earlier source-tree gap for the current live dependency inventory: the original registry migration is absent from the workspace tree, but the live catalog exposes the effective constraints and trigger attachments. It does not reconstruct the missing migration's historical SQL text.
+
+### Current FK inventory
+
+| Measure | Result |
+|---|---:|
+| Agritech base tables | 37 |
+| Foreign-key constraints on those tables | 122 |
+| Unvalidated foreign keys | 0 |
+| Deferrable foreign keys | 0 |
+| Composite foreign keys | 5 |
+| ON DELETE RESTRICT | 118 |
+| ON DELETE SET NULL | 4 |
+| ON DELETE CASCADE | 0 |
+
+All 122 live FK constraints are validated. The five composite relationships include the telemetry device/installation, device/capability, dataset/device/installation and receipt/observation identity boundaries, plus the version/acceptance agreement identity boundary. No FK relies on cascade deletion. The four SET NULL edges preserve historical records while allowing referenced profile metadata to be detached in limited cases; the remaining relationships are restrictive.
+
+### Per-table current dependency footprint
+
+Counts below are catalog counts: child-side FK constraints declared by the table, other FKs referencing the table, and non-internal triggers attached to the table. They are not risk scores.
+
+| Table | RLS | Child FKs | Referenced by | Triggers |
+|---|---|---:|---:|---:|
+| audit_events | on | 11 | 0 | 1 |
+| authority_assignment_scopes | off | 1 | 0 | 3 |
+| authority_assignments | on | 10 | 3 | 5 |
+| authorization_decisions | off | 0 | 0 | 1 |
+| capability_definitions | on | 0 | 1 | 0 |
+| capability_versions | on | 3 | 2 | 2 |
+| data_stewardship_links | on | 6 | 3 | 2 |
+| dataset_access_grants | off | 8 | 0 | 4 |
+| dataset_agreement_version_scopes | off | 2 | 0 | 3 |
+| dataset_classification_catalog | off | 0 | 2 | 2 |
+| dataset_classification_catalog_audit | off | 2 | 0 | 1 |
+| dataset_data_rights_assertions | off | 3 | 0 | 2 |
+| dataset_deletion_requests | off | 5 | 0 | 4 |
+| dataset_provenance_references | off | 5 | 0 | 2 |
+| dataset_registry | off | 6 | 10 | 3 |
+| dataset_retention_controls | off | 2 | 0 | 3 |
+| device_capabilities | on | 2 | 1 | 2 |
+| device_credentials | on | 1 | 0 | 1 |
+| device_identifiers | on | 1 | 0 | 1 |
+| device_ingestion_receipts | on | 2 | 0 | 1 |
+| device_registry | on | 1 | 14 | 4 |
+| device_resource_links | on | 2 | 0 | 1 |
+| installation_episodes | on | 3 | 4 | 3 |
+| location_canonical_links | on | 4 | 0 | 1 |
+| operational_locations | on | 1 | 4 | 2 |
+| resource_canonical_links | on | 4 | 0 | 1 |
+| resource_registry | on | 1 | 12 | 3 |
+| resource_relations | on | 2 | 0 | 1 |
+| role_assignment_events | off | 2 | 0 | 1 |
+| role_assignments | off | 8 | 4 | 5 |
+| sharing_agreement_acceptances | off | 4 | 0 | 1 |
+| sharing_agreement_events | off | 4 | 0 | 1 |
+| sharing_agreement_scopes | on | 3 | 0 | 1 |
+| sharing_agreement_version_scopes | off | 3 | 0 | 2 |
+| sharing_agreement_versions | off | 3 | 6 | 4 |
+| sharing_agreements | on | 3 | 5 | 3 |
+| telemetry_observations | on | 4 | 1 | 1 |
+
+The separate dataset_access_grant_validity view remains the 38th relation and is not a base table in this matrix.
+
+### Trigger inventory and SECURITY DEFINER review
+
+The live catalog reports 84 trigger attachments across the 37 Agritech tables and six cross-schema attachments on core.entities, core.entity_members, core.permissions, core.role_permissions, core.user_roles and users.profiles. Those six cross-schema triggers all call agri_tech_lab.invalidate_direct_authority_after_change(), which suspends affected direct-authority assignments when the required device/resource ownership, Entity, profile, membership, role or permission prerequisites cease to hold.
+
+There are 44 distinct trigger functions; 24 are SECURITY DEFINER. All 24 are postgres-owned and have a pinned search_path (empty or pg_catalog). Source review groups them into audit writers; authority and role guards/lifecycle; dataset grant/scope controls; and sharing agreement identity, scope, acceptance, activation and lifecycle guards/synchronization.
+
+Least-privilege finding: six sharing trigger functions have proacl IS NULL, which means PostgreSQL's default PUBLIC EXECUTE privilege remains in effect and is inherited by anon, authenticated and service_role: guard_sharing_agreement_identity, guard_sharing_version_activation, guard_sharing_version_scope_insert, guard_sharing_version_update, reject_sharing_history_mutation and sync_sharing_agreement_summary. They all return trigger; PostgreSQL only permits trigger-returning functions to run as triggers, not as ordinary SQL function calls. Thus this is an unnecessary privilege/ACL hygiene issue, not evidence that those functions are directly callable as RPCs. Recommend a narrow future REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC migration for these exact trigger functions, after confirming trigger execution remains unaffected in a disposable test. No revoke was applied to production.
+
+### Fresh effective-access check and required RLS warning
+
+The Supabase table-list advisory continues to flag 17 Agritech tables with RLS disabled and labels them fully exposed. This warning must remain visible: RLS is incomplete and must be enabled before any future client/schema grant.
+
+A separate fresh effective-privilege query in the same production snapshot checked all 38 relations (37 tables plus the view). For each of anon, authenticated and service_role, schema USAGE on agri_tech_lab is false and direct SELECT, INSERT, UPDATE, DELETE and TRUNCATE privilege counts are all zero across all 38 relations.
+
+Accordingly, the advisor's generic fully-exposed wording does not match the effective schema-usage and direct-relation ACL snapshot observed in this query. Do not dismiss the warning: keep the schema private, retain the ACL contract, and enable RLS on the 17 tables before any exposure. This check does not evaluate every possible privileged RPC, owner access, default-privilege drift or future grants.
+
+### Validation and next actions
+
+- Read-only production catalog queries only; no DDL, ACL, RLS, policy, data, permission mapping, device credential, Edge Function or deployment changes.
+- FK catalog: 122/122 validated; no cascade edges.
+- Trigger catalog: 84 attachments, 44 distinct functions, 24 SECURITY DEFINER; six default-PUBLIC trigger function ACLs identified.
+- Continue with a targeted disposable test for the six trigger-function PUBLIC revokes and trigger firing, plus behavioral tests for the sharing RPC session-bound signatory guard.
+- The 37-table RLS baseline remains a branch-only migration and has not been applied to production. No production changes are authorized by this report.
