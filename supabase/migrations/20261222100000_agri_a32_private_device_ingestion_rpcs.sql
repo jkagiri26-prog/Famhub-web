@@ -319,7 +319,131 @@ BEGIN
        OR v_observation ->> 'observedAt' IS NULL
        OR v_observation ->> 'channelKey' IS NULL
        OR v_observation ->> 'value' IS NULL
-       OR v_observation ->> 'unitCode' IS NULL THEN
+       OR v_observation ->> 'unitCode' IS NULL
+       OR NOT (v_observation ? 'sourceSequence')
+       OR NOT (v_observation ? 'reportedQuality')
+       OR v_observation ->> 'sourceMessageId' !~ '^[A-Za-z0-9._:-]{1,128}
+      RAISE EXCEPTION 'invalid observation contract' USING ERRCODE = '22023';
+    END IF;
+
+    v_source_message_id := v_observation ->> 'sourceMessageId';
+    v_channel_key := v_observation ->> 'channelKey';
+    v_unit_code := v_observation ->> 'unitCode';
+    v_quality := COALESCE(v_observation ->> 'reportedQuality', 'unknown');
+    v_value := (v_observation ->> 'value')::numeric;
+    v_observed_at := (v_observation ->> 'observedAt')::timestamptz;
+    v_source_sequence := NULLIF(v_observation ->> 'sourceSequence', 'null')::bigint;
+    v_payload_hash := pg_catalog.decode(v_hash_item ->> 'payloadHashHex', 'hex');
+
+    IF v_source_message_id IS NULL OR length(v_source_message_id) NOT BETWEEN 1 AND 128
+       OR v_source_message_id !~ '^[A-Za-z0-9._:-]+$'
+       OR v_channel_key IS NULL OR v_channel_key !~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,4}$'
+       OR v_unit_code IS NULL OR v_unit_code !~ '^[A-Za-z0-9._%/-]{1,32}$'
+       OR v_quality NOT IN ('good','suspect','invalid','unknown')
+       OR (v_source_sequence IS NOT NULL AND v_source_sequence <= 0)
+       OR v_observed_at > pg_catalog.clock_timestamp() + interval '5 minutes'
+       OR v_observed_at < pg_catalog.clock_timestamp() - interval '366 days' THEN
+      v_status := 'rejected';
+      v_code := 'invalid_measurement';
+    ELSE
+      SELECT c.value INTO v_channel
+      FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+      WHERE c.value ->> 'key' = v_channel_key;
+      IF NOT FOUND OR (
+        SELECT count(*) FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+        WHERE c.value ->> 'key' = v_channel_key
+      ) <> 1 OR NOT EXISTS (
+        SELECT 1 FROM pg_catalog.jsonb_array_elements_text(v_channel -> 'unit_codes') AS u(value)
+        WHERE u.value = v_unit_code
+      ) THEN
+        v_status := 'rejected';
+        v_code := 'unsupported_channel';
+      ELSIF (v_channel ? 'minimum' AND v_value < (v_channel ->> 'minimum')::numeric)
+         OR (v_channel ? 'maximum' AND v_value > (v_channel ->> 'maximum')::numeric)
+         OR v_quality = 'invalid' THEN
+        v_status := 'rejected';
+        v_code := 'invalid_measurement';
+      ELSE
+        v_status := 'accepted';
+        v_code := NULL;
+      END IF;
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(v_device.id::text || ':' || v_source_message_id, 0)
+    );
+    SELECT r.* INTO v_receipt
+    FROM agri_tech_lab.device_ingestion_receipts AS r
+    WHERE r.device_id = v_device.id AND r.source_message_id = v_source_message_id
+    FOR UPDATE;
+
+    IF FOUND THEN
+      IF v_receipt.payload_hash = v_payload_hash THEN
+        v_status := 'duplicate';
+        v_code := 'duplicate_payload';
+      ELSE
+        v_status := 'conflict'; v_code := 'message_id_conflict';
+      END IF;
+    ELSIF v_status = 'rejected' THEN
+      INSERT INTO agri_tech_lab.device_ingestion_receipts (
+        device_id, source_message_id, payload_hash, receipt_status,
+        observation_id, rejection_code, received_at
+      ) VALUES (
+        v_device.id, v_source_message_id, v_payload_hash, 'rejected',
+        NULL, v_code, p_received_at
+      );
+    ELSE
+      INSERT INTO agri_tech_lab.telemetry_observations (
+        device_id, installation_episode_id, capability_version_id, dataset_id,
+        channel_key, value, unit_code, observed_at, received_at,
+        source_message_id, source_sequence, quality_status, payload_hash
+      ) VALUES (
+        v_device.id, v_installation.id, v_capability.id, v_dataset.id,
+        v_channel_key, v_value, v_unit_code, v_observed_at, p_received_at,
+        v_source_message_id, v_source_sequence,
+        CASE v_quality WHEN 'good' THEN 'good' WHEN 'suspect' THEN 'suspect' ELSE 'unknown' END,
+        v_payload_hash
+      ) RETURNING id INTO v_observation_id;
+      INSERT INTO agri_tech_lab.device_ingestion_receipts (
+        device_id, source_message_id, payload_hash, receipt_status,
+        observation_id, rejection_code, received_at
+      ) VALUES (
+        v_device.id, v_source_message_id, v_payload_hash, 'accepted',
+        v_observation_id, NULL, p_received_at
+      );
+    END IF;
+
+    v_outcomes := v_outcomes || pg_catalog.jsonb_build_array(
+      CASE WHEN v_code IS NULL
+        THEN pg_catalog.jsonb_build_object('source_message_id', v_source_message_id, 'status', v_status)
+        ELSE pg_catalog.jsonb_build_object('source_message_id', v_source_message_id, 'status', v_status, 'code', v_code)
+      END
+    );
+  END LOOP;
+  RETURN v_outcomes;
+END;
+$function$;
+
+ALTER FUNCTION agri_tech_lab.lookup_device_credential_verifier(text) OWNER TO postgres;
+ALTER FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb) OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION agri_tech_lab.lookup_device_credential_verifier(text)
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb)
+  FROM PUBLIC, anon, authenticated, service_role;
+
+REVOKE ALL ON SCHEMA agri_tech_lab FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA agri_tech_lab TO service_role;
+GRANT EXECUTE ON FUNCTION agri_tech_lab.lookup_device_credential_verifier(text) TO service_role;
+GRANT EXECUTE ON FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb) TO service_role;
+
+COMMENT ON FUNCTION agri_tech_lab.lookup_device_credential_verifier(text) IS
+  'Private service-role-only lookup returning minimum device credential verifier fields.';
+COMMENT ON FUNCTION agri_tech_lab.ingest_device_batch(text, timestamptz, jsonb, jsonb) IS
+  'Private service-role-only atomic passive telemetry ingestion gateway; resolves trusted identifiers server-side.';
+
+COMMIT;
+ THEN
       RAISE EXCEPTION 'invalid observation contract' USING ERRCODE = '22023';
     END IF;
 
