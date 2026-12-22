@@ -15,6 +15,16 @@ BEGIN
     IF has_function_privilege('anon', v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'anon must not execute %', v_signature;
     END IF;
+    IF EXISTS (
+      SELECT 1
+      FROM pg_proc p
+      CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+      WHERE p.oid = v_signature
+        AND acl.grantee = 0
+        AND acl.privilege_type = 'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'PUBLIC must not execute %', v_signature;
+    END IF;
     IF NOT has_function_privilege('authenticated', v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'authenticated EXECUTE must be preserved for %', v_signature;
     END IF;
