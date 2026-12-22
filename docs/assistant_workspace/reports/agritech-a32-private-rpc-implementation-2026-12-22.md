@@ -21,7 +21,7 @@
 ## Verification status and limitations
 
 - The migration has not been applied to production.
-- Disposable PostgreSQL execution and behavior tests have not yet been run. The SQL contract test checks function ownership, SECURITY DEFINER, pinned search_path, execute ACLs and absence of direct table grants.
+- Disposable PostgreSQL execution and behavior tests have not yet been run. The SQL contract test checks function ownership, SECURITY DEFINER, pinned search_path, execute ACLs and absence of direct table grants. The repository GitHub Actions database-contract workflow was triggered for migration commit b3c8dd1d, but the run ended with startup_failure and created no jobs; this is not a test result.
 - The gateway requires exactly one current installation, one published monitoring capability with an active definition, non-null publication timestamp and available runtime, one active sensor dataset, latest verified rights assertion, one current active steward with a participant, and matching retention control. Missing or ambiguous trusted relationships fail closed.
 - Only an available monitoring capability is accepted; degraded is not accepted. Channel declarations must have unique keys, non-empty unique unit-code arrays, known fields and valid numeric bounds. Source sequence values must be safe positive integers. SQL object-key validation rejects unknown fields in the request, payload-hash entries, observations and capability declarations.
 - No global observation-age or future-time tolerance is imposed in SQL. The Edge handler enforces strict timestamp syntax; age/future tolerance remains a device-class/protocol policy decision rather than an invented global limit.
