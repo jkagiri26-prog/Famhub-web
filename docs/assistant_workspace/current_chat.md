@@ -2559,3 +2559,13 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Separate catalogue workflow foundations are not yet present in production: `manufacturer_partners`, `device_model_catalog`, `device_model_revisions`, `device_model_revision_capabilities`, `device_catalog_review_events`, and unit registration/custody tables are absent. The permission `agritech.device_catalog.review` is also not yet registered.
 - Their migrations exist on `Assistant_workspace`: A3.3 manufacturer onboarding (`20261217150000`), A3.4 catalogue review (`20261217170000`), and A3.5 unit registration/ownership acceptance (`20261217180000`). They depend on each other and should be applied in that order after an explicit production approval for that phase set.
 - The telemetry publication guard is therefore operational in production, but the manufacturer/model/revision review and physical-unit registration workflows are not yet production capabilities.
+
+
+## 22 December 2026 — A3.2 strict mapping cardinality follow-up
+
+- Review found that mapping cardinality was counted and then selected in a separate statement without strict single-row enforcement. A concurrent mapping insert/delete could invalidate the earlier count.
+- Added repository-only follow-up migration `supabase/migrations/20261222140000_agri_a32_strict_mapping_cardinality.sql`. It uses `INTO STRICT` for installation, monitoring capability, dataset, steward and retention-control row selection. Zero or multiple matches now abort the RPC transaction.
+- Added `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` to guard the strict-selection/locking source contract.
+- Commits: `00b9f2cf1486715f40e4f85388c1daf66ce4ada7`, `c1226a652c25f8cf01a7b1b6e97f3b2ddb51f6ce`, `fd702bd68c46e2e54f29fdfa86f887bb87c1602d`.
+- Not applied to production; no SQL execution or behavioural test pass claimed. Continue with disposable PostgreSQL fixture and actual concurrency/rollback tests. Keep Edge endpoint undeployed and fail-closed.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
