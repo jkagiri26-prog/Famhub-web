@@ -1,4 +1,5 @@
 name: Agritech Device Ingestion Tests
+# Keep this workflow independently triggerable for the A3.2 Edge contract suite.
 
 on:
   push:
