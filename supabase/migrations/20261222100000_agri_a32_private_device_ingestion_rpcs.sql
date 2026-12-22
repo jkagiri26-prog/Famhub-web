@@ -122,7 +122,7 @@ BEGIN
      OR p_received_at > pg_catalog.clock_timestamp() + interval '5 minutes'
      OR pg_catalog.jsonb_typeof(p_batch) IS DISTINCT FROM 'object'
      OR pg_catalog.jsonb_typeof(p_payload_hashes) IS DISTINCT FROM 'array'
-     OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)) <> 3
+     OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)) <> 3
      OR EXISTS (
        SELECT 1 FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)
        WHERE keys.key <> ALL (ARRAY['protocolVersion','batchId','observations'])
@@ -140,7 +140,7 @@ BEGIN
        SELECT 1
        FROM pg_catalog.jsonb_array_elements(p_batch -> 'observations') AS o(value)
        GROUP BY o.value ->> 'sourceMessageId'
-       HAVING count(*) > 1
+       HAVING pg_catalog.count(*) > 1
      ) THEN
     RAISE EXCEPTION 'invalid ingestion request' USING ERRCODE = '22023';
   END IF;
@@ -165,7 +165,7 @@ BEGIN
     RAISE EXCEPTION 'device unavailable' USING ERRCODE = '55000';
   END IF;
 
-  SELECT count(*) INTO v_count
+  SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.installation_episodes AS i
   WHERE i.device_id = v_device.id AND i.lifecycle_status = 'operational'
     AND i.started_at IS NOT NULL AND i.commissioned_at IS NOT NULL
@@ -180,7 +180,7 @@ BEGIN
     AND i.ended_at IS NULL
   FOR UPDATE;
 
-  SELECT count(*) INTO v_count
+  SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.device_capabilities AS dc
   JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
   JOIN agri_tech_lab.capability_definitions AS cd
@@ -235,8 +235,8 @@ BEGIN
          WHERE pg_catalog.jsonb_typeof(u.value) IS DISTINCT FROM 'string'
             OR u.value #>> '{}' !~ '^[A-Za-z0-9._%/-]{1,32}$'
        )
-       OR (SELECT count(*) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
-          <> (SELECT count(DISTINCT u.value) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
+       OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
+          <> (SELECT pg_catalog.count(DISTINCT u.value) FROM pg_catalog.jsonb_array_elements_text(c.value -> 'unit_codes') AS u(value))
        OR (c.value ? 'minimum' AND pg_catalog.jsonb_typeof(c.value -> 'minimum') <> 'number')
        OR (c.value ? 'maximum' AND pg_catalog.jsonb_typeof(c.value -> 'maximum') <> 'number')
        OR (c.value ? 'minimum' AND c.value ? 'maximum'
@@ -245,12 +245,12 @@ BEGIN
     SELECT 1
     FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
     GROUP BY c.value ->> 'key'
-    HAVING count(*) > 1
+    HAVING pg_catalog.count(*) > 1
   ) THEN
     RAISE EXCEPTION 'capability channel contract invalid' USING ERRCODE = '55000';
   END IF;
 
-  SELECT count(*) INTO v_count
+  SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.dataset_registry AS ds
   WHERE ds.originating_device_id = v_device.id
     AND ds.originating_installation_episode_id = v_installation.id;
@@ -282,7 +282,7 @@ BEGIN
     RAISE EXCEPTION 'dataset rights unavailable' USING ERRCODE = '55000';
   END IF;
 
-  SELECT count(*) INTO v_count
+  SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.data_stewardship_links AS s
   WHERE s.dataset_id = v_dataset.id AND s.relationship_role = 'controller_or_steward'
     AND s.lifecycle_status = 'active' AND s.revoked_at IS NULL
@@ -301,7 +301,7 @@ BEGIN
     AND (s.valid_until IS NULL OR s.valid_until > pg_catalog.clock_timestamp())
   FOR SHARE;
 
-  SELECT count(*) INTO v_count
+  SELECT pg_catalog.count(*) INTO v_count
   FROM agri_tech_lab.dataset_retention_controls AS r
   WHERE r.dataset_id = v_dataset.id
     AND r.responsible_stewardship_link_id = v_steward.id
@@ -330,13 +330,13 @@ BEGIN
     v_hash_item := p_payload_hashes -> v_index;
     IF pg_catalog.jsonb_typeof(v_observation) IS DISTINCT FROM 'object'
        OR pg_catalog.jsonb_typeof(v_hash_item) IS DISTINCT FROM 'object'
-       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_hash_item)) <> 2
+       OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_object_keys(v_hash_item)) <> 2
        OR pg_catalog.jsonb_typeof(v_hash_item -> 'sourceMessageId') IS DISTINCT FROM 'string'
        OR pg_catalog.jsonb_typeof(v_hash_item -> 'payloadHashHex') IS DISTINCT FROM 'string'
        OR v_hash_item ->> 'sourceMessageId' IS DISTINCT FROM v_observation ->> 'sourceMessageId'
        OR v_hash_item ->> 'payloadHashHex' IS NULL
        OR v_hash_item ->> 'payloadHashHex' !~ '^[a-f0-9]{64}$'
-       OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_observation) AS keys(key)) <> 7
+       OR (SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_object_keys(v_observation) AS keys(key)) <> 7
        OR EXISTS (
          SELECT 1 FROM pg_catalog.jsonb_object_keys(v_observation) AS keys(key)
          WHERE keys.key <> ALL (ARRAY['sourceMessageId','observedAt','sourceSequence','channelKey','value','unitCode','reportedQuality'])
@@ -386,7 +386,7 @@ BEGIN
       FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
       WHERE c.value ->> 'key' = v_channel_key;
       IF NOT FOUND OR (
-        SELECT count(*) FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
+        SELECT pg_catalog.count(*) FROM pg_catalog.jsonb_array_elements(v_definition -> 'telemetry' -> 'channels') AS c(value)
         WHERE c.value ->> 'key' = v_channel_key
       ) <> 1 OR NOT EXISTS (
         SELECT 1 FROM pg_catalog.jsonb_array_elements_text(v_channel -> 'unit_codes') AS u(value)
