@@ -617,3 +617,18 @@ Remaining A2.7S work:
 - Complete the 37-table foreign-key and trigger dependency graph reconciliation.
 - Decide whether loss of Entity membership should suspend existing Agritech role assignments or merely deny access until membership is restored.
 - Then continue A3.2 simulator, canonical payload hashing and idempotency tests. The A3.2 entrypoint remains fail-closed and is not deployed.
+
+
+## 22 December 2026 — dependency graph and membership policy
+
+Production catalog reconciliation counted 37 Agritech base tables, 122 foreign keys and 78 non-internal triggers. Trigger operation totals are 38 INSERT, 67 UPDATE and 25 DELETE events; these overlap because a single trigger may cover multiple operations. Reviewed foreign keys are predominantly ON DELETE RESTRICT, with selected actor/profile references using SET NULL to preserve audit history. No broad cascade-delete route was identified in the reviewed Agritech relation graph.
+
+### Entity membership loss and role assignments
+
+The authorization evaluator was inspected directly. Every decision requires a valid Auth session, one active session-bound Entity context, active Entity membership, and at least one accepted, active, unexpired Agritech role assignment for the requested permission. Therefore, membership removal denies Agritech access even if a role assignment row remains active.
+
+Decision: retain membership as a separate authorization prerequisite rather than automatically suspending role assignments on membership removal. If membership is deliberately restored, an existing still-valid accepted assignment becomes eligible again; no new role assignment is created and the original owner issuance/recipient acceptance remains required. Direct-authority assignments remain separately auto-suspended by their existing invalidation trigger when their prerequisites are lost.
+
+Reason: the role-assignment event recorder requires an authenticated profile actor. A universal automatic suspension trigger could block system-driven membership changes unless a separate system-actor event model is introduced. That complexity is not justified for the current pre-user pilot. Revisit if the pilot needs membership removal to permanently revoke previously accepted Agritech roles.
+
+This closes the A2.7S design review without another schema change. It does not claim live Auth-session/concurrency or DML behavioural testing; the production catalog/source contracts passed, while those runtime scenarios remain outstanding.
