@@ -122,7 +122,15 @@ BEGIN
      OR p_received_at > pg_catalog.clock_timestamp() + interval '5 minutes'
      OR pg_catalog.jsonb_typeof(p_batch) IS DISTINCT FROM 'object'
      OR pg_catalog.jsonb_typeof(p_payload_hashes) IS DISTINCT FROM 'array'
+     OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)) <> 3
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(p_batch) AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['protocolVersion','batchId','observations'])
+     )
+     OR pg_catalog.jsonb_typeof(p_batch -> 'protocolVersion') IS DISTINCT FROM 'number'
      OR p_batch ->> 'protocolVersion' IS DISTINCT FROM '1'
+     OR pg_catalog.jsonb_typeof(p_batch -> 'batchId') IS DISTINCT FROM 'string'
+     OR length(p_batch ->> 'batchId') NOT BETWEEN 1 AND 128
      OR pg_catalog.jsonb_typeof(p_batch -> 'observations') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(p_batch -> 'observations') NOT BETWEEN 1 AND 32
      OR pg_catalog.jsonb_array_length(p_payload_hashes)
@@ -168,6 +176,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM agri_tech_lab.device_capabilities AS dc
   JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
+  JOIN agri_tech_lab.capability_definitions AS cd
+    ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
   WHERE dc.device_id = v_device.id AND cv.governance_status = 'published'
     AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available';
   IF v_count <> 1 THEN
@@ -176,9 +186,11 @@ BEGIN
   SELECT cv.* INTO v_capability
   FROM agri_tech_lab.device_capabilities AS dc
   JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
+  JOIN agri_tech_lab.capability_definitions AS cd
+    ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
   WHERE dc.device_id = v_device.id AND cv.governance_status = 'published'
     AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available'
-  FOR SHARE OF dc, cv;
+  FOR SHARE OF dc, cv, cd;
 
   v_definition := v_capability.definition;
   IF pg_catalog.jsonb_typeof(v_definition) IS DISTINCT FROM 'object'
@@ -264,6 +276,7 @@ BEGIN
   FROM agri_tech_lab.data_stewardship_links AS s
   WHERE s.dataset_id = v_dataset.id AND s.relationship_role = 'controller_or_steward'
     AND s.lifecycle_status = 'active' AND s.revoked_at IS NULL
+    AND (s.participant_entity_id IS NOT NULL OR s.participant_profile_id IS NOT NULL)
     AND s.valid_from <= pg_catalog.clock_timestamp()
     AND (s.valid_until IS NULL OR s.valid_until > pg_catalog.clock_timestamp());
   IF v_count <> 1 THEN
@@ -320,6 +333,13 @@ BEGIN
        OR v_observation ->> 'channelKey' IS NULL
        OR v_observation ->> 'value' IS NULL
        OR v_observation ->> 'unitCode' IS NULL
+       OR pg_catalog.jsonb_typeof(v_observation -> 'sourceMessageId') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_observation -> 'observedAt') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_observation -> 'channelKey') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_observation -> 'value') IS DISTINCT FROM 'number'
+       OR pg_catalog.jsonb_typeof(v_observation -> 'unitCode') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_observation -> 'sourceSequence') NOT IN ('number','null')
+       OR pg_catalog.jsonb_typeof(v_observation -> 'reportedQuality') NOT IN ('string','null')
        OR NOT (v_observation ? 'sourceSequence')
        OR NOT (v_observation ? 'reportedQuality')
        OR v_observation ->> 'sourceMessageId' !~ '^[A-Za-z0-9._:-]{1,128}$' THEN
