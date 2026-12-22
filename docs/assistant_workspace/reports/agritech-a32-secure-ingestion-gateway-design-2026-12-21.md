@@ -107,3 +107,13 @@ Static source checks passed for the key-version distinction, HMAC-SHA-256, const
 Not validated: Deno/TypeScript compilation, Deno tests, real HMAC integration with a managed secret provider, database lookup, transactional ingestion, idempotency/concurrency, retention, device/capability/dataset mapping or Edge Function deployment. Deno is not installed in the connected environment. Default body/batch limits and the Authorization header format are provisional and must be confirmed against the first device class before pilot.
 
 Files: `supabase/functions/agri-device-ingest/{contract.ts,handler.ts,handler_test.ts,index.ts}`. The function is not deploy-ready and must not be deployed as a working ingestion endpoint. No production data, secrets, credentials, schema, grants, devices or deployments were changed.
+### 22 December 2026 — handler hardening follow-up
+
+The starter was tightened after static review:
+
+- `observed_at` now requires an RFC3339 timestamp with an explicit UTC marker or numeric timezone offset; loose Date.parse-only strings are rejected.
+- Content-Type must be `application/json`; request body remains bounded while streaming.
+- Gateway outcomes are checked against the exact submitted message IDs and a fixed allowlist of status/rejection codes. Internal receipt IDs and arbitrary database/SQL error strings are never returned to the device.
+- Added synthetic tests for malformed timestamps, unsupported media type, gateway diagnostic leakage and internal receipt-ID suppression.
+
+Static source checks pass for the RFC3339 pattern, media-type guard, fixed outcome-code allowlist, receipt-ID omission, HMAC-SHA-256, constant-time comparison, duplicate-message guard and bounded body reader. The test file now contains 14 Deno tests. These are not runtime passes; Deno/TypeScript execution remains unavailable here.
