@@ -185,7 +185,7 @@ BEGIN
   JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
   JOIN agri_tech_lab.capability_definitions AS cd
     ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
-  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published'
+  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
     AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available';
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'monitoring capability unavailable' USING ERRCODE = '55000';
@@ -195,12 +195,13 @@ BEGIN
   JOIN agri_tech_lab.capability_versions AS cv ON cv.id = dc.capability_version_id
   JOIN agri_tech_lab.capability_definitions AS cd
     ON cd.id = cv.capability_definition_id AND cd.lifecycle_status = 'active'
-  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published'
+  WHERE dc.device_id = v_device.id AND cv.governance_status = 'published' AND cv.published_at IS NOT NULL
     AND cv.interaction_kind = 'monitoring' AND dc.runtime_status = 'available'
   FOR SHARE OF dc, cv, cd;
 
   v_definition := v_capability.definition;
   IF pg_catalog.jsonb_typeof(v_definition) IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(v_definition -> 'schema_version') IS DISTINCT FROM 'number'
      OR v_definition ->> 'schema_version' IS DISTINCT FROM '1'
      OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry') IS DISTINCT FROM 'object'
      OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry' -> 'channels') IS DISTINCT FROM 'array'
@@ -330,6 +331,8 @@ BEGIN
     IF pg_catalog.jsonb_typeof(v_observation) IS DISTINCT FROM 'object'
        OR pg_catalog.jsonb_typeof(v_hash_item) IS DISTINCT FROM 'object'
        OR (SELECT count(*) FROM pg_catalog.jsonb_object_keys(v_hash_item)) <> 2
+       OR pg_catalog.jsonb_typeof(v_hash_item -> 'sourceMessageId') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_hash_item -> 'payloadHashHex') IS DISTINCT FROM 'string'
        OR v_hash_item ->> 'sourceMessageId' IS DISTINCT FROM v_observation ->> 'sourceMessageId'
        OR v_hash_item ->> 'payloadHashHex' IS NULL
        OR v_hash_item ->> 'payloadHashHex' !~ '^[a-f0-9]{64}$'
