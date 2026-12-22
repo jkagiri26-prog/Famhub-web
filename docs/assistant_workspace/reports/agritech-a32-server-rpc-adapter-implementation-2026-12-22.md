@@ -52,3 +52,10 @@ The live catalog inspection has now allowed both previously open subcontracts to
 - **Active dataset retention:** accept new observations only for an active dataset with one complete retention-control row, non-empty policy identifier, positive duration, `retention_start_event='dataset_archived'`, NULL `retention_started_at` while active, no hold reference, `deletion_eligibility='unknown'`, and a matching active controller/steward link. `review_required`, `eligible` and `hold` block ingestion. Archival and deletion execution remain separate governed workflows.
 
 These are now specified design contracts, not live SQL implementation or runtime validation. The next implementation task is the two database RPCs and their disposable SQL contract tests.
+
+
+## Supabase key compatibility correction — 22 December 2026
+
+The adapter now supports current Supabase secret API keys correctly: it sends them only through `apikey`, not `Authorization: Bearer`, because new secret keys are not JWTs. Legacy `service_role` JWTs retain a temporary dual-header compatibility path. Supabase documentation says legacy keys are supported through the end of 2026; future Edge wiring should load the named/default key from `SUPABASE_SECRET_KEYS` and avoid depending on the legacy environment variable.
+
+A Deno test was added to assert the new secret-key header behavior. It remains authored but unrun because Deno is unavailable. No secret key was created or configured.
