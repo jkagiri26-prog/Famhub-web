@@ -2288,3 +2288,10 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Supabase table-list advisory still flags 17 RLS-disabled tables as fully exposed. A fresh effective ACL query checked all 38 relations: schema USAGE is false and direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE counts are zero for anon, authenticated and service_role. Keep the warning visible; keep schema private and enable RLS before any future exposure.
 - Per-table FK/trigger counts and the six function names are in docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
 - Read-only catalog inspection only; no production changes.
+## 22 December 2026 — table-by-table Agritech access classification
+
+- Added a proposed per-table subject/sensitivity and intended access-path matrix for all 37 Agritech tables to the A2.7S report.
+- Current-stage default remains private: no direct table grants; future reads/writes use narrow RPCs and server-owned paths. No blanket auth.uid()/owner policy is assumed because access is Entity-, subject-, agreement-, installation-, role-, purpose- and retention-scoped.
+- The 17 RLS-disabled tables must have RLS enabled before any future exposure; the 20 RLS-enabled tables still have no policies. The baseline migration remains unapplied in production.
+- Full matrix and negative-test expectations: docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Classification is proposed design, not implemented policy. No database changes.
