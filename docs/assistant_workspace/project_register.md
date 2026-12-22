@@ -462,3 +462,14 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 
 
 - Additive DDL and contract assertions passed a production-schema `BEGIN … ROLLBACK` dry-run. Follow-up confirmed zero credential rows and no persisted `verifier_key_version` column; no production schema change was made.
+
+
+### Agritech A3.2 — credential pepper key-version metadata (22 December 2026)
+
+**Status:** Additive schema migration applied to production and merged to `main`; ingestion remains inactive.
+
+Production migration `20261222064400_agri_device_credential_pepper_key_version` adds mandatory `verifier_key_version` metadata to device credentials, with no default and a bounded lowercase label constraint. The production table was empty before application and remains empty. Postflight catalog verification and the rollback-only SQL contract test passed. PR #53 merged as `1011e786fd27317b9dfc578ec8f50b14c1c8e9e0`.
+
+No pepper secret, credential issuance, device registration, active endpoint or deployment was created. Deno tests remain outstanding. Next work is the narrow credential lookup adapter and transactional ingestion gateway; endpoint must remain fail-closed until authoritative device, installation, capability, dataset, rights and retention checks are implemented.
+
+**Report:** `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-release-2026-12-22.md`.
