@@ -498,3 +498,19 @@ The two source changes remain limited to copying the HMAC pepper bytes into fres
 
 This verifies the six local Deno suites against the updated source. It does not validate hosted Edge execution, real pepper configuration, valid production device ingestion, or end-to-end device delivery. The Edge Function remains undeployed; `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials have been issued and no devices activated. Production remains fail-closed.
 
+
+
+### Production Edge Function deployment — 22 December 2026
+
+Following the user's explicit deployment approval, `agri-device-ingest` was deployed to production project `erbxiqdfjmqnoeyjupru` from the tested `Assistant_workspace` branch.
+
+- Deployment: version 1, ACTIVE.
+- Deployment ID: `6df2915b-26e9-4242-a1b9-07b5a573a892`.
+- Source SHA-256 reported by Supabase: `a06994dc948955ae180cccbf61e746d249296337bd6b02b799c37cad2c45c629`.
+- Platform JWT verification: disabled (`verify_jwt=false)) because this endpoint uses its own `Authorization: Device <key-id>.<secret>` credential protocol and validates that credential inside the handler. This is not anonymous acceptance: the handler rejects requests without valid device credentials.
+- Deployed runtime files: `index.ts`, `handler.ts`, `database.ts`, `contract.ts`, `credential-row.ts`, `idempotency.ts`, `pepper.ts`, and `timestamp.ts`. Test files were excluded.
+- Supabase list/get reads after deployment independently confirmed the function is ACTIVE at version 1 with the expected source hash and JWT setting.
+
+**Explicitly not included in this approval:** provisioning `AGRI_DEVICE_PEPPER_V1`, issuing device credentials, activating physical devices, or changing production SQL/grants. The pepper remains absent, so valid device authentication/ingestion is not ready. The function's pepper lookup fails closed; no devices can authenticate with a v1 verifier until the secret is separately provisioned. No live valid-batch ingestion was attempted and no telemetry rows were written by this deployment.
+
+This deployment supersedes earlier statements in this report that the Edge Function remained undeployed. The 41/0 local Deno test result remains unchanged.
