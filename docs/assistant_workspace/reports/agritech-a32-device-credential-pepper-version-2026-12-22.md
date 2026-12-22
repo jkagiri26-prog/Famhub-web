@@ -42,3 +42,8 @@ The production `agri_tech_lab.device_credentials` table stores `verifier_hash by
 5. Only after review, apply the additive migration and configure the secret in production. Keep the function entrypoint fail-closed until the transactional gateway is complete.
 
 - Added `credential-row.ts` and `credential-row_test.ts`: a strict mapper from the database snake_case row (including PostgreSQL bytea hex) to the handler's typed credential record. Missing/invalid key versions, malformed verifier bytes and invalid timestamps fail closed.
+
+
+## Additional database dry-run
+
+The exact additive DDL and its schema assertions were executed in a single explicit `BEGIN … ROLLBACK` transaction against the production schema. The SQL completed without error. A follow-up catalog query confirmed `device_credentials` still has zero rows and `verifier_key_version` is still absent, proving the dry-run left no persistent schema change. This is a production-schema transactional dry-run, not a disposable-cluster test and not a migration application.
