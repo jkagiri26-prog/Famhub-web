@@ -185,3 +185,12 @@ Not implemented:
 - secret provisioning, credentials, endpoint wiring or deployment.
 
 **Next:** settle the channel-definition and retention-ingestion subcontracts, then implement both RPCs in a disposable database before requesting any production approval.
+
+
+## 8. Supabase API-key compatibility
+
+The Edge adapter accepts one server-only API key as `serverApiKey`. Prefer the current Supabase secret API key, loaded by the future Edge entrypoint from the JSON object in `SUPABASE_SECRET_KEYS` (normally the `default` entry). Send this key only in the `apikey` header; it is not a JWT and must not be sent as `Authorization: Bearer`.
+
+For temporary compatibility only, a legacy `service_role` JWT may be sent in both `apikey` and `Authorization: Bearer`. Supabase documentation states legacy `service_role` keys are supported only through the end of 2026, so new wiring should prefer `SUPABASE_SECRET_KEYS` and should not depend on the legacy environment variable.
+
+The device-facing Edge Function must disable platform JWT verification only when the custom device-credential handler is wired and tested; the handler itself must authenticate every request before calling either privileged RPC. Until then, the placeholder remains 503.
