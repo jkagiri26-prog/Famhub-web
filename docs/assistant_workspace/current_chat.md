@@ -4,7 +4,7 @@
 
 ## 22 December 2026 — A3.2 private database RPC implementation
 
-- Added `supabase/migrations/20261222100000_agri_a32_private_device_ingestion_rpcs.sql` with `lookup_device_credential_verifier` and `ingest_device_batch`.
+- Added `supabase/migrations/20261222082132_agri_a32_private_device_ingestion_rpcs.sql` with `lookup_device_credential_verifier` and `ingest_device_batch`.
 - Added `supabase/tests/agri_a32_private_rpc_contract.sql` for role ACLs, postgres ownership, SECURITY DEFINER, empty search_path and no direct service_role table privileges.
 - Both functions are postgres-owned SECURITY DEFINER with empty search_path and explicit service_role JWT role checks. The migration revokes schema access from PUBLIC/anon/authenticated, grants schema USAGE only to service_role, and grants EXECUTE on only the two RPCs.
 - Ingestion resolves trusted device, installation, published monitoring capability, active sensor dataset, latest verified rights assertion, current controller/steward and matching active retention control. It validates channel definitions, writes observation/receipt pairs atomically and uses per-device/message advisory locks.
@@ -2465,7 +2465,7 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 The migration was applied directly to production Supabase project `erbxiqdfjmqnoeyjupru` after confirming all prerequisites were present and the credential, device, installation, capability, dataset, observation and receipt tables were empty.
 
 - Applied migration: `agri_a32_private_device_ingestion_rpcs`
-- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222100000_agri_a32_private_device_ingestion_rpcs.sql`).
+- Supabase migration version recorded: `20261222082132` (the repository source filename remains `20261222082132_agri_a32_private_device_ingestion_rpcs.sql`).
 - The production SQL ACL contract test `supabase/tests/agri_a32_private_rpc_contract.sql` executed inside `BEGIN … ROLLBACK` and completed without exceptions.
 - Postflight confirmed schema USAGE and exact RPC EXECUTE for `service_role`; anon/authenticated have no schema USAGE or RPC EXECUTE. No direct table grants or client policies were added.
 - No credentials, devices, observations, receipts, pepper secrets or Edge Function settings were created or changed.
