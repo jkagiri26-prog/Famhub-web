@@ -64,6 +64,7 @@ export interface DeviceIngestionGateway {
     credentialKeyId: string;
     receivedAt: string;
     batch: DeviceIngestionBatch;
+    payloadHashes: Array<{ sourceMessageId: string; payloadHashHex: string }>;
   }): Promise<DeviceIngestionOutcome[]>;
 }
 
