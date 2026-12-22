@@ -142,6 +142,8 @@ For each observation, in the same transaction:
 
 The return JSON is an array containing exactly one item per input observation, with only `source_message_id`, `status` and an optional fixed allowlisted `code`. No receipt IDs, device IDs, SQL diagnostics or arbitrary database text are returned.
 
+The current SQL migration returns same-hash retries as `duplicate` with `duplicate_payload`; changed-hash reuse returns `conflict` with `message_id_conflict`. A separate sanitized security audit event for changed-hash conflicts is not yet written; validate the existing audit-event actor contract before adding it. Trusted mapping/rights/stewardship/retention preflight failures abort the RPC before receipt writes and are surfaced by the adapter as a generic unavailable response.
+
 ## 5. Edge Function adapter contract
 
 `supabase/functions/agri-device-ingest/database.ts` now contains two adapters:
