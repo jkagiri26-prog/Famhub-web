@@ -11,7 +11,7 @@ Define the smallest secure, affordable and recoverable path for registered devic
 
 A3.2 is not a device-command service. It must not activate pumps, valves, motors, feeders, gates, sprayers or other physical equipment. It does not create a farmer-facing telemetry read API, device marketplace, provisioning UI or arbitrary-code runtime.
 
-The live A3.1 migration is applied, but its runtime contract tests remain unrun. A3.2 implementation is blocked until A3.1 runtime validation and the data-retention/immutability design are resolved in a safe disposable environment.
+The live A3.1 migration is applied, but its hosted runtime contract tests remain unrun. This does not block repository-level gateway implementation, synthetic fixtures, interface design or parallel retention/key-version work. The live ingestion path, real credential issuance and deployment remain gated until the A3.1 runtime contract, controlled retention/deletion path, key-version lifecycle and authoritative dataset/capability mapping have been implemented and validated in a safe disposable environment.
 
 ## 2. Existing foundations to reuse
 
@@ -192,12 +192,11 @@ Also run Edge Function HTTP tests, security-negative tests, load/rate tests and 
 
 ## 11. Delivery sequence and release gates
 
-1. Finish A3.1 static reconciliation and runtime contract tests.
-2. Resolve immutable-history retention/deletion behavior and the dataset-registry/security dependencies.
-3. Finalize channel/capability/dataset mapping and credential-key-version decisions.
-4. Implement the Edge Function and narrow database gateway in a disposable environment.
-5. Test simulated devices, failure/recovery, duplicate/concurrent delivery, security and cost budgets.
-6. Review the complete migration/function/test diff and get explicit approval before any production application or deployment.
-7. Only after successful release gates, run a monitoring-only simulated/pilot cohort. A farmer read API is a separate later phase with its own RLS/session-bound access design.
+1. In parallel, prepare the Edge Function and narrow database gateway against synthetic interfaces/fixtures while A3.1 runtime, retention/deletion, credential key-version and mapping work proceeds.
+2. Resolve immutable-history retention/deletion behavior and dataset-registry/security dependencies before accepting real telemetry.
+3. Finalize the separate credential lookup ID versus pepper key-version semantics, rotation/retirement procedure, and channel/capability/dataset mapping before issuing real credentials.
+4. Validate the gateway in a disposable environment with simulated devices, failure/recovery, duplicate/concurrent delivery, session/credential revocation races, security and cost budgets.
+5. Review the complete migration/function/test diff and obtain explicit approval before any production application, secret creation, credential issuance, schema grant or deployment.
+6. Only after the live release gates pass, run a monitoring-only simulated/pilot cohort. A farmer read API is a separate later phase with its own RLS/session-bound access design.
 
 **Current status:** Design only. No Edge Function, RPC, migration, schema grant, credential, device, simulator, farmer API or hardware was created. No production, main branch, paid service or deployment was changed.
