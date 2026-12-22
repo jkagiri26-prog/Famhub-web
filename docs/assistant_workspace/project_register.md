@@ -500,3 +500,11 @@ A3.2 adapter compatibility refinement (22 December 2026): server API key is now 
 - No credentials, devices, telemetry data, pepper secrets or Edge settings provisioned. Edge entrypoint remains fail-closed (503).
 - Remaining: disposable behavioral/concurrency tests, PostgREST schema exposure, A3.4 catalogue publication-time channel validation, Deno tests, Edge wiring/deployment and A3.1 retention executor.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+
+### A3.2 PostgREST schema exposure preparation — 22 December 2026
+
+- Added `agri_tech_lab` to `supabase/config.toml` API schemas on `Assistant_workspace` (commit `55865f6cce9b6bf2e9b1f2324bda9df4c3e6212e`).
+- This is repository configuration only; it has not changed the hosted Data API settings.
+- Production grants remain narrow: service_role has schema USAGE and EXECUTE on the two A3.2 RPCs only; anon/authenticated remain denied and service_role has no direct Agritech table privileges.
+- Before Edge wiring, add `agri_tech_lab` to the hosted project's API Exposed schemas setting and verify the PostgREST schema cache. Do not grant anon/authenticated USAGE or table privileges.
