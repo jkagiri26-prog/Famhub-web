@@ -266,3 +266,20 @@ A source/ACL contract test was added at `supabase/tests/agri_tech_lab_sharing_si
 - The Supabase CLI is not available in the connected working environment, and no local repository checkout is mounted. Per the Supabase migration workflow, the SQL has therefore been kept in an explicitly named workspace SQL-draft directory rather than inventing a migration timestamp/file. When a local checkout is available, create the migration with `supabase migration new agri_tech_lab_sharing_signatory_session_guard`, copy in the draft, then run the disposable contract and Auth-session integration tests.
 - Remaining behavioral tests: matching owner/session/Entity succeeds; wrong active Entity, stale/revoked session, inactive/deleted profile, non-owner member and unrelated Entity fail; context switching and session revocation serialize correctly against the helper's session-row lock.
 - No production schema, function, ACL, grants, role mappings, data, device records or deployments were changed.
+
+
+## 22 December 2026 — refreshed live RLS and view exposure cross-check
+
+A fresh `list_tables` inspection reconfirmed 37 Agritech tables, of which 17 currently have RLS disabled and 20 have RLS enabled; no table has a policy. Supabase's table-list advisory labels the 17 RLS-disabled tables as fully exposed. A separate effective-privilege query was run immediately afterward against the live project to resolve actual reachability:
+
+| Role | Schema USAGE | Relations with SELECT | INSERT | UPDATE | DELETE |
+|---|---:|---:|---:|---:|---:|
+| anon | denied | 0/38 | 0/38 | 0/38 | 0/38 |
+| authenticated | denied | 0/38 | 0/38 | 0/38 | 0/38 |
+| service_role | denied | 0/38 | 0/38 | 0/38 | 0/38 |
+
+Therefore the advisor's RLS warning is a valid defense-in-depth finding, but its statement that these tables are currently fully exposed does not match the inspected effective schema/table privileges. The 17 tables remain RLS-disabled and must be hardened before any future schema or table access is granted. Do not interpret the current ACL state as a reason to leave them permanently unprotected.
+
+**Additional object discovered:** the schema contains 38 relations, not only 37 tables. The extra relation is the view `agri_tech_lab.dataset_access_grant_validity`. It is postgres-owned, has no explicit `security_invoker=true` reloption (so it uses default view semantics), and has no SELECT privilege for anon, authenticated or service_role; schema USAGE is also denied. Its definition joins dataset grants, rights-bearing datasets, role assignments and sharing-agreement evidence to calculate current grant eligibility. Keep it private. Any future trusted access must use a reviewed security-invoker view or narrow RPC, not casually grant access to this existing owner-context view.
+
+The existing 37-table migration/test inventory remains correctly scoped to tables. The access contract must continue checking all relations (including this view) for direct privileges. No production changes were made.
