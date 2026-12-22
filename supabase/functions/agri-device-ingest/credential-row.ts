@@ -14,7 +14,7 @@ function byteaToHex(value: unknown): string | null {
     if (value.length !== 32) return null;
     return Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
-  if (typeof value !== "string" || !/^\\\\x[a-f0-9]{64}$/i.test(value)) return null;
+  if (typeof value !== "string" || !/^\\x[a-f0-9]{64}$/i.test(value)) return null;
   return value.slice(2).toLowerCase();
 }
 
