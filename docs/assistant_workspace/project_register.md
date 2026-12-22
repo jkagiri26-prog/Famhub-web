@@ -490,3 +490,13 @@ A3.2 design update (22 December 2026): standardized the monitoring capability ch
 
 
 A3.2 adapter compatibility refinement (22 December 2026): server API key is now passed as `apikey` only for current Supabase `sb_secret_...` keys; legacy service_role JWTs retain temporary Bearer compatibility. Future Edge wiring should prefer the current `SUPABASE_SECRET_KEYS` environment object. The endpoint is still not wired or deployed.
+
+
+## Agritech A3.2 — private ingestion RPC production release (22 December 2026)
+
+- Applied `agri_a32_private_device_ingestion_rpcs` to production project `erbxiqdfjmqnoeyjupru`; Supabase recorded version `20261222082132`.
+- Production SQL ACL contract test completed without exceptions inside `BEGIN … ROLLBACK`.
+- Postflight: service_role schema USAGE and exact EXECUTE on the credential lookup and batch-ingestion RPCs; anon/authenticated schema access and RPC execution denied; no direct table grants or client policies added.
+- No credentials, devices, telemetry data, pepper secrets or Edge settings provisioned. Edge entrypoint remains fail-closed (503).
+- Remaining: disposable behavioral/concurrency tests, PostgREST schema exposure, A3.4 catalogue publication-time channel validation, Deno tests, Edge wiring/deployment and A3.1 retention executor.
+- Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
