@@ -407,3 +407,14 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Isolated main-branch PR #48 merged at 96d146192b3618d3c40c5991b9b3a759a6a9d8e9. Main migration and contract-test paths: supabase/migrations/20261222051057_agri_tech_lab_rls_baseline_hardening.sql and supabase/tests/agri_tech_lab_rls_baseline_hardening_contract_test.sql.
 - This is an applied security baseline, not access enablement: no policies, grants, API exposure or ingestion endpoint were added.
 - Still pending: disposable behavioral validation for the dataset rights-holder guard and session-bound sharing-signatory guard; A3.2 Deno tests/runtime adapter/managed pepper and retention work.
+
+
+### A2.7S security closure updates — 22 December 2026
+
+- Dataset grant creation now fails closed unless dataset rights are verified and the grantor Entity exactly matches the recorded rights-holder Entity. The companion grant guard continues enforcing role assignment and lifecycle transitions.
+- Production migration: `20261222051527_agri_tech_lab_dataset_verified_rights_guard`; main migration path: `supabase/migrations/20261222051527_agri_tech_lab_dataset_verified_rights_guard.sql`.
+- Session-bound signatory authority now validates the live Auth session and exact active Entity before allowing the canonical Entity owner to sign; lock order matches context-switch writers.
+- Production migration: `20261222051711_agri_tech_lab_session_bound_sharing_signatory`; main migration path: `supabase/migrations/20261222051711_agri_tech_lab_session_bound_sharing_signatory.sql`.
+- Both catalog contract tests executed against production and passed; direct EXECUTE remains denied to anon/authenticated/service_role for private helpers. Production currently has no dataset/grant rows or sharing version/acceptance rows.
+- Runtime Auth-session/concurrency and fixture-based behavioural tests remain outstanding; these were not represented as passed. Main currently includes PRs #49–#52, latest relevant merge `d25a479c2a7d7daa672abeab236377f68fc66f2b`.
+- Next: complete FK/trigger graph reconciliation and resolve membership-removal suspension semantics, then continue A3.2 simulator and idempotency tests. Finance remains parked.
