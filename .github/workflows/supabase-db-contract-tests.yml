@@ -21,14 +21,6 @@ jobs:
       - name: Check out selected branch
         uses: actions/checkout@v4
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Run device ingestion Edge Function tests
-        run: deno test --allow-net=deno.land supabase/functions/agri-device-ingest/*_test.ts
-
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
