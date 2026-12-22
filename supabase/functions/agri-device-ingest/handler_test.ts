@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   type CredentialVerifierRecord,
   type DeviceCredentialStore,
+  type DeviceIngestionBatch,
   type DeviceIngestionGateway,
   type DevicePepperProvider,
 } from "./contract.ts";
@@ -44,7 +45,7 @@ class FakePepperProvider implements DevicePepperProvider {
 class FakeGateway implements DeviceIngestionGateway {
   calls = 0;
   lastInput: unknown = null;
-  async acceptBatch(input: { credentialKeyId: string; receivedAt: string; batch: unknown }) {
+  async acceptBatch(input: { credentialKeyId: string; receivedAt: string; batch: DeviceIngestionBatch }) {
     this.calls++;
     this.lastInput = input;
     return input.batch.observations.map((item: { sourceMessageId: string }) => ({
