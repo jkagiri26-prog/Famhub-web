@@ -230,3 +230,19 @@ This document does not:
 - establish legal advice or a universal retention period.
 
 **Current decision:** A3.1 remains structurally present but is not ready for live ingestion. Retention/deletion design is now documented as a prerequisite for A3.2. Runtime validation and implementation remain blocked pending a safe disposable test environment and separate approval.
+
+
+## 22 December 2026 — live retention-executor reconciliation
+
+Read-only production inspection confirms that retention is not yet executable:
+
+- `dataset_retention_controls` has one row per dataset and includes policy identifier, duration, start event, start timestamp, review timestamp, hold reference, responsible steward and eligibility state. Its current guard does not require a positive duration, supported start event, start timestamp or elapsed period before `eligible`; the deletion approval guard checks only the flag, hold and active steward. The executor must independently calculate expiry and the eligibility guard must be tightened before any deletion is possible.
+- Deletion request states are limited to requested/under_review/approved/rejected/fulfilled/cancelled. Only requested -> under_review/cancelled and under_review -> approved/rejected/cancelled are currently allowed. A separate guard blocks fulfilled. The governance audit trigger requires an Auth profile, so a scheduled system worker needs a narrowly defined system-actor audit path.
+- Observation and receipt immutable triggers reject all UPDATE/DELETE. Accepted receipts have an ON DELETE RESTRICT composite FK to observations and must be removed first. Rejected receipts have no observation reference and no dataset_id, so they require a separate device-level retention policy rather than guessed dataset attribution.
+- `pg_cron` 1.6.4 is installed; no retention job/executor exists. A private scheduled worker is feasible without exposing a client RPC or reusing the ingestion service identity.
+
+### Recommended implementation direction
+
+For the first pilot, start dataset-level retention when the dataset is archived: set `retention_start_event='dataset_archived'` and `retention_started_at`; require a policy identifier and positive duration, and calculate elapsed time before eligibility. Use a dedicated NOLOGIN `agri_retention_executor` role, a SECURITY DEFINER worker owned by that role, and a postgres-owned pg_cron schedule. The telemetry immutability trigger should continue rejecting all UPDATEs and ordinary DELETEs, with a DELETE-only exception for this exact role. Process one bounded batch per transaction, deleting accepted receipts before observations and committing the manifest checkpoint in the same transaction. A private execution manifest records scope, policy, cursor, counts and status. Only a complete manifest with verified zero remaining rows can move an approved request to fulfilled; the system audit path records the executor identity without inventing a human profile.
+
+No retention implementation was created. This is a high-impact data-deletion path and requires explicit approval before any migration, role, grant, function, trigger change or cron job.
