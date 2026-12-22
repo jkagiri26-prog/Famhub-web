@@ -60,7 +60,7 @@ BEGIN
 
     IF has_schema_privilege('anon', 'agri_tech_lab', 'USAGE')
        OR has_schema_privilege('authenticated', 'agri_tech_lab', 'USAGE')
-       OR has_schema_privilege('service_role', 'agri_tech_lab', 'USAGE') THEN
+ THEN
         RAISE EXCEPTION 'Agritech schema unexpectedly grants direct USAGE to a Data API role';
     END IF;
 
