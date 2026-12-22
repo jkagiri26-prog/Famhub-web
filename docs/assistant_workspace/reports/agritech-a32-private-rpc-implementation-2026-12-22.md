@@ -127,3 +127,17 @@ No production writes, API settings, secrets, credentials, device records or Edge
 6. Keep `agri-device-ingest` undeployed and fail-closed. Do not provision pepper secrets or issue credentials until the above checks and a separate release approval are complete.
 
 **Repository workflow commits:** `321826d6989f341d962491a90bde43c7ac792b87` (temporary test-step insertion, subsequently removed); `8d28d400cd8556e94f1f36148065c6bdbc3a9795` (dedicated Deno workflow); `d1a70767b8752f893ecaa48c7e8b353556a02cf6` (keep database workflow separate).
+
+
+### A3.2 mapping cardinality hardening — 22 December 2026
+
+A source review found a narrow concurrency gap: several trusted mapping paths counted matching rows and then selected them in a separate statement without requiring the second statement to return exactly one row. A concurrent insert/delete between those statements could otherwise permit arbitrary selection or an unexpected missing row.
+
+- Added repository migration `supabase/migrations/20261222140000_agri_a32_strict_mapping_cardinality.sql`.
+- The follow-up replaces the ingestion RPC body so installation, published monitoring capability, dataset, active steward and retention-control selections use PL/pgSQL `INTO STRICT`. A zero-row or multi-row result now raises and rolls back the transaction instead of continuing with an arbitrary mapping.
+- Added `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` to assert the strict selections and existing lock primitives remain in the function definition.
+- Commits: migration `00b9f2cf1486715f40e4f85388c1daf66ce4ada7`; correction `c1226a652c25f8cf01a7b1b6e97f3b2ddb51f6ce`; contract test `fd702bd68c46e2e54f29fdfa86f887bb87c1602d`.
+- This is repository-only. It has not been applied to production and has not been executed against PostgreSQL. The contract test is not a behavioural/concurrency test.
+- Existing GitHub Actions infrastructure previously failed before job creation; no test pass is claimed. The disposable fixture still needs real PostgreSQL tests for ingestion outcomes, same-hash retry, changed-hash conflict, concurrent duplicates, credential revocation and transaction rollback.
+
+The earlier production migration `20261222082132` remains applied as-is. Do not apply this follow-up migration to production until it has passed disposable PostgreSQL validation and is separately approved.
