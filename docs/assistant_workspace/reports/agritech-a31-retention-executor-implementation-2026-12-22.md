@@ -19,7 +19,7 @@ Repository migration sources:
 
 - Private `dataset_deletion_execution_runs` manifest with policy snapshot, bounded batch size, deletion counts, run state, timestamps and failure code.
 - NOLOGIN / NOINHERIT / no-BYPASSRLS role `agri_retention_executor`.
-- Seven role-specific RLS policies on the request, manifest, dataset, retention, stewardship, observations and receipts tables. The role receives only the SELECT/UPDATE/INSERT/DELETE privileges required by its worker path.
+- Nine role-specific RLS policies across the seven request, manifest, dataset, retention, stewardship, observations and receipts tables. The role receives only the SELECT/UPDATE/INSERT/DELETE privileges required by its worker path.
 - The worker is a SECURITY DEFINER function owned by `agri_retention_executor`; only `postgres` has EXECUTE. Catalog verification confirmed anon, authenticated and service_role cannot execute it.
 - Immutable telemetry/receipt triggers permit DELETE only when the trigger sees the dedicated executor role; UPDATE and ordinary DELETE remain rejected.
 - One pg_cron job, job ID `2`, named `agri-dataset-retention-executor`, active every 15 minutes with a maximum batch of 500 observations.
