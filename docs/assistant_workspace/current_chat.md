@@ -2427,3 +2427,15 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Release report: `docs/assistant_workspace/reports/agritech-a32-device-credential-pepper-version-release-2026-12-22.md`.
 - No pepper secret configured, credentials issued, device records created, or endpoint deployed/activated. The ingestion entrypoint remains fail-closed. Deno tests remain unrun.
 - Next A3.2 work: finish the credential lookup adapter and transactional gateway using the already prepared pepper provider and row mapper; preserve the passive-monitoring boundary and all device/installation/capability/dataset/rights/retention checks.
+
+
+### A3.2 private database RPC adapter progress — 22 December 2026
+
+- Added `supabase/functions/agri-device-ingest/database.ts` and `database_test.ts`. The credential store calls only the proposed `lookup_device_credential_verifier` RPC; the gateway calls only `ingest_device_batch`. No direct table queries are used.
+- Handler now computes canonical SHA-256 payload hashes server-side and forwards the aligned hashes with the validated batch.
+- Adapter uses HTTPS, service-role key only in server-side request headers, and the `agri_tech_lab` PostgREST profile. PostgREST/SQL errors are never reflected. No automatic write retries.
+- Live production ACL inspection confirms service_role has no schema USAGE or direct Agritech table privileges. Preserve this; the eventual migration should grant only schema USAGE and EXECUTE on two exact RPCs, not table privileges.
+- `index.ts` remains fail-closed 503 and is intentionally not wired to adapters.
+- Full contract: `docs/architecture/agritech-a32-server-rpc-contract.md`; report: `docs/assistant_workspace/reports/agritech-a32-server-rpc-adapter-implementation-2026-12-22.md`.
+- SQL RPCs not yet implemented. Two prerequisites: versioned capability-channel/unit declaration and finalized active-dataset retention semantics. Deno tests and disposable PostgreSQL behavior tests remain unrun.
+- No production grant/RPC/secret/credential/device/endpoint/deployment change.
