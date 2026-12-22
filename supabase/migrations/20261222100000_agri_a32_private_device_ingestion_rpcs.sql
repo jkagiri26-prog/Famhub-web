@@ -207,12 +207,12 @@ BEGIN
      OR pg_catalog.jsonb_typeof(v_definition -> 'telemetry' -> 'channels') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(v_definition -> 'telemetry' -> 'channels') < 1
      OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS k
-       WHERE k <> ALL (ARRAY['schema_version','telemetry'])
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition) AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['schema_version','telemetry'])
      )
      OR EXISTS (
-       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS k
-       WHERE k <> ALL (ARRAY['channels'])
+       SELECT 1 FROM pg_catalog.jsonb_object_keys(v_definition -> 'telemetry') AS keys(key)
+       WHERE keys.key <> ALL (ARRAY['channels'])
      ) THEN
     RAISE EXCEPTION 'capability definition unavailable' USING ERRCODE = '55000';
   END IF;
@@ -226,8 +226,8 @@ BEGIN
        OR pg_catalog.jsonb_typeof(c.value -> 'unit_codes') IS DISTINCT FROM 'array'
        OR pg_catalog.jsonb_array_length(c.value -> 'unit_codes') < 1
        OR EXISTS (
-         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS k
-         WHERE k <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
+         SELECT 1 FROM pg_catalog.jsonb_object_keys(c.value) AS keys(key)
+         WHERE keys.key <> ALL (ARRAY['key','unit_codes','minimum','maximum'])
        )
        OR EXISTS (
          SELECT 1
