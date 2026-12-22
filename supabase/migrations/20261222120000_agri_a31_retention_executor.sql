@@ -444,8 +444,10 @@ BEGIN
 END;
 $function$;
 
+GRANT CREATE ON SCHEMA agri_tech_lab TO agri_retention_executor;
 ALTER FUNCTION agri_tech_lab.process_dataset_deletion_batch(integer)
   OWNER TO agri_retention_executor;
+REVOKE CREATE ON SCHEMA agri_tech_lab FROM agri_retention_executor;
 REVOKE ALL ON FUNCTION agri_tech_lab.process_dataset_deletion_batch(integer)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.process_dataset_deletion_batch(integer) TO postgres;
