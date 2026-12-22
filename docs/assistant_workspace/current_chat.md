@@ -1,6 +1,6 @@
 # Current Assistant Handover
 
-**Status (22 December 2026):** A3.1 retention executor, A3.2 base private ingestion RPCs, and A3.3–A3.5 manufacturer/catalogue/unit-registration database foundations are applied to production. A3.2 production ACL remains narrow: service_role has schema USAGE and EXECUTE on the two gateway RPCs; anon/authenticated are denied; service_role has no direct Agritech table privileges. Fresh production counts remain zero for devices, credentials, receipts and observations. A3.2 disposable PostgreSQL 18.6 behavioural/concurrency validation has now passed on the cloned Termux fixture. The strict-cardinality follow-up `20261222140000` is locally validated but absent from the production migration ledger; it has not been applied to production. The Edge adapter/entrypoint are implemented on `Assistant_workspace`, but production has no `agri-device-ingest` deployment, hosted API schema exposure has not been changed, and no pepper secret or credentials exist. Deno suites remain unrun because GitHub Actions startup failures created no jobs. Keep the endpoint undeployed and fail-closed.
+**Status (22 December 2026):** A3.1 retention executor, A3.2 base private ingestion RPCs, and A3.3–A3.5 manufacturer/catalogue/unit-registration database foundations are applied to production. A3.2 production ACL remains narrow: service_role has schema USAGE and EXECUTE on the two gateway RPCs; anon/authenticated are denied; service_role has no direct Agritech table privileges. Fresh production counts remain zero for devices, credentials, receipts and observations. A3.2 disposable PostgreSQL 18.6 behavioural/concurrency validation has now passed on the cloned Termux fixture. The earlier strict-cardinality revision `20261222140000` passed the first disposable tests, but a subsequent complete-mapping-set locking amendment is committed and still awaits local SQL/concurrency validation; the migration is absent from the production ledger and has not been applied to production. The Edge adapter/entrypoint are implemented on `Assistant_workspace`, but production has no `agri-device-ingest` deployment, hosted API schema exposure has not been changed, and no pepper secret or credentials exist. Deno suites remain unrun because GitHub Actions startup failures created no jobs. Keep the endpoint undeployed and fail-closed.
 
 **Latest A3.2 report:** `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`
 
@@ -2597,3 +2597,13 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
 
 - DB CI runs `51052867845` and `51052890699` for the latest A3.2 capability-selection changes both ended `startup_failure` before job creation. No PostgreSQL test ran.
+
+
+## 22 December 2026 — strict-cardinality concurrency amendment
+
+- Static review found that locking only currently channel-matching mapping rows would not freeze existing nonmatching capability mappings that could concurrently become eligible.
+- Migration `20261222140000_agri_a32_strict_mapping_cardinality.sql` now locks all `device_capabilities` rows for the device and their referenced capability versions/definitions with `FOR SHARE` before the per-observation channel mapping loop. The already-held parent device `FOR UPDATE` lock also blocks insertion of a new mapping row through its device FK.
+- `supabase/tests/agri_a32_strict_mapping_cardinality_contract_test.sql` now asserts that this complete-set lock is present before the mapping loop.
+- Commits: migration `3943a4eeddacbc36a0ec99b43943994e49b0ba81`; test `c02570f72a06606a85394abe4c4ff5f511a2f7a8`.
+- The amended revision has not yet been applied to the disposable clone or executed. The earlier behavioral test results apply to the preceding revision only. Next validation must include SQL application, updated contract test, and a two-session race attempting to change a nonmatching existing mapping to `available` while ingestion holds the lock.
+- Production remains unchanged; do not apply `20261222140000` until amended local validation passes and production rollout is separately approved.
