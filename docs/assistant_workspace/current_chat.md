@@ -2717,3 +2717,13 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - This is not a successful valid-batch ingestion test and does not validate the Edge Function, HMAC verification, pepper secret, device credentials, or device activation. No production data, grants, secrets, credentials, deployments, or device state were changed by this check.
 - Local Deno suites have since run in an isolated compatibility-patched copy: 41 passed, 0 failed; see the latest validation section above. The unmodified source still has two TS2769 Web Crypto BufferSource type errors under Deno 2.9.9 / TypeScript 6.0.3.
 - The ArrayBuffer-backed source compatibility fix has since been committed on Assistant_workspace; a fresh local Deno run against the updated branch remains pending. Do not provision `AGRI_DEVICE_PEPPER_V1`, deploy `agri-device-ingest`, issue credentials or activate devices without separate explicit approval.
+
+
+### A3.2 Edge Function deployment — 22 December 2026
+
+- User explicitly approved deployment of `agri-device-ingest` after the 41/0 fresh branch-source Deno test result.
+- Deployed version 1 to production project `erbxiqdfjmqnoeyjupru` from `Assistant_workspace` source. Deployment ID: `6df2915b-26e9-4242-a1b9-07b5a573a892`; source SHA-256: `a06994dc948955ae180cccbf61e746d249296337bd6b02b799c37cad2c45c629`.
+- Post-deployment list and get-function reads confirm status ACTIVE, version 1, and `verify_jwt=false`. This is required because devices authenticate with the function's custom `Authorization: Device ...` credential format rather than a Supabase user JWT; the handler performs its own device-credential verification.
+- Only runtime source files were uploaded: `index.ts`, `handler.ts`, `database.ts`, `contract.ts`, `credential-row.ts`, `idempotency.ts`, `pepper.ts`, and `timestamp.ts`. Test files were not deployed.
+- Deployment approval did not include secret provisioning. `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials were issued and no devices activated. With the pepper unavailable, credentials using key version `v1` cannot authenticate. Do not treat deployment as readiness for live device ingestion.
+- No production SQL, grants, API exposure settings, credentials, or device records were changed in this deployment.
