@@ -117,3 +117,35 @@ The starter was tightened after static review:
 - Added synthetic tests for malformed timestamps, unsupported media type, gateway diagnostic leakage and internal receipt-ID suppression.
 
 Static source checks pass for the RFC3339 pattern, media-type guard, fixed outcome-code allowlist, receipt-ID omission, HMAC-SHA-256, constant-time comparison, duplicate-message guard and bounded body reader. The test file now contains 14 Deno tests. These are not runtime passes; Deno/TypeScript execution remains unavailable here.
+
+## 22 December 2026 — strict timestamps, canonical payload hashing and simulator
+
+### Protocol validation correction
+
+Review found that the previous RFC3339 check combined a regular expression with `Date.parse`. JavaScript accepts some impossible calendar dates (for example, 30 February) by normalizing them into a later date. The validator was extracted to `supabase/functions/agri-device-ingest/timestamp.ts` and now checks calendar validity (including leap years), clock fields, and timezone offset bounds before parsing. The handler imports this helper. Handler integration cases and standalone timestamp tests were added.
+
+### Payload hash and idempotency simulator
+
+Added repository-only files:
+
+- `supabase/functions/agri-device-ingest/idempotency.ts`: deterministic canonical JSON and unkeyed SHA-256 payload hash.
+- `supabase/functions/agri-device-ingest/simulator.ts`: in-memory simulator keyed by trusted device ID plus source message ID.
+- `supabase/functions/agri-device-ingest/simulator_test.ts`: Deno contract tests for canonical field ordering, same-payload retries (including different batch IDs), changed-payload conflicts, device scoping, concurrent duplicates, failure-before-commit retry and material-field hash changes.
+- `supabase/functions/agri-device-ingest/timestamp_test.ts`: valid/invalid RFC3339 calendar and time cases.
+
+Canonical hash fields are fixed and ordered: protocol version, source message ID, exact RFC3339 observed-at string, source sequence, channel key, numeric value, unit code and reported quality. Batch ID and server receive time are excluded. Negative zero is normalized to zero. The hash is only for payload equality; it is not authentication and does not replace the HMAC-SHA-256 credential verifier.
+
+The simulator serializes concurrent attempts for the same trusted device/message key. Exact retries return the original simulated receipt; a changed hash conflicts without overwriting; a failure before commit leaves no record so a later retry can succeed. The simulator is in-memory only and does not prove PostgreSQL transaction/concurrency behaviour.
+
+### Existing production idempotency constraints
+
+Read-only catalog inspection confirmed unique indexes already exist on `telemetry_observations(device_id, source_message_id)` and `device_ingestion_receipts(device_id, source_message_id)`, plus a unique receipt-to-observation reference. No schema change was needed. The eventual gateway must use these constraints inside one database transaction and compare the stored payload hash on uniqueness conflict; it must not use an unlocked read-then-write pattern.
+
+### Validation boundary
+
+- Local Node 22.16 harness: 9/9 simulator/hash/timestamp cases passed.
+- Strict TypeScript 5.8.3 no-emit compilation passed for the contract/hash/simulator/timestamp modules.
+- Deno is not installed in the connected environment. The committed Deno tests and full handler integration suite have not run.
+- No production schema, data, ACL, credential, secret, ingestion RPC, DB adapter or deployment was changed. `index.ts` remains a fail-closed HTTP 503 placeholder.
+
+The work remains on `Assistant_workspace`; do not merge or deploy the ingestion handler until the Deno/Edge runtime suite, trusted transactional gateway and the remaining A3.1 retention/key-version gates are ready.
