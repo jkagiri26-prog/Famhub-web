@@ -223,3 +223,20 @@ A fresh read-only catalog query returned all 18 non-trigger SECURITY DEFINER fun
 - Negative tests must cover absent/stale/revoked/switched Auth session, wrong active Entity, non-owner member, inactive membership/profile, unrelated Entity, expired agreement/version, revoked subject ownership and duplicate acceptance. Positive tests must cover both legitimate parties and the intended idempotent retry.
 
 **Evidence boundary:** catalog ACL/settings and function definitions were inspected read-only. This review did not execute the RPCs under real Supabase Auth sessions, alter any function, change ACLs, apply migrations, expose the schema or modify production data. The behavior tests remain pending; they do not block independent repo-only Agritech work.
+
+
+### Concrete A2.7T integration point for sharing
+
+The existing A2.7T migration provides the appropriate primitives; no new session mechanism is needed. Its private `core.current_auth_session_id()` resolves the JWT `session_id` against a live `auth.sessions` row and expiry. `core.get_active_entity()` was rewritten by A2.7T to select only the active context row whose `session_id` matches that resolver. The public boolean `core.is_current_auth_session(uuid)` is not sufficient by itself because the sharing helper must also compare the represented Entity.
+
+The narrowest correction is in the shared internal `agri_tech_lab.assert_sharing_signatory(uuid)` helper, not seven duplicated wrapper bodies:
+
+1. Acquire `FOR SHARE` on the current `auth.sessions` row using `core.current_auth_session_id()`, `auth.uid()` and the `not_after` validity condition. Fail closed if no row is found.
+2. Resolve the current profile and retain the existing active-profile/account/deleted-at check under `FOR SHARE`.
+3. Retain the existing active canonical-owner and active Entity-membership checks.
+4. Require `core.get_active_entity() IS NOT DISTINCT FROM p_entity_id`; fail closed otherwise.
+5. Preserve the existing empty search_path, postgres ownership and owner-only EXECUTE ACL.
+
+This follows the A2.7T context-writer lock order (Auth session before profile/context). The shared helper is already used by create, publish, accept and lifecycle implementation paths, so one guard covers all seven public RPCs without changing their public signatures. It preserves the current canonical-owner signing model; it does not silently introduce delegated signatory rights or a new permission dependency.
+
+A test must exercise actual Auth claims and `auth.sessions` rows, not only mock `request.jwt.claims` or a user-settable GUC. It must prove a legitimate owner succeeds only when the matching active Entity is selected in the same live Auth session; a switched/stale/revoked session, wrong Entity, non-owner member or inactive profile fails. Also test a context-switch race against the helper's session lock. This remains a repo design recommendation only; no function definition, ACL, migration or production data was changed.
