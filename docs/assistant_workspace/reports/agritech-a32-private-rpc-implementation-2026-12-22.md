@@ -141,3 +141,9 @@ A source review found a narrow concurrency gap: several trusted mapping paths co
 - Existing GitHub Actions infrastructure previously failed before job creation; no test pass is claimed. The disposable fixture still needs real PostgreSQL tests for ingestion outcomes, same-hash retry, changed-hash conflict, concurrent duplicates, credential revocation and transaction rollback.
 
 The earlier production migration `20261222082132` remains applied as-is. Do not apply this follow-up migration to production until it has passed disposable PostgreSQL validation and is separately approved.
+
+
+### Follow-up CI result — 22 December 2026
+
+- The database-contract workflow triggered for the A3.2 strict-cardinality test commit `fd702bd68c46e2e54f29fdfa86f887bb87c1602d` as run `51041069049` and concluded `startup_failure`.
+- GitHub returned no job records. The migration and SQL contract test therefore did not execute; this is not a test failure in the SQL and not a pass. Disposable PostgreSQL execution remains outstanding.
