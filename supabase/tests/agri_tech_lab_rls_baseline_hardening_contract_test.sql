@@ -25,8 +25,10 @@ DECLARE
         'dataset_registry',
         'dataset_retention_controls',
         'device_capabilities',
+        'device_credentials',
         'device_identifiers',
         'device_registry',
+        'device_ingestion_receipts',
         'device_resource_links',
         'installation_episodes',
         'location_canonical_links',
@@ -41,7 +43,8 @@ DECLARE
         'sharing_agreement_scopes',
         'sharing_agreement_version_scopes',
         'sharing_agreement_versions',
-        'sharing_agreements'
+        'sharing_agreements',
+        'telemetry_observations'
     ];
     v_rpc text;
     v_expected_rpcs text[] := ARRAY[
@@ -55,8 +58,8 @@ DECLARE
     ];
     v_count integer;
 BEGIN
-    IF cardinality(v_expected_tables) <> 34 THEN
-        RAISE EXCEPTION 'Expected exactly 34 Agritech tables in the contract';
+    IF cardinality(v_expected_tables) <> 37 THEN
+        RAISE EXCEPTION 'Expected exactly 37 Agritech tables in the contract';
     END IF;
 
     FOREACH v_table IN ARRAY v_expected_tables LOOP
