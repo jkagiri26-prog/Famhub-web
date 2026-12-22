@@ -42,8 +42,8 @@ This is the active shared conversation and handover for the user and ChatGPT, wi
 
 ## Current repository and environment facts
 
-- `Assistant_workspace` is 113 commits ahead and 49 commits behind `main` at the latest comparison; the branches have diverged. This is not permission to merge or replace either branch.
-- The latest observed `main` tip is `d13edc908e36531e527659e054eaf928b33cd0e8`.
+- `Assistant_workspace` is 613 commits ahead and 98 commits behind `main` at the 22 Dec comparison; the branches have diverged substantially. Do not merge the branch wholesale. This is not permission to merge or replace either branch.
+- The latest observed `main` tip is `1011e786fd27317b9dfc578ec8f50b14c1c8e9e0`.
 - Supabase project `erbxiqdfjmqnoeyjupru` has only its production `main` database branch. No disposable branch exists.
 - A3.1 migration 20261217064338_agri_tech_lab_telemetry_foundation is applied to production (three private tables, RLS enabled, no client grants; runtime tests outstanding). A2.7S remains unapplied. A4.11 production inspection was read-only; no schema, grants, policies, Edge Functions or deployment were changed by A4.11.
 - A disposable Supabase branch may incur charges. Do not create one until the user has reviewed and explicitly approved any nonzero cost and the organization choice.
