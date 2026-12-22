@@ -452,3 +452,34 @@ This is a successful type-checked runtime test run for the six suites in the iso
 These suites do not establish hosted Edge deployment, valid production device ingestion, real pepper provisioning, or end-to-end device delivery. The Edge Function remains undeployed; `AGRI_DEVICE_PEPPER_V1` remains unprovisioned; no credentials have been issued and no devices activated. Production remains fail-closed.
 
 **Next:** review and, if approved, implement the minimal ArrayBuffer-backed input adjustment in the repository source, then rerun the same normal Deno command from a clean extraction of the updated branch. Keep secret provisioning, Edge deployment, credential issuance and device activation as separate approval gates.
+
+
+## Repository Web Crypto type-compatibility fix — 22 December 2026
+
+Following the isolated successful test run, the user authorized applying the same minimal compatibility adjustment to the shared branch source.
+
+### Changes
+
+- `supabase/functions/agri-device-ingest/handler.ts`: copy the supplied pepper bytes into a newly allocated `Uint8Array` and pass `pepperKeyData.buffer` to `crypto.subtle.importKey("raw", ...)`.
+- `supabase/functions/agri-device-ingest/handler_test.ts`: make the equivalent change in the test-only verifier helper.
+
+The new array is populated with `.set(...)`, preserving every input byte. The HMAC algorithm, key length validation, digest operation and constant-time comparison are unchanged. This addresses the TypeScript 6.0.3 distinction between `Uint8Array<ArrayBufferLike>` and the Web Crypto `BufferSource` overload requiring an ArrayBuffer-backed view/buffer.
+
+### Branch commits
+
+- Handler: `622dbff3e882ac6db54aca6225a1db04fbd7cceb`.
+- Test helper: `8ae5aad1cff200a08fc1a4112b4563479711dc0d`.
+
+Both files were fetched back from `Assistant_workspace` after the writes and confirmed to contain the ArrayBuffer-backed `pepperKeyData` implementation.
+
+### Verification status
+
+The earlier temporary-copy run completed the normal type-checked command with 41 passed and 0 failed after applying this adjustment only in the extracted copy. The same adjustment is now present in the repository branch, but **the updated branch has not yet been freshly tested**. The next step is to extract the updated branch source into a new temporary directory and run:
+
+```sh
+deno test --allow-net=deno.land *_test.ts
+```
+
+Only after that run should the branch-level result be recorded as 41 passed, 0 failed.
+
+No production database changes, secret provisioning, Edge deployment, credential issuance or device activation occurred. The ingestion endpoint remains undeployed and fail-closed.
