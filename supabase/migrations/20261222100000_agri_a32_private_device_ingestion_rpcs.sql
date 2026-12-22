@@ -252,9 +252,7 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM agri_tech_lab.dataset_registry AS ds
   WHERE ds.originating_device_id = v_device.id
-    AND ds.originating_installation_episode_id = v_installation.id
-    AND ds.lifecycle_status = 'active'
-    AND ds.dataset_type = 'sensor_observations' AND ds.origin_type = 'sensor';
+    AND ds.originating_installation_episode_id = v_installation.id;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'dataset mapping unavailable' USING ERRCODE = '55000';
   END IF;
@@ -262,9 +260,12 @@ BEGIN
   FROM agri_tech_lab.dataset_registry AS ds
   WHERE ds.originating_device_id = v_device.id
     AND ds.originating_installation_episode_id = v_installation.id
-    AND ds.lifecycle_status = 'active'
-    AND ds.dataset_type = 'sensor_observations' AND ds.origin_type = 'sensor'
   FOR UPDATE;
+  IF v_dataset.lifecycle_status <> 'active'
+     OR v_dataset.dataset_type <> 'sensor_observations'
+     OR v_dataset.origin_type <> 'sensor' THEN
+    RAISE EXCEPTION 'dataset mapping unavailable' USING ERRCODE = '55000';
+  END IF;
 
   IF v_dataset.rights_status <> 'verified' OR v_dataset.rights_holder_entity_id IS NULL THEN
     RAISE EXCEPTION 'dataset rights unavailable' USING ERRCODE = '55000';
