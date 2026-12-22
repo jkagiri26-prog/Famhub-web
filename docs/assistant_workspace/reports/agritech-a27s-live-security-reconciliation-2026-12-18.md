@@ -32,7 +32,7 @@ The 20 RLS-enabled/no-policy tables include resource/device registries, capabili
 
 The Supabase security advisor reported six trigger-only SECURITY DEFINER helpers in `agri_tech_lab` executable by anon/authenticated, and six authenticated sharing RPCs executable by authenticated users. Catalog inspection confirmed the trigger helpers are attached to triggers; their direct EXECUTE grants are unnecessary candidates for a narrowly tested revoke, but no ACL changes were made.
 
-The six business RPCs use an empty/pinned search_path and delegate to `agri_tech_lab.assert_sharing_signatory` and/or `_transition_sharing_version`. The signatory helper verifies:
+The seven business RPCs use an empty/pinned search_path and delegate to `agri_tech_lab.assert_sharing_signatory` and/or `_transition_sharing_version`. The signatory helper verifies:
 - a profile resolved from the caller's `auth.uid()`;
 - active profile/account state;
 - canonical Entity ownership; and
@@ -196,3 +196,30 @@ The baseline migration was explicitly marked branch-only and had not been applie
 The existing access contract checks PUBLIC schema/relation privileges, schema USAGE for anon/authenticated/service_role, direct relation/sequence privileges, and PUBLIC execution of non-trigger routines. The baseline contract separately checks the seven authenticated-only sharing RPCs and six trigger-only helper ACLs. These are contract tests, not evidence that the migration has passed on a hosted-equivalent database.
 
 No production SQL, grants, policies or API exposure were changed.
+
+
+## 22 December 2026 — SECURITY DEFINER non-trigger function ACL and call-path review
+
+A fresh read-only catalog query returned all 18 non-trigger SECURITY DEFINER functions in `agri_tech_lab`. All are owned by `postgres` and have an explicitly pinned empty `search_path`. The seven intended sharing RPC wrappers are the only non-trigger functions with EXECUTE granted to `authenticated`; none is executable by `anon` or `service_role`. The remaining eleven internal functions are not executable by anon, authenticated or service_role.
+
+### Internal function groups and findings
+
+| Function group | Functions | Observed responsibility | Access/authorization conclusion |
+|---|---|---|---|
+| Sharing implementation | `_create_sharing_agreement_impl`, `_publish_sharing_agreement_version_impl`, `_accept_sharing_agreement_version_impl`, `_transition_sharing_version` | Transactional writes, exact terms/hash and scope validation, row locks, acceptance idempotency, lifecycle transitions and append-only event recording | Correctly owner-only. They inherit the session-context gap of the signatory helper when invoked by the authenticated wrappers; do not grant them directly. |
+| Sharing validators | `assert_sharing_signatory`, `assert_sharing_subject_owner` | Canonical owner/profile/membership checks and exact subject ownership validation | Owner-only. `assert_sharing_signatory` verifies active profile, Auth UID, active canonical ownership and membership, but does not bind the represented Entity to the current A2.7T Auth session. This is the central sharing context gap. |
+| Direct-authority validators | `direct_authority_action_compatible`, `direct_authority_prerequisites_valid` | Capability/action compatibility and active grantor/recipient/subject/authority prerequisites | Owner-only; remain internal to the authorization evaluator/trigger path. No direct RPC exposure. |
+| Authorization evaluator | `evaluate_authorization` | Evaluates session, active Entity context, membership, role/permission, exact subject authority, installation, dataset rights, stewardship, grants and retention; exceptions return a deny decision | Owner-only. The inspected body explicitly matches the current Auth session to `auth.sessions`, requires one active context row bound to that session, and fails closed. This is the stronger reference contract for context-scoped authorization. |
+| Decision recorder | `record_authorization_decision` | Calls the evaluator and writes a structured authorization decision record | Owner-only. It does not independently authenticate a client caller; its current private ACL is therefore essential. Its trusted server caller path remains to be documented before any exposure. |
+| Agreement effectiveness predicate | `sharing_agreement_version_is_effective` | Checks current validity, active Entities, bilateral acceptance evidence and active ownership of every scoped subject | Owner-only; not a client API. It does not itself establish the caller's active Entity context, so it must remain an internal integrity predicate rather than an authorization substitute. |
+
+### Required sharing RPC contract before client exposure
+
+- Create and publish: caller's exact current Auth-session-bound active Entity must equal the granting Entity.
+- Accept: caller's exact current active Entity must equal the party they represent; canonical owner and active membership remain required.
+- Suspend, resume, revoke and expire: caller's current active Entity must equal the party whose lifecycle authority is being exercised, under the existing canonical-owner rule.
+- No profile-wide fallback, user-settable GUC, stale session, or fallback to whichever active row sorts first.
+- Keep the seven wrapper RPCs authenticated-only and all eleven implementation/evaluator helpers owner-only.
+- Negative tests must cover absent/stale/revoked/switched Auth session, wrong active Entity, non-owner member, inactive membership/profile, unrelated Entity, expired agreement/version, revoked subject ownership and duplicate acceptance. Positive tests must cover both legitimate parties and the intended idempotent retry.
+
+**Evidence boundary:** catalog ACL/settings and function definitions were inspected read-only. This review did not execute the RPCs under real Supabase Auth sessions, alter any function, change ACLs, apply migrations, expose the schema or modify production data. The behavior tests remain pending; they do not block independent repo-only Agritech work.
