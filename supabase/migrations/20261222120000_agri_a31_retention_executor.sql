@@ -46,13 +46,32 @@ GRANT SELECT, UPDATE ON agri_tech_lab.dataset_deletion_requests TO agri_retentio
 GRANT SELECT, INSERT, UPDATE ON agri_tech_lab.dataset_deletion_execution_runs TO agri_retention_executor;
 GRANT INSERT ON agri_tech_lab.audit_events TO agri_retention_executor;
 
--- Table ownership gives this NOLOGIN role the narrowly scoped RLS-owner
--- bypass needed for the two private telemetry tables. It receives no login,
--- membership, client grant or general schema/table ownership.
-ALTER TABLE agri_tech_lab.telemetry_observations OWNER TO agri_retention_executor;
-ALTER TABLE agri_tech_lab.device_ingestion_receipts OWNER TO agri_retention_executor;
+-- Explicit RLS policies expose only the exact operations required by this
+-- NOLOGIN worker role. No table ownership or BYPASSRLS attribute is granted.
 GRANT SELECT, DELETE ON agri_tech_lab.telemetry_observations,
   agri_tech_lab.device_ingestion_receipts TO agri_retention_executor;
+
+DROP POLICY IF EXISTS retention_executor_read ON agri_tech_lab.dataset_retention_controls;
+CREATE POLICY retention_executor_read ON agri_tech_lab.dataset_retention_controls
+  FOR SELECT TO agri_retention_executor USING (true);
+DROP POLICY IF EXISTS retention_executor_read ON agri_tech_lab.dataset_registry;
+CREATE POLICY retention_executor_read ON agri_tech_lab.dataset_registry
+  FOR SELECT TO agri_retention_executor USING (true);
+DROP POLICY IF EXISTS retention_executor_read ON agri_tech_lab.data_stewardship_links;
+CREATE POLICY retention_executor_read ON agri_tech_lab.data_stewardship_links
+  FOR SELECT TO agri_retention_executor USING (true);
+DROP POLICY IF EXISTS retention_executor_manage ON agri_tech_lab.dataset_deletion_requests;
+CREATE POLICY retention_executor_manage ON agri_tech_lab.dataset_deletion_requests
+  FOR ALL TO agri_retention_executor USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS retention_executor_manage ON agri_tech_lab.dataset_deletion_execution_runs;
+CREATE POLICY retention_executor_manage ON agri_tech_lab.dataset_deletion_execution_runs
+  FOR ALL TO agri_retention_executor USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS retention_executor_delete ON agri_tech_lab.telemetry_observations;
+CREATE POLICY retention_executor_delete ON agri_tech_lab.telemetry_observations
+  FOR DELETE TO agri_retention_executor USING (true);
+DROP POLICY IF EXISTS retention_executor_delete ON agri_tech_lab.device_ingestion_receipts;
+CREATE POLICY retention_executor_delete ON agri_tech_lab.device_ingestion_receipts
+  FOR DELETE TO agri_retention_executor USING (true);
 
 CREATE OR REPLACE FUNCTION agri_tech_lab.reject_telemetry_history_mutation()
 RETURNS trigger
@@ -309,7 +328,7 @@ BEGIN
     AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.dataset_deletion_execution_runs x
       WHERE x.deletion_request_id=r.id AND x.run_status='completed')
   ORDER BY r.requested_at,r.id
-  FOR UPDATE SKIP LOCKED LIMIT 1;
+  LIMIT 1 FOR UPDATE SKIP LOCKED;
 
   IF NOT FOUND THEN RETURN jsonb_build_object('status','idle'); END IF;
 
