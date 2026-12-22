@@ -418,3 +418,12 @@ Live read-only audit of `agri_tech_lab`: 37 tables; 17 RLS-disabled; 20 RLS-enab
 - Both catalog contract tests executed against production and passed; direct EXECUTE remains denied to anon/authenticated/service_role for private helpers. Production currently has no dataset/grant rows or sharing version/acceptance rows.
 - Runtime Auth-session/concurrency and fixture-based behavioural tests remain outstanding; these were not represented as passed. Main currently includes PRs #49–#52, latest relevant merge `d25a479c2a7d7daa672abeab236377f68fc66f2b`.
 - Next: complete FK/trigger graph reconciliation and resolve membership-removal suspension semantics, then continue A3.2 simulator and idempotency tests. Finance remains parked.
+
+
+### A2.7S dependency graph and membership decision — 22 December 2026
+
+- Live Agritech catalog: 37 base tables, 122 foreign keys, 78 non-internal triggers (38 INSERT, 67 UPDATE, 25 DELETE events; operation counts overlap).
+- Reviewed FK delete behaviour is predominantly RESTRICT, with selected SET NULL actor/profile links to preserve audit history. No broad cascade-delete route was identified in the reviewed Agritech graph.
+- Membership loss is an immediate authorization denial because every evaluator decision requires a current session-bound Entity context and active Entity membership in addition to an accepted active Agritech role assignment. Reinstating membership can restore the previously accepted, still-valid assignment; this is treated as a separate explicit membership decision, not a new role grant.
+- Direct-authority assignments continue to auto-suspend on prerequisite loss through their existing invalidation trigger. Role assignments are not auto-suspended: their append-only event trigger requires a profile actor, and automated/system membership changes would need a separate system-actor event model. Avoid adding a trigger that could make legitimate system membership changes fail.
+- A2.7S remains catalog/source validated; live Auth-session lifecycle and behavioural DML/concurrency tests remain unverified.
