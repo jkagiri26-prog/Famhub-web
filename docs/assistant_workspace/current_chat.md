@@ -2584,3 +2584,5 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Fixture graph requires Entity, operational location, device, installation, capabilities, dataset, verified rights, stewardship, retention control and credential. No production writes were made.
 - CI DB workflow continues to fail before job creation; no runtime test pass claimed.
 - Report: `docs/assistant_workspace/reports/agritech-a32-private-rpc-implementation-2026-12-22.md`.
+
+- DB CI runs `51052867845` and `51052890699` for the latest A3.2 capability-selection changes both ended `startup_failure` before job creation. No PostgreSQL test ran.
