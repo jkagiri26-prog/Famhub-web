@@ -341,3 +341,58 @@ The fresh workflow-trigger commit `d72e5ca310274ace93d36872023f48b088927556` did
 **No-cost continuation:** keep the existing repository branch and production database state. Continue source-level review and safe database checks that do not depend on Actions. Revisit Deno execution only when a free runtime with the required dependency access is available. Do not change test semantics merely to work around the missing runtime.
 
 **Production boundary unchanged:** migration `20261222152030` remains applied and verified. The endpoint remains undeployed and fail-closed. The hosted Data API Exposed schemas check remains a manual Dashboard gate. `AGRI_DEVICE_PEPPER_V1` is not provisioned; no credentials have been issued; no devices have been activated. This documentation update does not authorize any of those actions.
+
+
+## Hosted PostgREST RPC verification — 22 December 2026 (19:04 EAT)
+
+### Scope and method
+
+The project owner confirmed in Supabase Dashboard → Integrations → Data API → Exposed schemas that `agri_tech_lab` is exposed. A read-only OPTIONS request to:
+
+`https://erbxiqdfjmqnoeyjupru.supabase.co/rest/v1/rpc/ingest_device_batch`
+
+using `Content-Profile: agri_tech_lab` and `Accept-Profile: agri_tech_lab` returned HTTP 200.
+
+The initial POST attempt returned HTTP 401 because the Termux environment variable was empty and the request consequently supplied no API key. The user then entered the existing legacy `service_role` JWT through a hidden Termux prompt. The key itself was never shared in chat. Local-only inspection confirmed a JWT role claim of `service_role`, issuer `supabase`, and project ref `erbxiqdfjmqnoeyjupru`.
+
+### Hosted RPC request
+
+A subsequent POST supplied the JWT in both the `apikey` header and `Authorization: Bearer` header, with JSON content type and both schema profile headers. The body was intentionally invalid:
+
+```json
+{
+  "p_credential_key_id": "A32PROBENOISSUE001",
+  "p_received_at": "2026-12-22T12:00:00Z",
+  "p_batch": {},
+  "p_payload_hashes": []
+}
+```
+
+The hosted response was:
+
+```json
+{
+  "code": "22023",
+  "details": null,
+  "hint": null,
+  "message": "invalid ingestion request"
+}
+HTTP 400
+```
+
+### What is verified
+
+This response demonstrates that the hosted PostgREST route resolved the exposed `agri_tech_lab` schema and `ingest_device_batch` RPC; the project-matching legacy JWT was accepted as the bearer identity; the request reached PostgreSQL with sufficient schema permission; and the function executed through its structural request-validation guard.
+
+The function definition was previously inspected and validates the batch shape before credential lookup or writes. The malformed empty batch and empty hash array therefore exercised the intended early rejection path. This request did not perform credential lookup, insert an ingestion receipt, or write telemetry.
+
+### Limits and unchanged release gates
+
+- This is a successful hosted RPC reachability/authentication/validation-path check, **not** a successful valid-batch ingestion test.
+- It does not validate Edge Function authentication, HMAC verification, pepper retrieval, a real device credential, or end-to-end device delivery.
+- The Edge Function `agri-device-ingest` remains undeployed.
+- `AGRI_DEVICE_PEPPER_V1` remains unprovisioned. No credentials have been issued and no devices activated.
+- Deno test suites remain unrun. GitHub Actions cannot start jobs because the account is locked due to a billing issue; local Deno execution remains unavailable.
+- No production data, schema grants, API exposure settings, secrets, credentials, Edge deployments or device state were changed by this verification.
+
+**Next:** retain the fail-closed state. Deno execution, pepper provisioning, Edge deployment, credential issuance and device activation remain separate gates; none is authorized by this verification.
