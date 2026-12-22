@@ -2237,3 +2237,7 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - Detailed findings and proposed negative-test contract are in `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
 - No production database, API exposure, credentials, role mappings, device records, deployment or main branch changes.
 - Next: create the disposable negative-test contract and reconcile the seven sharing wrappers with the session-bound context resolver; continue independent A3.2 repo work without exposing the Agritech schema or bypassing A2.7S.
+
+
+- Follow-up design precision: use the existing A2.7T primitives rather than inventing a second session mechanism. The proposed narrow fix is a session-row `FOR SHARE` lock followed by the existing active profile/owner/membership checks and an exact `core.get_active_entity() = represented Entity` guard inside `assert_sharing_signatory(uuid)`. This one shared guard covers all seven wrappers and follows the A2.7T session→profile→context lock order. Behavioral validation must use real Auth sessions and include a context-switch race; GUC-only tests are insufficient.
+- Latest A2.7S report commit: `0561210177873da6c64ab11e70060627db5fb4fe`.
