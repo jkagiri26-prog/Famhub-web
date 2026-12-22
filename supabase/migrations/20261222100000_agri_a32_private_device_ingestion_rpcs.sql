@@ -322,7 +322,8 @@ BEGIN
        OR v_observation ->> 'unitCode' IS NULL
        OR NOT (v_observation ? 'sourceSequence')
        OR NOT (v_observation ? 'reportedQuality')
-       OR v_observation ->> 'sourceMessageId' !~ '^[A-Za-z0-9._:-]{1,128} EXCEPTION 'invalid observation contract' USING ERRCODE = '22023';
+       OR v_observation ->> 'sourceMessageId' !~ '^[A-Za-z0-9._:-]{1,128}$' THEN
+      RAISE EXCEPTION 'invalid observation contract' USING ERRCODE = '22023';
     END IF;
 
     v_source_message_id := v_observation ->> 'sourceMessageId';
