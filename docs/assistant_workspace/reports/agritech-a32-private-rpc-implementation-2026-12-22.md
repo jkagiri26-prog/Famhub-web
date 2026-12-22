@@ -29,7 +29,7 @@
 - The function returns sanitized per-observation outcomes only. Changed-hash conflicts are returned but do not yet write a separate security audit event; that audit-event path remains a follow-up because the existing audit actor contract needs separate validation.
 - Dataset/capability/rights/stewardship/retention mapping failures fail the RPC closed before any observation receipts are written; the adapter surfaces a generic unavailable response.
 - The HTTP Edge entrypoint remains a 503 placeholder; adapters are not wired. No secret, credential or endpoint was provisioned.
-- The current repository API-exposed schema list omits agri_tech_lab. Add it through a separately reviewed config/hosted API-settings change before PostgREST calls; schema exposure alone does not grant access, and this migration revokes schema USAGE from PUBLIC, anon and authenticated.
+- The repository `supabase/config.toml` now includes `agri_tech_lab`; the hosted Data API Exposed schemas setting still requires a separate change before PostgREST calls. Schema exposure alone does not grant access; production grants remain service_role-only.
 
 ## Next verification
 
@@ -52,3 +52,11 @@ The migration was applied directly to production Supabase project `erbxiqdfjmqno
 - The Edge entrypoint remains fail-closed (503) and adapters remain unwired. PostgREST API schema exposure, disposable behavioural/concurrency tests, Deno tests, catalogue publication-time channel validation and the retention executor remain follow-up work.
 
 This production ACL contract pass is not a behavioural ingestion test. Do not provision credentials or activate the endpoint until the remaining gateway and Edge integration checks are completed.
+
+
+### A3.2 PostgREST schema exposure preparation — 22 December 2026
+
+- Added `agri_tech_lab` to `supabase/config.toml` API schemas on `Assistant_workspace` (commit `55865f6cce9b6bf2e9b1f2324bda9df4c3e6212e`).
+- This is repository configuration only; it has not changed the hosted Data API settings.
+- Production grants remain narrow: service_role has schema USAGE and EXECUTE on the two A3.2 RPCs only; anon/authenticated remain denied and service_role has no direct Agritech table privileges.
+- Before Edge wiring, add `agri_tech_lab` to the hosted project's API Exposed schemas setting and verify the PostgREST schema cache. Do not grant anon/authenticated USAGE or table privileges.
