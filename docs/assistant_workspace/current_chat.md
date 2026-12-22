@@ -2280,3 +2280,11 @@ Tests were added/updated for malformed session IDs, Entity-matched capabilities 
 - The current workspace tree does not include the original registry-governance migration for the pre-existing base tables. Therefore the full 37-table FK/trigger graph is not yet evidenced; no missing relationships were inferred.
 - Report: `docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md`.
 - Source inspection only; no SQL execution or production changes.
+
+## 22 December 2026 — live Agritech FK/trigger catalog reconciliation
+
+- Fresh production catalog snapshot: 37 Agritech base tables, 122 validated FK constraints (5 composite; 118 RESTRICT, 4 SET NULL, no CASCADE), 84 trigger attachments including six cross-schema triggers, 44 distinct trigger functions and 24 SECURITY DEFINER trigger functions.
+- All 24 SECURITY DEFINER trigger functions are postgres-owned with pinned search_path. Six sharing trigger functions retain default PUBLIC EXECUTE (proacl IS NULL); because they return trigger, they cannot be invoked as ordinary RPC functions. This is an ACL hygiene candidate, not evidence of direct invocation. No production revoke was applied.
+- Supabase table-list advisory still flags 17 RLS-disabled tables as fully exposed. A fresh effective ACL query checked all 38 relations: schema USAGE is false and direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE counts are zero for anon, authenticated and service_role. Keep the warning visible; keep schema private and enable RLS before any future exposure.
+- Per-table FK/trigger counts and the six function names are in docs/assistant_workspace/reports/agritech-a27s-live-security-reconciliation-2026-12-18.md.
+- Read-only catalog inspection only; no production changes.
