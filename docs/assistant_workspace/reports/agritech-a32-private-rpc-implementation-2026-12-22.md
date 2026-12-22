@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Branch:** Assistant_workspace  
-**Status:** Production SQL migration applied; production ACL contract test passed. Disposable behavioural tests and Edge activation remain outstanding.
+**Status:** Base production SQL RPC migration and ACL contract are deployed; strict-cardinality follow-up is locally validated but not production-applied. Disposable PostgreSQL behavioural/concurrency tests passed on a cloned fixture. Edge deployment, Deno execution, hosted API schema exposure and secret provisioning remain outstanding.
 
 ## Files
 
@@ -13,7 +13,7 @@
 ## Implemented
 
 1. lookup_device_credential_verifier(text) returns only credential key ID, verifier hash, key version, lifecycle, expiry and revocation.
-2. ingest_device_batch(text,timestamptz,jsonb,jsonb) rechecks the credential under lock; resolves one operational installation, one published monitoring capability, one active sensor dataset, current verified rights, one active controller/steward and matching active retention control.
+2. ingest_device_batch(text,timestamptz,jsonb,jsonb) rechecks the credential under lock; resolves one operational installation, a per-observation published monitoring capability, one active sensor dataset, current verified rights, one active controller/steward and matching active retention control.
 3. Validates the version-1 capability channel structure and Edge-computed per-observation SHA-256 hashes.
 4. Uses transaction-scoped advisory locks for device/message idempotency. Same-hash retries return duplicate/original rejection outcomes; changed hashes return conflict. Accepted observation and receipt are inserted atomically; rejected authenticated observations receive a sanitized rejection receipt.
 5. Both functions are postgres-owned SECURITY DEFINER with empty search_path, fully qualified relations, service-role JWT claim checks and exact service_role EXECUTE grants. Only schema USAGE is granted; no table grants or client policies are added.
@@ -174,3 +174,51 @@ The available GitHub Actions DB workflow again failed at startup before creating
 
 - DB workflow runs triggered for migration source correction commit `9cef0c6ecdbcc2a325c73b1ce2f5c985a1f91867` (run `51052867845`) and test-source update `fec387527f6257ddadbff59e4ce33ca52027df4a` (run `51052890699`). Both concluded `startup_failure` before jobs were created.
 - No SQL migration or test executed. The source remains unvalidated by PostgreSQL.
+
+
+## A3.2 disposable PostgreSQL behavioural validation — 22 December 2026
+
+**Status:** Passed on the disposable Termux PostgreSQL clone. This supersedes earlier entries in this report that said all behavioural tests remained outstanding. It does not supersede the production-deployment boundary for the strict-cardinality follow-up.
+
+### Environment and scope
+
+- PostgreSQL 18.6 running locally under Termux on Android.
+- Test database: `agri_a32_validation_20261222`, cloned from the existing disposable `agri_a31_a35_validation_20261217` fixture. The original fixture was not modified.
+- The clone received the A3.2 base RPC migration, the strict mapping-cardinality follow-up, the monitoring telemetry contract, the credential pepper-version column prerequisite, and the required governance-table DDL/isolated synthetic fixture.
+- Tests used synthetic IDs and credentials only. No production data or credentials were used.
+- This was a disposable-clone integration test, not a clean-room full migration replay, hosted PostgreSQL 17 test, PostgREST request, Supabase Auth-session test, or deployed Edge Function test.
+
+### Passed behavioural tests
+
+1. Valid observation accepted; one accepted receipt linked to one telemetry observation.
+2. Unsupported channel returned a rejected receipt with `unsupported_channel` and no observation.
+3. Same message ID and same payload hash returned `duplicate_payload`; no duplicate rows.
+4. Same message ID with a changed payload hash returned `message_id_conflict`; original receipt/observation remained unchanged.
+5. Two concurrent submissions for the same message serialized; one accepted, one duplicate, with one receipt and one observation.
+6. A previously revoked credential was rejected; no receipt or observation was written.
+7. Deliberate database exception on the second observation rolled back the whole two-observation batch; neither message left a receipt or observation. The temporary test trigger/function were removed.
+8. A mixed batch committed one accepted observation/receipt and one normal `unsupported_channel` rejection receipt; the rejected item had no observation.
+9. A credential successfully looked up while active, then revoked before ingestion, was rejected at ingestion; no receipt or observation was written.
+10. Credential-row lock ordering was verified with two sessions: ingestion acquired the credential lock and remained uncommitted; concurrent revocation waited; ingestion committed; revocation then completed. The accepted item had exactly one receipt and one observation.
+11. With revocation already committed, a later ingestion attempt was rejected; zero receipt and observation rows were created.
+
+### Production reconciliation — read-only, 22 December 2026
+
+Fresh Supabase project checks returned the project as `ACTIVE_HEALTHY`, PostgreSQL `17.6.1.063`, and the migration ledger includes:
+- `20261222064400` — credential pepper key version.
+- `20261222082132` — A3.2 private ingestion RPCs.
+- `20261222082434` — monitoring telemetry contract.
+- The ledger does **not** include `20261222140000` — strict mapping-cardinality follow-up.
+
+The production Edge Function inventory does not contain `agri-device-ingest`. The strict-cardinality follow-up remains repository/local-clone validated only and has not been applied to production. No production changes were made during this reconciliation.
+
+### Remaining release gates
+
+- Review and separately approve production application of `20261222140000_agri_a32_strict_mapping_cardinality.sql`; do not apply it as part of this report update.
+- Run the repository Deno test suites in a functioning runner; previous GitHub Actions startup failures are not test results.
+- Confirm hosted Data API Exposed schemas includes `agri_tech_lab` and PostgREST schema cache recognizes it; repository `supabase/config.toml` alone does not change hosted settings.
+- Validate the actual PostgREST secret-key request path and service-role claim behavior.
+- Provision `AGRI_DEVICE_PEPPER_V1` only after separate release approval and secure secret handling.
+- Deploy `agri-device-ingest` only after all release gates pass and explicit deployment approval.
+- Do not issue device credentials or activate physical devices until the complete Edge-to-Postgres path is verified.
+
