@@ -118,7 +118,7 @@ class ListingCardWidget extends StatelessWidget {
                   top: compact ? 6 : 8,
                   left: compact ? 6 : 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
+                    padding: EdgeInsets.symmetric(
                       horizontal: compact ? 5 : 7,
                       vertical: compact ? 2 : 3,
                     ),
@@ -128,7 +128,7 @@ class ListingCardWidget extends StatelessWidget {
                     ),
                     child: Text(
                       badge!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontSize: compact ? 7 : 9,
                         fontWeight: FontWeight.w700,
