@@ -69,6 +69,26 @@ void main() {
     expect(find.byIcon(Icons.agriculture_outlined), findsOneWidget);
   });
 
+  testWidgets('uses a smaller badge when requested for promoted cards', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        const ListingCardWidget(
+          title: 'Fresh Tomatoes',
+          subtitle: 'Test crop',
+          price: 'KSh 150',
+          location: 'Nairobi',
+          badge: 'PROMOTED',
+          smallBadge: true,
+        ),
+      ),
+    );
+
+    final badge = tester.widget<Text>(find.text('PROMOTED'));
+    expect(badge.style?.fontSize, 7);
+  });
+
   testWidgets('keeps title, price and location visible', (tester) async {
     await tester.pumpWidget(
       _wrap(

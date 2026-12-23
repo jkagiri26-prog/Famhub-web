@@ -10,6 +10,7 @@ class ListingCardWidget extends StatelessWidget {
   final String? badge;
   final Widget? trailing;
   final bool compact;
+  final bool smallBadge;
 
   const ListingCardWidget({
     super.key,
@@ -22,6 +23,7 @@ class ListingCardWidget extends StatelessWidget {
     this.badge,
     this.trailing,
     this.compact = false,
+    this.smallBadge = false,
   });
 
   /// Image area that renders only network-reachable http(s) references.
@@ -109,7 +111,11 @@ class ListingCardWidget extends StatelessWidget {
                   return SizedBox(
                     width: double.infinity,
                     height: imageHeight,
-                    child: _buildImageArea(context, imageHeight, constraints.maxWidth),
+                    child: _buildImageArea(
+                      context,
+                      imageHeight,
+                      constraints.maxWidth,
+                    ),
                   );
                 },
               ),
@@ -119,8 +125,8 @@ class ListingCardWidget extends StatelessWidget {
                   left: compact ? 6 : 8,
                   child: Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 5 : 7,
-                      vertical: compact ? 2 : 3,
+                      horizontal: compact || smallBadge ? 5 : 7,
+                      vertical: compact || smallBadge ? 2 : 3,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.6),
@@ -130,7 +136,7 @@ class ListingCardWidget extends StatelessWidget {
                       badge!,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: compact ? 7 : 9,
+                        fontSize: compact || smallBadge ? 7 : 9,
                         fontWeight: FontWeight.w700,
                         letterSpacing: compact ? 0.2 : 0.4,
                       ),

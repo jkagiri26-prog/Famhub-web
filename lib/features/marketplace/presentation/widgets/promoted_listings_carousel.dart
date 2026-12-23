@@ -6,9 +6,8 @@ import '../../domain/entities/listing.dart';
 import 'listing_tile.dart';
 
 /// Shared circular promoted-listings carousel for Home and Marketplace.
-/// Compact homepage previews resolve images for every page currently built by
-/// PageView, while the full Marketplace carousel keeps active-page-only loading.
-/// Card density and height are selected by the caller.
+/// The compact homepage layout preserves its existing density; the full
+/// Marketplace layout leads with the first listing and adapts to screen width.
 class PromotedListingsCarousel extends StatefulWidget {
   final List<Listing> listings;
   final bool compact;
@@ -26,10 +25,14 @@ class PromotedListingsCarousel extends StatefulWidget {
 
 class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   static const _initialVirtualPage = 10000;
+  static const _compactViewportFraction = 0.30;
+  static const _mobileViewportFraction = 0.36;
+  static const _desktopViewportFraction = 0.24;
   static const _rotationInterval = Duration(seconds: 5);
   static const _resumeDelay = Duration(seconds: 6);
 
-  late final PageController _pageController;
+  late PageController _pageController;
+  double _viewportFraction = _compactViewportFraction;
   Timer? _rotationTimer;
   int _activeIndex = 0;
   bool _reducedMotion = false;
@@ -39,18 +42,52 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   @override
   void initState() {
     super.initState();
+    final initialPage = _startingPage;
     _activeIndex = widget.listings.isEmpty
         ? 0
-        : _initialVirtualPage % widget.listings.length;
+        : initialPage % widget.listings.length;
     _pageController = PageController(
-      initialPage: _initialVirtualPage,
-      viewportFraction: 0.30,
+      initialPage: initialPage,
+      viewportFraction: _viewportFraction,
     );
+  }
+
+  int get _startingPage {
+    if (widget.compact || widget.listings.isEmpty) {
+      return _initialVirtualPage;
+    }
+    return _initialVirtualPage - (_initialVirtualPage % widget.listings.length);
+  }
+
+  double _desiredViewportFraction() {
+    if (widget.compact) return _compactViewportFraction;
+    return MediaQuery.sizeOf(context).width < 600
+        ? _mobileViewportFraction
+        : _desktopViewportFraction;
+  }
+
+  void _updateViewportFraction() {
+    final nextFraction = _desiredViewportFraction();
+    if (nextFraction == _viewportFraction) return;
+
+    final initialPage = _pageController.hasClients
+        ? _currentVirtualPage
+        : _startingPage;
+    final oldController = _pageController;
+    _viewportFraction = nextFraction;
+    _pageController = PageController(
+      initialPage: initialPage,
+      viewportFraction: nextFraction,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      oldController.dispose();
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _updateViewportFraction();
     final shouldReduceMotion = MediaQuery.of(context).disableAnimations;
     if (!_hasConfiguredMotion || _reducedMotion != shouldReduceMotion) {
       _hasConfiguredMotion = true;
@@ -66,9 +103,29 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   @override
   void didUpdateWidget(covariant PromotedListingsCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _updateViewportFraction();
     if (widget.listings.isEmpty) {
       _activeIndex = 0;
       _cancelRotation();
+      return;
+    }
+
+    if (!widget.compact &&
+        oldWidget.listings.isEmpty &&
+        widget.listings.isNotEmpty) {
+      _activeIndex = 0;
+      final firstPage = _startingPage;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(firstPage);
+      } else {
+        final oldController = _pageController;
+        _pageController = PageController(
+          initialPage: firstPage,
+          viewportFraction: _viewportFraction,
+        );
+        oldController.dispose();
+      }
+      _scheduleRotation();
       return;
     }
 
@@ -138,13 +195,14 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     if (widget.listings.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
+    final cardWidth = MediaQuery.sizeOf(context).width * _viewportFraction;
+    final imageHeight = (cardWidth / 1.35).clamp(108.0, 152.0);
+    final carouselHeight = widget.compact ? 168.0 : (imageHeight + 90) * 1.1;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          // Compact homepage cards fit their image and content without the
-          // unused lower space reserved by the taller Marketplace cards.
-          height: widget.compact ? 168 : 194,
+          height: carouselHeight,
           child: Listener(
             onPointerDown: _onPointerDown,
             onPointerUp: _onPointerUp,
@@ -168,20 +226,25 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                       listing: widget.listings[listingIndex],
                       compact: widget.compact,
                       showPromotedBadge: true,
-                      loadImage:
-                          widget.compact || listingIndex == _activeIndex,
+                      smallPromotedBadge: !widget.compact,
+                      loadImage: true,
                     ),
                   ),
                   builder: (context, child) {
                     var distance = 1.0;
                     if (_pageController.hasClients &&
                         _pageController.position.haveDimensions) {
-                      final page = _pageController.page ??
+                      final page =
+                          _pageController.page ??
                           _pageController.initialPage.toDouble();
-                      distance =
-                          (page - virtualIndex).abs().clamp(0.0, 1.0).toDouble();
+                      distance = (page - virtualIndex)
+                          .abs()
+                          .clamp(0.0, 1.0)
+                          .toDouble();
                     }
-                    final scale = 1.04 - (distance * 0.12);
+                    final scale = widget.compact
+                        ? 1.04 - (distance * 0.12)
+                        : 1.08 - (distance * 0.16);
                     return Transform.scale(
                       scale: scale,
                       alignment: Alignment.bottomCenter,

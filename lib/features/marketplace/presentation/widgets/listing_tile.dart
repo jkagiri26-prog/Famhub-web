@@ -15,6 +15,7 @@ class ListingTile extends ConsumerWidget {
   final bool compact;
   final bool showPromotedBadge;
   final bool loadImage;
+  final bool smallPromotedBadge;
 
   const ListingTile({
     super.key,
@@ -22,6 +23,7 @@ class ListingTile extends ConsumerWidget {
     this.compact = false,
     this.showPromotedBadge = true,
     this.loadImage = true,
+    this.smallPromotedBadge = false,
   });
 
   @override
@@ -52,6 +54,7 @@ class ListingTile extends ConsumerWidget {
         imageUrl: resolvedImages.isEmpty ? null : resolvedImages.first,
         badge: showPromotedBadge && listing.isPromoted ? 'PROMOTED' : null,
         compact: compact,
+        smallBadge: smallPromotedBadge,
         trailing: showBadge ? ListingStatusBadge(status: listing.status) : null,
       ),
     );
