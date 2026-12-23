@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:famhub_app/features/marketplace/application/providers/marketplace_provider.dart';
 import 'package:famhub_app/features/marketplace/domain/entities/listing.dart';
+import 'package:famhub_app/features/marketplace/presentation/widgets/listing_card_widget.dart';
 import 'package:famhub_app/features/marketplace/presentation/widgets/promoted_listings_carousel.dart';
 
 Listing _listing(String id) => Listing(
@@ -76,6 +77,32 @@ void main() {
       expect(controller.initialPage % listings.length, 0);
       expect(imageLookups, contains('listing-0'));
       expect(imageLookups.length, greaterThan(1));
+      expect(tester.getSize(find.byType(PageView)).height, 182);
+      expect(tester.getSize(find.byType(ListingCardWidget).first).height, 182);
+    },
+  );
+
+  testWidgets(
+    'highlighted card stays normal height while side cards scale down slightly',
+    (tester) async {
+      await _pumpCarousel(
+        tester,
+        width: 390,
+        listings: List.generate(4, (index) => _listing('size-$index')),
+        imageLookups: <String>[],
+      );
+
+      final scales = tester
+          .widgetList<Transform>(
+            find.descendant(
+              of: find.byType(PageView),
+              matching: find.byType(Transform),
+            ),
+          )
+          .map((transform) => transform.transform.storage[0])
+          .toList();
+      expect(scales.any((scale) => (scale - 1).abs() < 0.001), isTrue);
+      expect(scales.any((scale) => scale < 1 && scale > 0.9), isTrue);
     },
   );
 
@@ -93,7 +120,8 @@ void main() {
 
     final pageView = tester.widget<PageView>(find.byType(PageView));
     final controller = pageView.controller!;
-    expect(controller.viewportFraction, 0.24);
+    expect(controller.viewportFraction, 176 / 1200);
+    expect(tester.getSize(find.byType(PageView)).height, 176 / 1.35 + 74);
   });
 
   testWidgets('compact homepage carousel keeps its existing page sizing', (
@@ -113,5 +141,6 @@ void main() {
     final controller = pageView.controller!;
     expect(controller.viewportFraction, 0.30);
     expect(controller.initialPage, 10000);
+    expect(tester.getSize(find.byType(PageView)).height, 168);
   });
 }

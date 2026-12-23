@@ -61,9 +61,12 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
 
   double _desiredViewportFraction() {
     if (widget.compact) return _compactViewportFraction;
-    return MediaQuery.sizeOf(context).width < 600
+    final width = MediaQuery.sizeOf(context).width;
+    final normalCardWidth = width < 420 ? 142.0 : 176.0;
+    final densityLimit = width < 600
         ? _mobileViewportFraction
         : _desktopViewportFraction;
+    return densityLimit.clamp(0.0, normalCardWidth / width).toDouble();
   }
 
   void _updateViewportFraction() {
@@ -195,9 +198,10 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     if (widget.listings.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final cardWidth = MediaQuery.sizeOf(context).width * _viewportFraction;
-    final imageHeight = (cardWidth / 1.35).clamp(108.0, 152.0);
-    final carouselHeight = widget.compact ? 168.0 : (imageHeight + 90) * 1.1;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final standardCardWidth = screenWidth < 420 ? 142.0 : 176.0;
+    final imageHeight = (standardCardWidth / 1.35).clamp(108.0, 152.0);
+    final carouselHeight = widget.compact ? 168.0 : imageHeight + 74;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -218,9 +222,9 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                 return AnimatedBuilder(
                   animation: _pageController,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
+                    padding: EdgeInsets.symmetric(
                       horizontal: 5,
-                      vertical: 4,
+                      vertical: widget.compact ? 4 : 0,
                     ),
                     child: ListingTile(
                       listing: widget.listings[listingIndex],
@@ -244,10 +248,12 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                     }
                     final scale = widget.compact
                         ? 1.04 - (distance * 0.12)
-                        : 1.08 - (distance * 0.16);
+                        : 1.0 - (distance * 0.05);
                     return Transform.scale(
                       scale: scale,
-                      alignment: Alignment.bottomCenter,
+                      alignment: widget.compact
+                          ? Alignment.bottomCenter
+                          : Alignment.center,
                       child: child,
                     );
                   },
