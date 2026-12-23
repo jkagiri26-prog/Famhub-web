@@ -26,7 +26,7 @@ class PromotedListingsCarousel extends StatefulWidget {
 class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   static const _initialVirtualPage = 10000;
   static const _compactViewportFraction = 0.30;
-  static const _mobileViewportFraction = 0.42;
+  static const _mobileViewportFraction = 0.44;
   static const _desktopViewportFraction = 0.24;
   static const _rotationInterval = Duration(seconds: 5);
   static const _resumeDelay = Duration(seconds: 6);
@@ -35,6 +35,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   double _viewportFraction = _compactViewportFraction;
   Timer? _rotationTimer;
   int _activeIndex = 0;
+  int _activeVirtualPage = _initialVirtualPage;
   bool _reducedMotion = false;
   bool _hasConfiguredMotion = false;
   bool _isInteracting = false;
@@ -46,6 +47,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     _activeIndex = widget.listings.isEmpty
         ? 0
         : initialPage % widget.listings.length;
+    _activeVirtualPage = initialPage;
     _pageController = PageController(
       initialPage: initialPage,
       viewportFraction: _viewportFraction,
@@ -63,10 +65,13 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     if (widget.compact) return _compactViewportFraction;
     final width = MediaQuery.sizeOf(context).width;
     final normalCardWidth = width < 420 ? 142.0 : 176.0;
+    const carouselCardSpacing = 12.0;
     final densityLimit = width < 600
         ? _mobileViewportFraction
         : _desktopViewportFraction;
-    return densityLimit.clamp(0.0, normalCardWidth / width).toDouble();
+    return densityLimit
+        .clamp(0.0, (normalCardWidth + carouselCardSpacing) / width)
+        .toDouble();
   }
 
   void _updateViewportFraction() {
@@ -109,6 +114,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     _updateViewportFraction();
     if (widget.listings.isEmpty) {
       _activeIndex = 0;
+      _activeVirtualPage = _initialVirtualPage;
       _cancelRotation();
       return;
     }
@@ -118,6 +124,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
         widget.listings.isNotEmpty) {
       _activeIndex = 0;
       final firstPage = _startingPage;
+      _activeVirtualPage = firstPage;
       if (_pageController.hasClients) {
         _pageController.jumpToPage(firstPage);
       } else {
@@ -132,7 +139,8 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
       return;
     }
 
-    _activeIndex = _currentVirtualPage % widget.listings.length;
+    _activeVirtualPage = _currentVirtualPage;
+    _activeIndex = _activeVirtualPage % widget.listings.length;
     _scheduleRotation();
   }
 
@@ -178,8 +186,11 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
 
   void _onPageChanged(int virtualIndex) {
     final index = virtualIndex % widget.listings.length;
-    if (_activeIndex == index) return;
-    setState(() => _activeIndex = index);
+    if (_activeVirtualPage == virtualIndex && _activeIndex == index) return;
+    setState(() {
+      _activeVirtualPage = virtualIndex;
+      _activeIndex = index;
+    });
     if (!_isInteracting) _scheduleRotation();
   }
 
@@ -200,8 +211,9 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
     final theme = Theme.of(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final standardCardWidth = screenWidth < 420 ? 142.0 : 176.0;
-    final imageHeight = (standardCardWidth / 1.35).clamp(108.0, 152.0);
-    final carouselHeight = widget.compact ? 168.0 : imageHeight + 74;
+    final standardImageHeight = (standardCardWidth / 1.35).clamp(108.0, 152.0);
+    final standardCardHeight = standardImageHeight + 74;
+    final carouselHeight = widget.compact ? 168.0 : standardCardHeight * 1.07;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -221,19 +233,31 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                 final listingIndex = virtualIndex % widget.listings.length;
                 return AnimatedBuilder(
                   animation: _pageController,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.compact ? 5 : 0,
-                      vertical: widget.compact ? 4 : 0,
-                    ),
-                    child: ListingTile(
-                      listing: widget.listings[listingIndex],
-                      compact: widget.compact,
-                      showPromotedBadge: true,
-                      smallPromotedBadge: !widget.compact,
-                      loadImage: true,
-                    ),
-                  ),
+                  child: widget.compact
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: ListingTile(
+                            listing: widget.listings[listingIndex],
+                            compact: true,
+                            showPromotedBadge: true,
+                            loadImage: true,
+                          ),
+                        )
+                      : Center(
+                          child: SizedBox(
+                            width: standardCardWidth,
+                            height: standardCardHeight,
+                            child: ListingTile(
+                              listing: widget.listings[listingIndex],
+                              showPromotedBadge: true,
+                              smallPromotedBadge: true,
+                              loadImage: true,
+                            ),
+                          ),
+                        ),
                   builder: (context, child) {
                     var distance = 1.0;
                     if (_pageController.hasClients &&
@@ -246,14 +270,18 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                           .clamp(0.0, 1.0)
                           .toDouble();
                     }
-                    final scale = widget.compact
-                        ? 1.04 - (distance * 0.12)
-                        : 1.0 - (distance * 0.14);
-                    return Transform.scale(
-                      scale: scale,
-                      alignment: widget.compact
-                          ? Alignment.bottomCenter
-                          : Alignment.center,
+                    if (widget.compact) {
+                      return Transform.scale(
+                        scale: 1.04 - (distance * 0.12),
+                        alignment: Alignment.bottomCenter,
+                        child: child,
+                      );
+                    }
+
+                    return AnimatedScale(
+                      scale: virtualIndex == _activeVirtualPage ? 1.07 : 0.86,
+                      duration: const Duration(milliseconds: 180),
+                      alignment: Alignment.center,
                       child: child,
                     );
                   },
