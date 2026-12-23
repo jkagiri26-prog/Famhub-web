@@ -73,12 +73,13 @@ void main() {
 
       final pageView = tester.widget<PageView>(find.byType(PageView));
       final controller = pageView.controller!;
-      expect(controller.viewportFraction, 0.36);
+      expect(controller.viewportFraction, 142 / 390);
       expect(controller.initialPage % listings.length, 0);
       expect(imageLookups, contains('listing-0'));
       expect(imageLookups.length, greaterThan(1));
       expect(tester.getSize(find.byType(PageView)).height, 182);
       expect(tester.getSize(find.byType(ListingCardWidget).first).height, 182);
+      expect(tester.getSize(find.byType(ListingCardWidget).first).width, 142);
     },
   );
 
@@ -102,7 +103,7 @@ void main() {
           .map((transform) => transform.transform.storage[0])
           .toList();
       expect(scales.any((scale) => (scale - 1).abs() < 0.001), isTrue);
-      expect(scales.any((scale) => scale < 1 && scale > 0.9), isTrue);
+      expect(scales.any((scale) => scale < 0.9 && scale > 0.8), isTrue);
     },
   );
 

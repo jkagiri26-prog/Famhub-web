@@ -26,7 +26,7 @@ class PromotedListingsCarousel extends StatefulWidget {
 class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
   static const _initialVirtualPage = 10000;
   static const _compactViewportFraction = 0.30;
-  static const _mobileViewportFraction = 0.36;
+  static const _mobileViewportFraction = 0.42;
   static const _desktopViewportFraction = 0.24;
   static const _rotationInterval = Duration(seconds: 5);
   static const _resumeDelay = Duration(seconds: 6);
@@ -223,7 +223,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                   animation: _pageController,
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: 5,
+                      horizontal: widget.compact ? 5 : 0,
                       vertical: widget.compact ? 4 : 0,
                     ),
                     child: ListingTile(
@@ -248,7 +248,7 @@ class _PromotedListingsCarouselState extends State<PromotedListingsCarousel> {
                     }
                     final scale = widget.compact
                         ? 1.04 - (distance * 0.12)
-                        : 1.0 - (distance * 0.05);
+                        : 1.0 - (distance * 0.14);
                     return Transform.scale(
                       scale: scale,
                       alignment: widget.compact
