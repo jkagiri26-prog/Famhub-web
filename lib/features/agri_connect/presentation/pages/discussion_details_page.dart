@@ -215,6 +215,7 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
           .editPost(
             discussionId: widget.discussionId,
             postId: post.id,
+            parentPostId: post.parentPostId,
             body: bodyController.text.trim(),
           );
     } catch (e) {
