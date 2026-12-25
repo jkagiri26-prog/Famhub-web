@@ -419,7 +419,7 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
         Expanded(
           child: ListView.builder(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(10, 16, 10, 16),
             itemCount: itemCount,
             itemBuilder: (context, index) {
               final isFirst = index == 0;
