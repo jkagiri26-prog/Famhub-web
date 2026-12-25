@@ -67,6 +67,7 @@ import 'core/dashboard_engine/presentation/builders/phase_d_dashboard_bootstrap.
 // ║  POLICY FRAMEWORK                                           ║
 // ╚══════════════════════════════════════════════════════════════╝
 import 'core/policies/bootstrap/policy_bootstrap.dart';
+import 'core/startup/startup_loading_app.dart';
 
 /// 🚪 Session Gate — startup orchestration with splash → welcome → app flow
 import 'core/session/session_gate.dart';
@@ -82,10 +83,10 @@ import 'features/settings/application/providers/settings_provider.dart';
 ///   runZonedGuarded()
 ///     ↓ WidgetsFlutterBinding.ensureInitialized()
 ///     ↓ configureGlobalErrorHandling()
-///     ↓ Environment Validation
-///     ↓ Supabase Initialization
+///     ↓ runApp(StartupLoadingApp) — first frame, no backend dependency
+///     ↓ Environment Validation + Supabase Initialization
 ///     ↓ Core Services & Composition Bootstrap
-///     ↓ ProviderScope + runApp()
+///     ↓ ProviderScope + runApp(MyApp) — authenticated app flow
 /// ─────────────────────────────────────────────────────────────
 void main() async {
   // ── Phase 0: Platform initialization (must be outside zone) ──
@@ -116,8 +117,16 @@ void main() async {
   // ── Phase 0c: Wrap all remaining startup in runZonedGuarded ──
   // This captures asynchronous uncaught exceptions that would
   // otherwise be lost (timers, stream callbacks, raw futures, etc.)
-  runZonedGuarded(() async {
-    await _bootstrap();
+  runZonedGuarded(() {
+    // Render a network-independent first frame before starting any backend
+    // initialization. The normal application replaces this shell only after
+    // Supabase and the existing local bootstrap safeguards are ready.
+    runApp(const StartupLoadingApp());
+    debugPrint('[BOOT] Initial startup shell rendered; bootstrap is deferred.');
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_bootstrap());
+    });
   }, (Object error, StackTrace stack) {
     // Fallback for any async error that:
     // - Wasn't caught by FlutterError.onError (non-Flutter errors)
@@ -162,7 +171,8 @@ Future<void> _bootstrap() async {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // PHASE 2: CRITICAL — Must complete before first frame
+  // PHASE 2: Backend and local bootstrap — before mounting the full app.
+  // The independent startup shell is already visible at this point.
   // ─────────────────────────────────────────────────────────────
 
         // Stage 1: Supabase initialization (critical, with timeout & error handling)
@@ -376,7 +386,7 @@ Future<void> _bootstrap() async {
   debugPrint('4. runApp()');
 
   // ─────────────────────────────────────────────────────────────
-  // PHASE 3: runApp() — First frame MUST render now
+  // PHASE 3: Mount the full app after backend and local bootstrap.
   // ─────────────────────────────────────────────────────────────
 
   runApp(
