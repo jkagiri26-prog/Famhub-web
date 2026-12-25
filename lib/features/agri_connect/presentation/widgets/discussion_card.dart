@@ -170,7 +170,7 @@ class DiscussionCard extends ConsumerWidget {
     final urlsAsync = ref.watch(discussionMediaUrlsProvider(discussion.id));
     final urls = (urlsAsync.value ?? const <String>[]).take(2).toList();
     final twoUp = urls.length > 1;
-    final height = twoUp ? 96.0 : 132.0;
+    final height = twoUp ? 110.0 : 150.0;
     if (urls.isEmpty) {
       if (urlsAsync.isLoading) {
         return _stripPlaceholder(cs, height, showSpinner: true);
