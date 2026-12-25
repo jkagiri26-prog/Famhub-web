@@ -9,6 +9,12 @@ library;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Only the editable text is sent by the client. The database trigger owns
+/// [is_edited] and [edited_at], and sets them atomically when body changes.
+Map<String, dynamic> buildAgriConnectPostEditPayload(String body) => {
+  'body': body,
+};
+
 class DiscussionRemoteDataSource {
   final SupabaseClient _client;
 
@@ -228,11 +234,7 @@ class DiscussionRemoteDataSource {
       return await _client
           .schema(_schema)
           .from('posts')
-          .update({
-            'body': body,
-            'is_edited': true,
-            'edited_at': DateTime.now().toIso8601String(),
-          })
+          .update(buildAgriConnectPostEditPayload(body))
           .eq('id', postId)
           .select(_postSelect)
           .single();
