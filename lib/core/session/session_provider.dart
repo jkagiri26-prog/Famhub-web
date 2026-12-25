@@ -484,30 +484,49 @@ class SessionController extends Notifier<AppSession> {
     final roleId = result.roleId;
     final activeMode = result.activeMode;
     final profileId = result.profileId;
-    if (profileId != null &&
-        profileId == initiatingProfileId &&
-        activeWorkspaceId != null &&
-        activeWorkspaceId.isNotEmpty &&
-        entityId != null &&
-        entityId.isNotEmpty &&
-        roleId != null &&
-        roleId.isNotEmpty &&
-        activeMode != null &&
-        activeMode.isNotEmpty) {
-      final applied = await contextController.applySelectionContext(
-        userId: initiatingUserId,
-        profileId: profileId,
-        activeWorkspaceId: activeWorkspaceId,
-        entityId: entityId,
-        roleId: roleId,
-        role: activeMode,
-        businessProfileId: result.businessProfileId,
-        expectedGeneration: operationGeneration,
+    // Workspace persistence is the onboarding milestone that drives
+    // SessionGate to the dashboard. Canonical entity-context hydration is
+    // important, but it is a follow-up operation and must not turn a saved
+    // workspace selection into a failed onboarding response.
+    try {
+      if (profileId != null &&
+          profileId == initiatingProfileId &&
+          activeWorkspaceId != null &&
+          activeWorkspaceId.isNotEmpty &&
+          entityId != null &&
+          entityId.isNotEmpty &&
+          roleId != null &&
+          roleId.isNotEmpty &&
+          activeMode != null &&
+          activeMode.isNotEmpty) {
+        final applied = await contextController.applySelectionContext(
+          userId: initiatingUserId,
+          profileId: profileId,
+          activeWorkspaceId: activeWorkspaceId,
+          entityId: entityId,
+          roleId: roleId,
+          role: activeMode,
+          businessProfileId: result.businessProfileId,
+          expectedGeneration: operationGeneration,
+        );
+        if (!applied && !isCurrentOperation()) return staleResult();
+      } else {
+        await refreshContextIfCurrent();
+      }
+    } catch (error, stackTrace) {
+      debugPrint('[SessionController.selectWorkspaces] Workspace selection '
+          'was saved, but context hydration failed: $error');
+      debugPrintStack(
+        stackTrace: stackTrace,
+        label: '[SessionController.selectWorkspaces.context]',
+        maxFrames: 4,
       );
-      if (!applied) return staleResult();
-    } else {
-      await refreshContextIfCurrent();
+      if (!isCurrentOperation()) return staleResult();
     }
+
+    // Do not report success against a session that changed while the
+    // optional context refresh was running.
+    if (!isCurrentOperation()) return staleResult();
 
     return WorkspaceSelectionResult(
       success: true,
