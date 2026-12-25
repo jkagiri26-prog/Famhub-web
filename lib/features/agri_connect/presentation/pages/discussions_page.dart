@@ -71,7 +71,7 @@ class DiscussionsPage extends ConsumerWidget {
         }
         return ListView.separated(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           itemCount: discussions.length,
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {

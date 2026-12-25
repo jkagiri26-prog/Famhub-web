@@ -58,7 +58,7 @@ class DiscussionCard extends ConsumerWidget {
           splashColor: colorScheme.primary.withValues(alpha: 0.05),
           highlightColor: colorScheme.primary.withValues(alpha: 0.02),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
