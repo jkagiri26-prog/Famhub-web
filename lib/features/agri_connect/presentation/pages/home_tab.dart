@@ -157,7 +157,7 @@ class HomeTab extends ConsumerWidget {
     return async.when(
       loading: () => [
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) => const Padding(
