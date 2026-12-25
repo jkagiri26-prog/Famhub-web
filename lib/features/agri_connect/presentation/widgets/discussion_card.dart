@@ -10,6 +10,7 @@ import '../../application/providers/discussion_provider.dart';
 import '../../domain/entities/discussion.dart';
 import '../../domain/enums/discussion_enums.dart';
 import '../format.dart';
+import 'expandable_text.dart';
 
 class DiscussionCard extends ConsumerWidget {
   final Discussion discussion;
@@ -74,8 +75,9 @@ class DiscussionCard extends ConsumerWidget {
                         ),
                       ),
                     Expanded(
-                      child: Text(
+                      child: ExpandableText(
                         discussion.title,
+                        maxLines: 3,
                         style:
                             theme.textTheme.titleMedium?.copyWith(
                               fontSize: 15,
@@ -90,7 +92,7 @@ class DiscussionCard extends ConsumerWidget {
                               height: 1.35,
                               color: colorScheme.onSurface,
                             ),
-                      ),
+                      )
                     ),
                     if (discussion.isLocked)
                       Padding(
