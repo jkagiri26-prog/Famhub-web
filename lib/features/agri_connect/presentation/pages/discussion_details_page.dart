@@ -118,17 +118,29 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
                       ),
               );
 
+              final dialogSize = MediaQuery.sizeOf(dialogContext);
               return AlertDialog(
                 title: const Text('Edit Post'),
-                content: SingleChildScrollView(
+                content: SizedBox(
+                  width: dialogSize.width * 0.82,
+                  child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       TextField(
                         controller: bodyController,
-                        decoration: const InputDecoration(labelText: 'Body'),
-                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Body',
+                          alignLabelWithHint: true,
+                          hintText: 'Write your comment or reply…',
+                          border: OutlineInputBorder(),
+                        ),
+                        minLines: 6,
+                        maxLines: 12,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        textAlignVertical: TextAlignVertical.top,
                       ),
                       const SizedBox(height: 12),
                       if (entriesAsync.isLoading && entriesAsync.value == null)
@@ -188,6 +200,7 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
                           ],
                         ),
                     ],
+                  ),
                   ),
                 ),
                 actions: [
