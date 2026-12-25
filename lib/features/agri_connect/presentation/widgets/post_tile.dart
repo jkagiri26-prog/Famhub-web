@@ -16,6 +16,7 @@ import '../../domain/entities/reaction_summary.dart';
 import '../../application/providers/discussion_provider.dart';
 import '../format.dart';
 import 'reaction_bar.dart';
+import 'expandable_text.dart';
 
 class PostTile extends ConsumerWidget {
   final Post post;
@@ -107,8 +108,10 @@ class PostTile extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 3),
-              Text(
+              ExpandableText(
                 post.body,
+                // Conversation rows get a taller preview than discussion cards.
+                maxLines: 6,
                 style: TextStyle(fontSize: 14, height: 1.45, color: bodyCol),
               ),
               _images(context, ref, cs),
