@@ -495,10 +495,16 @@ class DiscussionController extends Notifier<void> {
   Future<void> editPost({
     required String discussionId,
     required String postId,
+    String? parentPostId,
     required String body,
   }) async {
     await _repo.editPost(postId: postId, body: body);
-    ref.invalidate(postsProvider((discussionId: discussionId, parentId: null)));
+
+    // Refresh the list that actually owns the edited row. Top-level comments
+    // live in the null-parent provider; replies live in their parent's provider.
+    ref.invalidate(
+      postsProvider((discussionId: discussionId, parentId: parentPostId)),
+    );
   }
 
   Future<void> deletePost({
