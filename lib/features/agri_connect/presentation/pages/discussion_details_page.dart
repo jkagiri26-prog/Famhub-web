@@ -908,33 +908,58 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
   void _viewImage(String url) {
     showDialog<void>(
       context: context,
+      barrierDismissible: true,
       builder: (dialogContext) {
         final size = MediaQuery.sizeOf(dialogContext);
-        return Dialog(
-          backgroundColor: Colors.black87,
-          insetPadding: const EdgeInsets.all(12),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: size.width - 24,
-            height: size.height * 0.7,
-            child: InteractiveViewer(
-              child: Center(
-                child: Image.network(
-                  url,
-                  fit: BoxFit.contain,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return const CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    );
-                  },
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.broken_image_outlined,
-                    size: 32,
-                    color: Colors.white54,
+        return PopScope<void>(
+          // Keep the image viewer as a normal dismissible route so the
+          // Android system Back action closes it before leaving the page.
+          canPop: true,
+          child: Dialog(
+            backgroundColor: Colors.black87,
+            insetPadding: const EdgeInsets.all(12),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              width: size.width - 24,
+              height: size.height * 0.7,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  InteractiveViewer(
+                    child: Center(
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.contain,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          );
+                        },
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.broken_image_outlined,
+                          size: 32,
+                          color: Colors.white54,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Material(
+                      color: Colors.black54,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        tooltip: 'Close image',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, color: Colors.white),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
