@@ -289,7 +289,7 @@ class _ForumTabState extends ConsumerState<ForumTab> {
         }
         return ListView.separated(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
           itemCount: filtered.length,
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
