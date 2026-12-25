@@ -75,7 +75,25 @@ class _WorkspaceSelectionPageState
       _saveError = null;
     });
 
-    final result = await widget.onContinue?.call(_selectedIds.toList());
+    WorkspaceSelectionResult? result;
+    try {
+      result = await widget.onContinue?.call(_selectedIds.toList());
+    } catch (error, stackTrace) {
+      debugPrint('[WorkspaceSelectionPage] Continue callback failed: $error');
+      debugPrintStack(
+        stackTrace: stackTrace,
+        label: '[WorkspaceSelectionPage._continue]',
+        maxFrames: 4,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveError =
+            'We could not finish opening your workspace. Please try again.';
+      });
+      return;
+    }
 
     if (!mounted) return;
 
