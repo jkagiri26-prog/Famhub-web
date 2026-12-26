@@ -86,3 +86,16 @@ Do not apply a blanket rollback grant. Restore only the pre-change ACLs captured
 - Static review identified an important ACL edge case: revoking EXECUTE from `anon` alone would not remove effective access if a function also inherited EXECUTE from PostgreSQL's pseudo-role `PUBLIC`. The proposal now revokes from both `PUBLIC` and `anon`; the contract test explicitly checks that no PUBLIC EXECUTE ACL remains.
 - The proposal and contract test remain **unexecuted**. Runtime validation is blocked until a disposable, active Supabase environment is available and explicitly designated for testing.
 - No production permissions, schemas, rows, secrets, migrations, or project status were changed.
+
+
+## Production ACL recheck — 26 December 2026
+
+A read-only catalog query was run against the active production database to ensure the draft still matches the live ACLs. No DDL or DML was executed.
+
+- All four reviewed `core` functions still show explicit EXECUTE ACL entries for `anon`, `authenticated`, `service_role`, and `postgres`.
+- The expanded function ACL inventory shows no `PUBLIC` EXECUTE entry for these four functions. The proposal nevertheless revokes from both `PUBLIC` and `anon` defensively, and its contract test asserts the absence of PUBLIC EXECUTE.
+- The `users` schema still has explicit CREATE and USAGE for `anon`, `authenticated`, and `service_role`; postgres retains CREATE and USAGE. No PUBLIC schema ACL entry was present.
+- `core.entity_context_sessions` still has explicit anon SELECT/INSERT/UPDATE/DELETE; authenticated SELECT/INSERT/UPDATE/DELETE; service_role SELECT/INSERT/UPDATE/DELETE; and postgres owner-level privileges. RLS remains enabled.
+- The live ACLs therefore still match the intended target of the proposal. The contract test's effective-privilege assertions will catch PUBLIC inheritance if it is introduced later.
+- The read-only check does not validate actual HTTP/PostgREST flows or prove service-role backend dependencies. Those still require an isolated active environment.
+- No production permissions, schema settings, rows, migrations, secrets, project state, or API exposure settings were changed.
