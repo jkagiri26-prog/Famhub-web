@@ -2796,3 +2796,15 @@ This production ACL contract pass is not a behavioural ingestion test. Do not pr
 - Proposal and contract test remain unexecuted; runtime validation is blocked pending an active disposable Supabase environment explicitly designated for testing.
 - Updated report: `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`.
 - Latest content verification completed for proposal, contract test, and report. The three updates are on `Assistant_workspace`; production and `main` remain untouched.
+
+
+## 26 December 2026 — Core context ACL production recheck
+
+- Performed read-only production catalog queries for the four core function ACLs, the users schema ACL, and `core.entity_context_sessions` table ACL.
+- All four functions still have explicit anon EXECUTE, authenticated EXECUTE, service_role EXECUTE, and postgres EXECUTE; no PUBLIC EXECUTE ACL entry was found.
+- `users` still grants CREATE and USAGE explicitly to anon, authenticated, and service_role; postgres retains CREATE/USAGE.
+- `core.entity_context_sessions` still grants anon and authenticated all four DML/read privileges and service_role the same four; RLS remains enabled.
+- Live ACLs match the intended proposal. The draft revokes anon and PUBLIC function EXECUTE, removes API-role CREATE on users, revokes anon table access, and removes authenticated direct table DML while retaining authenticated SELECT and service_role grants.
+- Proposal remains unexecuted. Only active Supabase project is production; staging project `ivcddanirifujxtexmzh` remains inactive. No restore, create, migration, DDL, or DML was performed.
+- Updated report: `docs/assistant_workspace/reports/agritech-core-context-least-privilege-proposal-2026-12-22.md`.
+- Next gate: obtain an active disposable Supabase environment for runtime validation. Restoring the inactive staging project or creating a Supabase development branch/project can have billing implications and needs the user's explicit choice after the cost is shown.
