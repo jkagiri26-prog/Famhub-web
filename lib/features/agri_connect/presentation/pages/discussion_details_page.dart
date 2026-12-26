@@ -128,19 +128,22 @@ class _DiscussionDetailsPageState extends ConsumerState<DiscussionDetailsPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(
-                        controller: bodyController,
-                        decoration: const InputDecoration(
-                          labelText: 'Body',
-                          alignLabelWithHint: true,
-                          hintText: 'Write your comment or reply…',
-                          border: OutlineInputBorder(),
+                      SizedBox(
+                        height: 168,
+                        child: TextField(
+                          controller: bodyController,
+                          expands: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Body',
+                            alignLabelWithHint: true,
+                            hintText: 'Write your comment or reply…',
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.all(12),
+                          ),
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          textAlignVertical: TextAlignVertical.top,
                         ),
-                        minLines: 6,
-                        maxLines: 12,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        textAlignVertical: TextAlignVertical.top,
                       ),
                       const SizedBox(height: 12),
                       if (entriesAsync.isLoading && entriesAsync.value == null)
