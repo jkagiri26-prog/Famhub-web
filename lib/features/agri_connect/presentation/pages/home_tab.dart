@@ -157,7 +157,7 @@ class HomeTab extends ConsumerWidget {
     return async.when(
       loading: () => [
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) => const Padding(
@@ -199,7 +199,7 @@ class HomeTab extends ConsumerWidget {
 
         return [
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 if (hasMore && index == shown.length) {
@@ -327,7 +327,7 @@ class HomeTab extends ConsumerWidget {
             onPressed: onAction,
             style: TextButton.styleFrom(
               foregroundColor: cs.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               visualDensity: VisualDensity.compact,
             ),
             child: Text(
