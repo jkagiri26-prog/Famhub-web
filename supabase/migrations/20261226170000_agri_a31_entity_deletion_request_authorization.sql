@@ -166,6 +166,7 @@ BEGIN
              AND g.revoked_at IS NULL
              AND g.granting_entity_id=v_dataset.rights_holder_entity_id
              AND ra.status='active' AND ra.accepted_at IS NOT NULL
+             AND ra.accepted_terms_hash=ra.offered_terms_hash
              AND ra.effective_from<=clock_timestamp()
              AND (ra.expires_at IS NULL OR ra.expires_at>clock_timestamp())
              AND ra.revoked_at IS NULL AND ra.suspended_at IS NULL
