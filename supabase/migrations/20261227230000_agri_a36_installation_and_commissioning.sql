@@ -299,7 +299,7 @@ BEGIN
   AND c.represented_entity_id=v_order.owner_entity_id
   AND c.signatory_profile_id=e.owner_id
   AND c.terms_hash=v_order.offered_terms_hash AND c.decision='accepted'
- ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1 FOR SHARE OF e,p,em;
  IF NOT FOUND THEN
   RAISE EXCEPTION 'Current canonical device-owner consent is missing or no longer valid' USING ERRCODE='42501';
  END IF;
@@ -315,7 +315,7 @@ BEGIN
   AND c.represented_entity_id=v_order.host_entity_id
   AND c.signatory_profile_id=e.owner_id
   AND c.terms_hash=v_order.offered_terms_hash AND c.decision='accepted'
- ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1 FOR SHARE OF e,p,em;
  IF NOT FOUND THEN
   RAISE EXCEPTION 'Current canonical host-Entity consent is missing or no longer valid' USING ERRCODE='42501';
  END IF;
