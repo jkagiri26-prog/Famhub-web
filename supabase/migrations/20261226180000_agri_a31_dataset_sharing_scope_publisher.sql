@@ -58,11 +58,15 @@ BEGIN
 
   IF p_valid_from IS NULL
      OR (p_valid_until IS NOT NULL AND p_valid_until<=p_valid_from)
-     OR jsonb_typeof(p_terms)<>'object'
-     OR jsonb_typeof(p_scopes)<>'array'
-     OR jsonb_array_length(p_scopes)=0
+     OR jsonb_typeof(p_terms) IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_scopes) IS DISTINCT FROM 'array'
      OR p_request_reference IS NULL
      OR btrim(p_request_reference)='' THEN
+    RAISE EXCEPTION 'Version requires object terms, nonempty typed scopes, valid dates, and request reference'
+      USING ERRCODE='23514';
+  END IF;
+
+  IF jsonb_array_length(p_scopes)=0 THEN
     RAISE EXCEPTION 'Version requires object terms, nonempty typed scopes, valid dates, and request reference'
       USING ERRCODE='23514';
   END IF;
@@ -207,6 +211,90 @@ BEGIN
 END
 $function$;
 
+-- Replace the public wrapper so malformed JSON is rejected before idempotency.
+CREATE OR REPLACE FUNCTION agri_tech_lab.publish_sharing_agreement_version(
+  p_agreement_id uuid,
+  p_valid_from timestamp with time zone,
+  p_valid_until timestamp with time zone,
+  p_terms jsonb,
+  p_scopes jsonb,
+  p_request_reference text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $function$
+DECLARE
+  a agri_tech_lab.sharing_agreements%ROWTYPE;
+  v agri_tech_lab.sharing_agreement_versions%ROWTYPE;
+  norm_scopes jsonb;
+  actor uuid;
+BEGIN
+  SELECT * INTO a
+  FROM agri_tech_lab.sharing_agreements
+  WHERE id=p_agreement_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Agreement not found' USING ERRCODE='23503';
+  END IF;
+
+  actor:=agri_tech_lab.assert_sharing_signatory(a.granting_entity_id);
+
+  IF p_valid_from IS NULL
+     OR (p_valid_until IS NOT NULL AND p_valid_until<=p_valid_from)
+     OR jsonb_typeof(p_terms) IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_scopes) IS DISTINCT FROM 'array'
+     OR p_request_reference IS NULL
+     OR btrim(p_request_reference)='' THEN
+    RAISE EXCEPTION 'Invalid version inputs'
+      USING ERRCODE='23514';
+  END IF;
+
+  IF jsonb_array_length(p_scopes)=0 THEN
+    RAISE EXCEPTION 'Invalid version inputs'
+      USING ERRCODE='23514';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(p_agreement_id::text||':'||p_request_reference,0)
+  );
+
+  SELECT jsonb_agg(
+    jsonb_build_object(
+      'target_type',x.target_type,
+      'target_id',x.target_id,
+      'action',x.action
+    )
+    ORDER BY x.target_type,x.target_id,x.action
+  )
+  INTO norm_scopes
+  FROM jsonb_to_recordset(p_scopes)
+    AS x(target_type text,target_id uuid,action text);
+
+  SELECT * INTO v
+  FROM agri_tech_lab.sharing_agreement_versions
+  WHERE agreement_id=p_agreement_id
+    AND request_reference=p_request_reference;
+
+  IF FOUND THEN
+    IF v.terms_snapshot->'terms' IS DISTINCT FROM p_terms
+       OR (v.terms_snapshot->>'valid_from')::timestamptz IS DISTINCT FROM p_valid_from
+       OR (v.terms_snapshot->>'valid_until')::timestamptz IS DISTINCT FROM p_valid_until
+       OR v.terms_snapshot->'scopes' IS DISTINCT FROM norm_scopes THEN
+      RAISE EXCEPTION 'Idempotency reference was already used with different version inputs'
+        USING ERRCODE='23505';
+    END IF;
+    RETURN v.id;
+  END IF;
+
+  RETURN agri_tech_lab._publish_sharing_agreement_version_impl(
+    p_agreement_id,p_valid_from,p_valid_until,p_terms,p_scopes,p_request_reference
+  );
+END
+$function$;
+
 CREATE OR REPLACE FUNCTION agri_tech_lab.guard_sharing_version_activation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -337,6 +425,7 @@ AS $function$
           x.terms_hash IS DISTINCT FROM v.terms_hash
           OR x.represented_entity_id NOT IN (a.granting_entity_id,a.receiving_entity_id)
           OR represented.owner_id IS DISTINCT FROM x.signatory_profile_id
+          OR p.auth_user_id IS NULL
           OR represented.is_active IS DISTINCT FROM TRUE
           OR p.is_active IS DISTINCT FROM TRUE
           OR p.account_status IS DISTINCT FROM 'active'
@@ -387,3 +476,9 @@ AS $function$
   JOIN core.entities AS r ON r.id=a.receiving_entity_id
   WHERE v.id=p_version_id
 $function$;
+
+-- The internal SECURITY DEFINER implementation must only be callable
+-- through the authenticated, idempotent public wrapper.
+REVOKE ALL ON FUNCTION agri_tech_lab._publish_sharing_agreement_version_impl(
+  uuid, timestamptz, timestamptz, jsonb, jsonb, text
+) FROM PUBLIC, anon, authenticated;
