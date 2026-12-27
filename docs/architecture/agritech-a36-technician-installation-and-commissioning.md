@@ -400,3 +400,35 @@ If a device class requires formal qualification, define a separate minimal verif
 6. Keep commissioning separate from A3.1 credential provisioning and passive ingestion. A commissioned device remains registered/unprovisioned until the independent provisioning gate succeeds.
 
 **Current decision:** documentation and design may proceed. No A3.6 migration, production permission mapping, credential issuance, device record, pilot operation, schema exposure, UI/API or deployment is authorized by this section.
+
+## 19. Exact live identity predicates for implementation — 27 December 2026
+
+The following catalog constraints were confirmed directly in production and should be used by the A3.6 implementation rather than guessed status strings.
+
+### 19.1 Technician profile and provider membership
+
+A proposed technician appointment must resolve all identity references server-side and recheck them in the transaction:
+
+- Profile: `users.profiles.is_active = true`, `deleted_at IS NULL`, `account_status = 'active'`, and `profile_status = 'Verified'`. The profile must be linked to the authenticated user through the existing Auth identity relationship.
+- Provider Entity: `core.entities.is_active = true`.
+- Provider membership: `core.entity_members.entity_id` and `profile_id` must match the selected provider and technician; require `is_active = true` and `membership_status = 'active'`. The membership's role must still be active.
+- Appointment: the technician personally accepts the exact appointment terms digest in their own session. Recheck profile, Entity and membership state at acceptance, work start and commissioning submission; revocation or suspension blocks further work.
+- Do not infer provider affiliation from an email address, marketplace listing, phone number, profile biography or client-supplied provider Entity ID.
+
+The membership table permits `pending`, `active`, `suspended` and `revoked`; only `active` is eligible. The profile account status permits `active`, `suspended` and `blocked`; only `active` is eligible. The profile status permits `Pending`, `Verified` and `Suspended`; only `Verified` is eligible for an installation appointment.
+
+### 19.2 Existing Agritech role assignment is not technician qualification
+
+The live `agri_tech_lab.role_assignments` workflow is Entity-scoped and recipient-accepted. Its constraints require:
+- status in `pending_acceptance`, `active`, `suspended`, `revoked` or `expired`;
+- accepted terms for `active` or `suspended` assignments, with accepted digest equal to the offered digest;
+- root-only grant provenance from `entity_owner`, with no parent assignment;
+- a fixed allowlist of nine Agritech roles and no self-assignment.
+
+If A3.6 relies on an Agritech role assignment to authorize coordination, require the exact provider/represented Entity, recipient profile, expected role, `status = 'active'`, accepted terms, unexpired effective window, and no suspension or revocation. Recheck these conditions at every sensitive transition. Do not treat a role assignment as a technician appointment: it is not device-, location-, work-order- or time-window-specific.
+
+### 19.3 Qualification remains a separate evidence decision
+
+Neither active Entity membership nor an accepted Agritech role assignment proves electrical, plumbing, calibration, radio or other trade competence. A3.6 must require a separately verified qualification reference only where the device class/checklist requires it. Qualification validity and revocation must be checked at appointment, installation start and commissioning review. If no authoritative qualification evidence is available for a critical check, that check cannot be marked passed by inference; it must be performed or reviewed by a demonstrably competent person, or commissioning remains blocked.
+
+These predicates are implementation guidance from catalog inspection, not permission to create a new profile field, expose profile data, or store sensitive qualification documents in the Agritech schema.
