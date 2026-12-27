@@ -68,7 +68,8 @@ BEGIN
  END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='installation_commissioning_checks_immutable' AND NOT tgisinternal)
  OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='installation_commissioning_events_immutable' AND NOT tgisinternal)
- OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='installation_commissioning_catalog_immutable' AND NOT tgisinternal) THEN
+ OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='installation_commissioning_catalog_immutable' AND NOT tgisinternal)
+ OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='installation_episodes_a36_binding_guard' AND NOT tgisinternal) THEN
   RAISE EXCEPTION 'Commissioning append-only triggers are missing';
  END IF;
 END;
