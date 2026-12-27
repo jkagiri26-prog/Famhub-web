@@ -489,3 +489,26 @@ The provider relationship is verified through active Entity membership; it is no
 The tranche does not create installation episodes, custody transfers, device-resource links, commissioning decisions, credentials, provisioning, telemetry access, commands or actuation. It adds no permission mapping and no schema exposure.
 
 **Release status:** both A3.6 migrations and their focused catalog/security contract tests are repository-only. They have not been run against a disposable PostgreSQL database and have not been applied to production. The contract tests are authored but not executed. Runtime validation remains required before merge or release.
+
+
+## 23. Private implementation tranche 3 — installation and commissioning
+
+The branch now also contains:
+
+`supabase/migrations/20261227230000_agri_a36_installation_and_commissioning.sql`
+
+This tranche:
+- adds direct work-order and technician-appointment foreign keys to the existing authoritative `installation_episodes` record;
+- extends the private workflow state machines for authorization, work start, physical placement, commissioning review and commissioned-pending-provisioning;
+- creates a fixed, versioned 12-check passive-monitoring commissioning checklist and append-only check/evidence-reference and event ledgers;
+- authorizes one planned installation episode only after current owner/host consents, dual technician-appointment approvals, personal technician acceptance, active provider membership, current installer qualification, active device registration and canonical site revalidation;
+- allows only the appointed technician to start the work, confirm physical placement and record bounded checklist results;
+- requires all mandatory checks before submission;
+- requires an independent reviewer with a separate verified commissioning-review qualification and the future permission key `agritech.installation.commissioning.review`;
+- commissions the existing episode only after independent review passes. A failed review returns the work to the corrective-check state.
+
+The reviewer permission is deliberately not created or mapped in this tranche. The review RPC fails closed until that permission is separately created and mapped through an approved role design. The qualification table still has no client write path; trusted qualification verification is a separate prerequisite.
+
+**Hard boundary:** successful commissioning sets the episode to `commissioned` and the work order to `commissioned_pending_provisioning`. It does not change device security status, set the episode to `operational`, create credentials, start ingestion, grant telemetry/data access, or enable commands or actuation.
+
+**Release status:** all three migrations and focused contract tests are repository-only. None has been applied to production. The tests have not been executed and the migrations have not been run against a disposable PostgreSQL database. Runtime SQL and end-to-end authorization validation remain mandatory before merge/release.
