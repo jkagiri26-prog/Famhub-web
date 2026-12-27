@@ -331,3 +331,72 @@ Read-only production inspection on 17 December 2026 found reusable identity foun
 7. A sole technician may use their Personal Entity only if the existing Entity membership/authority model supports it; do not special-case or infer a provider relationship from a personal profile alone.
 
 This keeps three separate questions distinct: **who the person is**, **which Entity they are authorized to represent**, and **whether they are technically qualified for the specific physical work**.
+
+---
+
+## 18. Live production reconciliation and authority matrix — 27 December 2026
+
+This dated section supersedes older live-state statements in this design where they conflict with the current production inspection. It does not claim that A3.6 tables or RPCs have been implemented.
+
+### 18.1 Corrected prerequisites
+
+- A2.7T session binding is deployed: `core.entity_context_sessions.session_id`, `core.current_auth_session_id()` and the session-bound context policy are present in production.
+- A3.3–A3.5 migration objects are present in production. The active-installation unique index `installation_one_active_episode_per_device_uq` is also present. A3.6 must reuse it and must not add a duplicate index without proving a distinct invariant is required.
+- The current production inventory has zero manufacturer models, catalogue review events, unit-registration requests, registered devices, credentials and installation episodes. Schema deployment must not be mistaken for an exercised device workflow or an active pilot.
+- Existing permissions `agritech.installation.manage`, `agritech.installation.relocate` and `agritech.installation.view` are mapped to the active `Agritech Installation Coordinator` role as appropriate; `installation.view` is also mapped to `Agritech Device Operator`. The dedicated `agritech.device_units.register` and `agritech.device_catalog.review` permissions currently have no active role mappings.
+- The existing `Agritech Installation Coordinator` is an Entity-scoped coordination role, not proof of trade qualification or authority to consent on behalf of a separate device owner or host Entity.
+
+### 18.2 A3.6 authority matrix — proposed, not yet permission-mapped
+
+| Action | Required authority | Separation rule |
+|---|---|---|
+| Create a work order | Active Entity member with `agritech.installation.manage` in the initiating Entity, plus a server-resolved relationship to the device owner or host operation | Coordinator role does not supply the other party's consent |
+| Device-owner consent | Current canonical signatory for the device-owning Entity, checked against active membership and the existing owner/signatory rules | Must explicitly approve the exact work-order terms digest |
+| Host-operation consent | Current canonical signatory for the host Entity resolved from the active farm/field/infrastructure target | Independent from device-owner consent, even if both resolve to one Entity |
+| Appoint technician | Authorized work-order coordinator with documented authority from both consent parties, or separate appointment authorization from both | Provider affiliation alone is not appointment authority |
+| Accept appointment | Named active technician personally, in the technician's own Auth session | No coordinator or provider administrator may accept on the technician's behalf |
+| Record installation checks | The specifically appointed lead installer or separately appointed assistant, within exact device/site/time scope | Cannot change identity, terms or another person's evidence |
+| Submit installation | Appointed lead installer | Submission is an attestation, not commissioning approval |
+| Verify commissioning | A separately authorized, competent reviewer with a future dedicated review permission | Reviewer must differ from the lead installer for critical checks; competence evidence must be valid for the work type |
+| Cancel/withdraw before work | Either consent party's authorized signatory; coordinator may cancel only within delegated scope | Preserve prior decisions and event history |
+| Suspend/remove/relocate | Authorized owner/host signatories and the separately scoped installation management/relocation permission | Relocation is a new work order and episode; never rewrite closed history |
+
+### 18.3 Permission design to carry into implementation
+
+The current `agritech.installation.manage` permission may authorize coordination of a work order only within the active Entity and validated relationship. It must not be treated as:
+- device-owner or host consent;
+- technician appointment acceptance;
+- a professional qualification;
+- commissioning review authority;
+- provisioning, telemetry, data-access or command authority.
+
+Before implementing A3.6 RPCs, define separate permission keys for at least:
+- work-order coordination;
+- commissioning review/approval;
+- any exceptional override, if one is justified at all.
+
+Consent should be decided through canonical signatory authority for the represented Entity, not a generic coordinator permission. Technician acceptance is personal and appointment-specific. Installer evidence is limited to the accepted appointment. A reviewer must have an independent authority path and verified competence appropriate to the checklist.
+
+Do not map the existing `agritech.installation.manage` permission to new roles, and do not create or map the proposed review permission, as part of this documentation step. Do not map `agritech.device_units.register` or `agritech.device_catalog.review` by assumption.
+
+### 18.4 Qualification evidence boundary
+
+No production registry was confirmed that establishes a technician's structured trade qualification for electrical, plumbing, sensor calibration, radio installation or other device-specific work. A3.6 must therefore not infer competence from:
+- an active profile;
+- membership in a provider Entity;
+- a marketplace listing or supplier relationship;
+- the Installation Coordinator role;
+- prior installation appointments.
+
+If a device class requires formal qualification, define a separate minimal verified-qualification reference with issuer, qualification class, verification source, validity interval, expiry and revocation status. Store references and verification outcomes, not full identity documents or unnecessary sensitive records. A qualified reviewer must be distinct from the installer where required by risk.
+
+### 18.5 Implementation order
+
+1. Reuse the deployed session-bound context and canonical Entity membership/signatory checks.
+2. Reconcile the exact active membership/engagement predicate for a technician and provider Entity; do not create a parallel identity model.
+3. Finalize the work-order, dual-consent, appointment, checklist and append-only event contracts.
+4. Define and review narrowly scoped permissions and separation of duties; leave new permission mappings absent until separately approved.
+5. Implement the private migration and RPCs only after the existing production objects, RLS, ACLs, triggers and helper call paths are inspected against the final design.
+6. Keep commissioning separate from A3.1 credential provisioning and passive ingestion. A commissioned device remains registered/unprovisioned until the independent provisioning gate succeeds.
+
+**Current decision:** documentation and design may proceed. No A3.6 migration, production permission mapping, credential issuance, device record, pilot operation, schema exposure, UI/API or deployment is authorized by this section.
