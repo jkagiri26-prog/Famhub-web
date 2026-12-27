@@ -43,6 +43,10 @@ BEGIN
      OR strpos(v_lifecycle,'m.can_manage IS TRUE')=0
      OR strpos(v_lifecycle,'rights_holder_entity_id')=0
      OR strpos(v_lifecycle,'g.action=''request_deletion''')=0
+     OR strpos(v_lifecycle,'g.grant_basis IN (''direct_authority'',''sharing_agreement'')')=0
+     OR strpos(v_lifecycle,'grantor_role.type=''agritech''')=0
+     OR strpos(v_lifecycle,'permission.code=''agritech.data.stewardship.manage''')=0
+     OR strpos(v_lifecycle,'grantor_permission.is_active IS TRUE')=0
      OR strpos(v_lifecycle,'ra.status=''active''')=0
      OR strpos(v_lifecycle,'OLD.submitted_by_profile_id IS DISTINCT FROM v_actor_profile_id')=0
      OR strpos(v_lifecycle,'OLD.submitted_by_profile_id=NEW.reviewed_by_profile_id')=0
