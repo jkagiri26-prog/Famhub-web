@@ -515,3 +515,6 @@ The reviewer permission is deliberately not created or mapped in this tranche. T
 
 
 The commissioning tranche also includes an owner/host-signatory suspension path. Once an episode has been authorized, pre-start appointment revocation is blocked so it cannot orphan a planned episode. Either canonical owner or host signatory can instead suspend an authorized, in-progress, submitted or commissioned-pending-provisioning workflow with a bounded reason. Installed/commissioned episodes move to `suspended`; an episode that is still `planned` remains planned but is blocked by the suspended work order pending a separately designed safe resolution/removal path.
+
+
+Before authorization, work start, placement, each commissioning check, submission and final review, the implementation revalidates both captured consents against the current Entity owner, active profile and active Entity membership. The final authorization RPC also requires an authorized coordinator acting in the owner or host Entity context; authenticated access alone cannot create an installation episode.
