@@ -21,7 +21,8 @@ BEGIN
      OR strpos(v_publish,'sharing_agreement_version_scopes')=0
      OR strpos(v_publish,'rights_status IS DISTINCT FROM ''verified''')=0
      OR strpos(v_publish,'rights_holder_entity_id IS DISTINCT FROM v_agreement.granting_entity_id')=0
-     OR strpos(v_publish,'''request_deletion''')=0 THEN
+     OR strpos(v_publish,'''request_deletion''')=0
+     OR strpos(v_publish,'v_dataset.lifecycle_status IS NULL')=0 THEN
     RAISE EXCEPTION 'Publisher must preserve device/resource scopes and publish verified dataset scopes, including request_deletion';
   END IF;
 
@@ -32,7 +33,8 @@ BEGIN
   IF v_activation IS NULL
      OR strpos(v_activation,'dataset_agreement_version_scopes')=0
      OR strpos(v_activation,'rights_status IS DISTINCT FROM ''verified''')=0
-     OR strpos(v_activation,'rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id')=0 THEN
+     OR strpos(v_activation,'rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id')=0
+     OR strpos(v_activation,'d.lifecycle_status IS NULL')=0 THEN
     RAISE EXCEPTION 'Bilateral activation must revalidate dataset rights and granting-Entity ownership';
   END IF;
 
@@ -43,7 +45,8 @@ BEGIN
   IF v_effective IS NULL
      OR strpos(v_effective,'dataset_agreement_version_scopes')=0
      OR strpos(v_effective,'rights_status IS DISTINCT FROM ''verified''')=0
-     OR strpos(v_effective,'rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id')=0 THEN
+     OR strpos(v_effective,'rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id')=0
+     OR strpos(v_effective,'d.lifecycle_status IS NULL')=0 THEN
     RAISE EXCEPTION 'Agreement effectiveness must fail closed when dataset rights cease to be valid';
   END IF;
 
