@@ -344,7 +344,7 @@ BEGIN
   IF auth.uid() IS NULL OR p_work_order_id IS NULL
      OR p_consent_party IS NULL OR p_consent_party NOT IN ('device_owner','host_entity')
      OR p_decision IS NULL OR p_decision NOT IN ('accepted','declined')
-     OR p_terms_hash IS NULL OR p_terms_hash !~ '^[0-9a-f]{64}
+     OR p_terms_hash IS NULL OR p_terms_hash !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'Valid work order, consent party, decision and terms digest are required' USING ERRCODE='22023';
   END IF;
   SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders
@@ -408,96 +408,13 @@ BEGIN
   ELSE
     SELECT c.decision INTO v_owner_latest
     FROM agri_tech_lab.installation_work_order_consents c
-    WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner' AND c.terms_hash=v_order.offered_terms_hash
+    WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+      AND c.represented_entity_id=v_order.owner_entity_id AND c.terms_hash=v_order.offered_terms_hash
     ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
     SELECT c.decision INTO v_host_latest
     FROM agri_tech_lab.installation_work_order_consents c
-    WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity' AND c.terms_hash=v_order.offered_terms_hash
-    ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
-    IF v_owner_latest='accepted' AND v_host_latest='accepted' THEN
-      UPDATE agri_tech_lab.installation_work_orders SET lifecycle_status='awaiting_technician' WHERE id=v_order.id;
-      INSERT INTO agri_tech_lab.installation_work_order_events(work_order_id,event_type,actor_profile_id,event_data)
-      VALUES (v_order.id,'all_consents_accepted',v_actor,jsonb_build_object('terms_hash',v_order.offered_terms_hash));
-    END IF;
-  END IF;
-  RETURN v_consent_id;
-END;
-$function$;
-
--- All workflow records are private. RPCs are the only intended entry points.
-ALTER TABLE agri_tech_lab.installation_work_orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE agri_tech_lab.installation_work_order_consents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE agri_tech_lab.installation_work_order_events ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE agri_tech_lab.installation_work_orders,
-  agri_tech_lab.installation_work_order_consents,
-  agri_tech_lab.installation_work_order_events
-FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION agri_tech_lab.reject_installation_work_order_ledger_mutation() FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION agri_tech_lab.guard_installation_work_order() FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION agri_tech_lab._resolve_installation_host(uuid) FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION agri_tech_lab.create_installation_work_order(uuid,uuid,timestamptz,timestamptz,text,text) FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION agri_tech_lab.decide_installation_consent(uuid,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION agri_tech_lab.create_installation_work_order(uuid,uuid,timestamptz,timestamptz,text,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION agri_tech_lab.decide_installation_consent(uuid,text,text,text) TO authenticated;
-
-COMMIT;
- THEN
-    RAISE EXCEPTION 'Valid work order, consent party, decision and terms digest are required' USING ERRCODE='22023';
-  END IF;
-  SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders
-   WHERE id=p_work_order_id FOR UPDATE;
-  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_consents' THEN
-    RAISE EXCEPTION 'Work order is not awaiting consent' USING ERRCODE='55000';
-  END IF;
-  IF p_terms_hash IS DISTINCT FROM v_order.offered_terms_hash THEN
-    RAISE EXCEPTION 'Consent must match the exact current work-order terms digest' USING ERRCODE='22023';
-  END IF;
-  v_expected_entity := CASE p_consent_party WHEN 'device_owner' THEN v_order.owner_entity_id ELSE v_order.host_entity_id END;
-  v_actor := agri_tech_lab._require_device_unit_context(v_expected_entity,NULL);
-  IF agri_tech_lab.assert_sharing_signatory(v_expected_entity) IS DISTINCT FROM v_actor THEN
-    RAISE EXCEPTION 'Canonical Entity signatory authority is required' USING ERRCODE='42501';
-  END IF;
-
-  PERFORM 1 FROM agri_tech_lab.device_registry d
-   WHERE d.id=v_order.device_id AND d.owner_entity_id=v_order.owner_entity_id
-     AND d.lifecycle_status='registered' AND d.security_status='unprovisioned'
-   FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or registration state changed; consent is blocked' USING ERRCODE='42501'; END IF;
-
-  SELECT h.host_entity_id,h.target_type,h.target_id
-    INTO v_current_host,v_target_type,v_target_id
-  FROM agri_tech_lab._resolve_installation_host(v_order.operational_location_id) h;
-  IF v_current_host IS DISTINCT FROM v_order.host_entity_id
-     OR v_target_type IS DISTINCT FROM v_order.canonical_target_type
-     OR v_target_id IS DISTINCT FROM v_order.canonical_target_id THEN
-    RAISE EXCEPTION 'Canonical host target changed; create a new work order' USING ERRCODE='55000';
-  END IF;
-
-  INSERT INTO agri_tech_lab.installation_work_order_consents(
-    work_order_id,consent_party,represented_entity_id,signatory_profile_id,terms_hash,decision
-  ) VALUES (v_order.id,p_consent_party,v_expected_entity,v_actor,p_terms_hash,p_decision)
-  RETURNING id INTO v_consent_id;
-
-  v_event_type := CASE
-    WHEN p_consent_party='device_owner' AND p_decision='accepted' THEN 'owner_consent_accepted'
-    WHEN p_consent_party='device_owner' AND p_decision='declined' THEN 'owner_consent_declined'
-    WHEN p_consent_party='host_entity' AND p_decision='accepted' THEN 'host_consent_accepted'
-    ELSE 'host_consent_declined' END;
-  INSERT INTO agri_tech_lab.installation_work_order_events(
-    work_order_id,event_type,actor_profile_id,represented_entity_id,event_data
-  ) VALUES (v_order.id,v_event_type,v_actor,v_expected_entity,
-    jsonb_build_object('consent_id',v_consent_id,'terms_hash',p_terms_hash));
-
-  IF p_decision='declined' THEN
-    UPDATE agri_tech_lab.installation_work_orders SET lifecycle_status='declined' WHERE id=v_order.id;
-  ELSE
-    SELECT c.decision INTO v_owner_latest
-    FROM agri_tech_lab.installation_work_order_consents c
-    WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner' AND c.terms_hash=v_order.offered_terms_hash
-    ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
-    SELECT c.decision INTO v_host_latest
-    FROM agri_tech_lab.installation_work_order_consents c
-    WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity' AND c.terms_hash=v_order.offered_terms_hash
+    WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+      AND c.represented_entity_id=v_order.host_entity_id AND c.terms_hash=v_order.offered_terms_hash
     ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
     IF v_owner_latest='accepted' AND v_host_latest='accepted' THEN
       UPDATE agri_tech_lab.installation_work_orders SET lifecycle_status='awaiting_technician' WHERE id=v_order.id;
