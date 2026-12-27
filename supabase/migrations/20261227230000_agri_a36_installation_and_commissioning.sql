@@ -101,6 +101,7 @@ BEGIN
   OR (OLD.lifecycle_status='installation_authorized' AND NEW.lifecycle_status IN ('installation_in_progress','suspended','failed'))
   OR (OLD.lifecycle_status='installation_in_progress' AND NEW.lifecycle_status IN ('commissioning_review','suspended','failed'))
   OR (OLD.lifecycle_status='commissioning_review' AND NEW.lifecycle_status IN ('installation_in_progress','commissioned_pending_provisioning','suspended','failed'))
+  OR (OLD.lifecycle_status='commissioned_pending_provisioning' AND NEW.lifecycle_status='suspended')
  ) THEN
   RAISE EXCEPTION 'Invalid A3.6 work-order status transition' USING ERRCODE='55000';
  END IF;
@@ -137,9 +138,10 @@ BEGIN
  AND NOT (
   (OLD.lifecycle_status='awaiting_party_approval' AND NEW.lifecycle_status IN ('awaiting_technician','declined','revoked'))
   OR (OLD.lifecycle_status='awaiting_technician' AND NEW.lifecycle_status IN ('accepted','declined','revoked'))
-  OR (OLD.lifecycle_status='accepted' AND NEW.lifecycle_status IN ('in_progress','revoked'))
+  OR (OLD.lifecycle_status='accepted' AND NEW.lifecycle_status IN ('in_progress','revoked','suspended'))
   OR (OLD.lifecycle_status='in_progress' AND NEW.lifecycle_status IN ('submitted','suspended','failed'))
   OR (OLD.lifecycle_status='submitted' AND NEW.lifecycle_status IN ('in_progress','commissioned_pending_provisioning','suspended','failed'))
+  OR (OLD.lifecycle_status='commissioned_pending_provisioning' AND NEW.lifecycle_status='suspended')
  ) THEN
   RAISE EXCEPTION 'Invalid A3.6 technician appointment status transition' USING ERRCODE='55000';
  END IF;
@@ -210,6 +212,14 @@ CREATE TABLE agri_tech_lab.installation_commissioning_events (
 );
 CREATE INDEX installation_commissioning_events_latest_idx
  ON agri_tech_lab.installation_commissioning_events(work_order_id,occurred_at DESC,id DESC);
+
+ALTER TABLE agri_tech_lab.installation_commissioning_events
+ DROP CONSTRAINT installation_commissioning_events_event_type_check,
+ ADD CONSTRAINT installation_commissioning_events_event_type_check
+ CHECK (event_type IN (
+  'episode_authorized','work_started','installation_placed','check_recorded',
+  'commissioning_submitted','commissioning_rejected','commissioning_approved','suspended'
+ ));
 
 CREATE OR REPLACE FUNCTION agri_tech_lab.reject_commissioning_ledger_mutation()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
@@ -795,6 +805,62 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION agri_tech_lab.suspend_installation_work_order(
+ p_work_order_id uuid,p_reason text
+)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $function$
+DECLARE
+ v_order agri_tech_lab.installation_work_orders%ROWTYPE;
+ v_appointment agri_tech_lab.installation_technician_appointments%ROWTYPE;
+ v_episode agri_tech_lab.installation_episodes%ROWTYPE;
+ v_entity uuid;
+ v_actor uuid;
+BEGIN
+ IF auth.uid() IS NULL OR p_work_order_id IS NULL OR p_reason IS NULL
+ OR btrim(p_reason)='' OR length(p_reason)>500 THEN
+  RAISE EXCEPTION 'Authenticated suspension with a bounded reason is required' USING ERRCODE='22023';
+ END IF;
+ SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders
+ WHERE id=p_work_order_id FOR UPDATE;
+ IF NOT FOUND OR v_order.lifecycle_status NOT IN (
+  'installation_authorized','installation_in_progress','commissioning_review','commissioned_pending_provisioning'
+ ) THEN
+  RAISE EXCEPTION 'Work order is not in a suspendable state' USING ERRCODE='55000';
+ END IF;
+ v_entity:=core.get_active_entity();
+ IF v_entity NOT IN (v_order.owner_entity_id,v_order.host_entity_id) THEN
+  RAISE EXCEPTION 'Suspension must be requested within the device-owner or host Entity' USING ERRCODE='42501';
+ END IF;
+ v_actor:=agri_tech_lab._require_device_unit_context(v_entity,NULL);
+ IF agri_tech_lab.assert_sharing_signatory(v_entity) IS DISTINCT FROM v_actor THEN
+  RAISE EXCEPTION 'Canonical Entity signatory authority is required to suspend installation' USING ERRCODE='42501';
+ END IF;
+ SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
+ WHERE work_order_id=v_order.id AND lifecycle_status IN ('accepted','in_progress','submitted','commissioned_pending_provisioning')
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Active technician appointment is missing' USING ERRCODE='55000'; END IF;
+ SELECT * INTO v_episode FROM agri_tech_lab.installation_episodes
+ WHERE work_order_id=v_order.id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Authoritative installation episode is missing' USING ERRCODE='55000'; END IF;
+
+ UPDATE agri_tech_lab.installation_work_orders SET lifecycle_status='suspended' WHERE id=v_order.id;
+ UPDATE agri_tech_lab.installation_technician_appointments SET lifecycle_status='suspended' WHERE id=v_appointment.id;
+ IF v_episode.lifecycle_status IN ('installed','commissioned') THEN
+  UPDATE agri_tech_lab.installation_episodes SET lifecycle_status='suspended' WHERE id=v_episode.id;
+ END IF;
+ INSERT INTO agri_tech_lab.installation_work_order_events(work_order_id,event_type,actor_profile_id,event_data)
+ VALUES (v_order.id,'suspended',v_actor,jsonb_build_object('reason',btrim(p_reason),'episode_id',v_episode.id));
+ INSERT INTO agri_tech_lab.installation_technician_appointment_events(appointment_id,event_type,actor_profile_id,represented_entity_id,event_data)
+ VALUES (v_appointment.id,'suspended',v_actor,v_entity,jsonb_build_object('reason',btrim(p_reason),'episode_id',v_episode.id));
+ INSERT INTO agri_tech_lab.installation_commissioning_events(
+  work_order_id,appointment_id,event_type,actor_profile_id,event_data)
+ VALUES (v_order.id,v_appointment.id,'suspended',v_actor,
+  jsonb_build_object('reason',btrim(p_reason),'episode_id',v_episode.id,'physical_state_requires_assessment',true));
+END;
+$function$;
+
 ALTER TABLE agri_tech_lab.installation_commissioning_check_catalog ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_commissioning_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_commissioning_events ENABLE ROW LEVEL SECURITY;
@@ -809,11 +875,13 @@ REVOKE ALL ON FUNCTION agri_tech_lab.confirm_installation_placed(uuid) FROM PUBL
 REVOKE ALL ON FUNCTION agri_tech_lab.record_installation_commissioning_check(uuid,text,text,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.submit_installation_commissioning(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.verify_installation_commissioning(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION agri_tech_lab.suspend_installation_work_order(uuid,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.authorize_installation_work_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.start_installation_work_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.confirm_installation_placed(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.record_installation_commissioning_check(uuid,text,text,text,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.submit_installation_commissioning(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.verify_installation_commissioning(uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION agri_tech_lab.suspend_installation_work_order(uuid,text) TO authenticated;
 
 COMMIT;
