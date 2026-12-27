@@ -172,6 +172,52 @@ BEGIN
              AND ra.revoked_at IS NULL AND ra.suspended_at IS NULL
              AND grantor.is_active IS TRUE AND grantor.account_status='active'
              AND grantor.deleted_at IS NULL
+             AND (
+               g.grant_basis<>'sharing_agreement'
+               OR EXISTS (
+                 SELECT 1
+                 FROM agri_tech_lab.sharing_agreement_versions gv
+                 JOIN agri_tech_lab.sharing_agreements ga
+                   ON ga.id=gv.agreement_id
+                 JOIN agri_tech_lab.dataset_agreement_version_scopes gs
+                   ON gs.version_id=gv.id
+                 WHERE gv.id=g.agreement_version_id
+                   AND gv.status='active' AND gv.revoked_at IS NULL
+                   AND gv.superseded_at IS NULL
+                   AND gv.valid_from<=clock_timestamp()
+                   AND (gv.valid_until IS NULL OR gv.valid_until>clock_timestamp())
+                   AND ga.agreement_status='active' AND ga.revoked_at IS NULL
+                   AND ga.granting_entity_id=g.granting_entity_id
+                   AND ga.receiving_entity_id=NEW.requested_by_entity_id
+                   AND ga.valid_from<=clock_timestamp()
+                   AND (ga.valid_until IS NULL OR ga.valid_until>clock_timestamp())
+                   AND gs.dataset_id=NEW.dataset_id
+                   AND gs.action='request_deletion'
+                   AND (
+                     SELECT count(DISTINCT acceptance.represented_entity_id)
+                     FROM agri_tech_lab.sharing_agreement_acceptances acceptance
+                     JOIN core.entities accepted_entity
+                       ON accepted_entity.id=acceptance.represented_entity_id
+                     JOIN users.profiles signatory
+                       ON signatory.id=acceptance.signatory_profile_id
+                     JOIN core.entity_members accepted_membership
+                       ON accepted_membership.entity_id=acceptance.represented_entity_id
+                      AND accepted_membership.profile_id=acceptance.signatory_profile_id
+                     WHERE acceptance.version_id=gv.id
+                       AND acceptance.terms_hash=gv.terms_hash
+                       AND acceptance.represented_entity_id IN
+                         (ga.granting_entity_id,ga.receiving_entity_id)
+                       AND accepted_entity.owner_id=acceptance.signatory_profile_id
+                       AND accepted_entity.is_active IS TRUE
+                       AND signatory.is_active IS TRUE
+                       AND signatory.account_status='active'
+                       AND signatory.deleted_at IS NULL
+                       AND signatory.auth_user_id IS NOT NULL
+                       AND accepted_membership.is_active IS TRUE
+                       AND accepted_membership.membership_status='active'
+                   )=2
+               )
+             )
          ) THEN
         RAISE EXCEPTION 'The requesting entity must hold dataset rights or a current request_deletion grant'
           USING ERRCODE='42501';
