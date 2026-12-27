@@ -118,6 +118,7 @@ BEGIN
 
       IF NOT FOUND
          OR v_dataset.classification_key IS NULL
+         OR v_dataset.lifecycle_status IS NULL
          OR v_dataset.lifecycle_status NOT IN ('registered','active')
          OR v_dataset.rights_status IS DISTINCT FROM 'verified'
          OR v_dataset.rights_holder_entity_id IS DISTINCT FROM v_agreement.granting_entity_id THEN
@@ -285,6 +286,7 @@ BEGIN
 
       IF NOT FOUND
          OR d.classification_key IS NULL
+         OR d.lifecycle_status IS NULL
          OR d.lifecycle_status NOT IN ('registered','active')
          OR d.rights_status IS DISTINCT FROM 'verified'
          OR d.rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id THEN
@@ -373,7 +375,8 @@ AS $function$
         AND (
           d.id IS NULL
           OR d.classification_key IS NULL
-          OR d.lifecycle_status NOT IN ('registered','active')
+          OR d.lifecycle_status IS NULL
+         OR d.lifecycle_status NOT IN ('registered','active')
           OR d.rights_status IS DISTINCT FROM 'verified'
           OR d.rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id
         )
