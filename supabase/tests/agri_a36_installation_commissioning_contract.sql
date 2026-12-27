@@ -54,6 +54,14 @@ BEGIN
  WHERE checklist_version='a36-passive-monitoring-v1' AND is_required IS TRUE;
  IF v_count<>12 THEN RAISE EXCEPTION 'Expected 12 required passive-monitoring commissioning checks; found %',v_count; END IF;
 
+ IF NOT EXISTS (SELECT 1 FROM pg_proc p
+  WHERE p.oid='agri_tech_lab._assert_current_work_order_consents(uuid)'::regprocedure
+  AND p.prosecdef IS TRUE AND p.proconfig @> ARRAY['search_path=""'])
+ OR has_function_privilege('anon','agri_tech_lab._assert_current_work_order_consents(uuid)','EXECUTE')
+ OR has_function_privilege('authenticated','agri_tech_lab._assert_current_work_order_consents(uuid)','EXECUTE') THEN
+  RAISE EXCEPTION 'Internal current-consent helper is not safely private';
+ END IF;
+
  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
   WHERE table_schema='agri_tech_lab' AND table_name='installation_episodes' AND column_name='work_order_id')
  OR NOT EXISTS (SELECT 1 FROM information_schema.columns
