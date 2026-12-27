@@ -570,6 +570,9 @@ BEGIN
  END IF;
  SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders
  WHERE id=v_appointment.work_order_id FOR UPDATE;
+ IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
+  RAISE EXCEPTION 'Once an installation episode is authorized, use the suspension and safe-stop path instead of pre-start revocation' USING ERRCODE='55000';
+ END IF;
  v_entity:=core.get_active_entity();
  IF v_entity NOT IN (v_order.owner_entity_id,v_order.host_entity_id) THEN
   RAISE EXCEPTION 'Revocation must be requested within owner or host Entity' USING ERRCODE='42501';
