@@ -432,3 +432,19 @@ If A3.6 relies on an Agritech role assignment to authorize coordination, require
 Neither active Entity membership nor an accepted Agritech role assignment proves electrical, plumbing, calibration, radio or other trade competence. A3.6 must require a separately verified qualification reference only where the device class/checklist requires it. Qualification validity and revocation must be checked at appointment, installation start and commissioning review. If no authoritative qualification evidence is available for a critical check, that check cannot be marked passed by inference; it must be performed or reviewed by a demonstrably competent person, or commissioning remains blocked.
 
 These predicates are implementation guidance from catalog inspection, not permission to create a new profile field, expose profile data, or store sensitive qualification documents in the Agritech schema.
+
+## 20. Canonical consent helper semantics and profile-status correction — 27 December 2026
+
+A direct read of the deployed `agri_tech_lab.assert_sharing_signatory(uuid)` function establishes the exact signatory contract:
+
+- A valid Auth session must exist, match `auth.uid()`, and remain within its `not_after` bound.
+- The current profile must match the authenticated user, have `is_active = true`, `account_status = 'active'` and `deleted_at IS NULL`.
+- The represented Entity must equal `core.get_active_entity()`.
+- The Entity must be active and `core.entities.owner_id` must equal the current profile.
+- That canonical owner must also have an active `core.entity_members` row for the Entity with `is_active = true` and `membership_status = 'active'`.
+
+**Consequences for A3.6 consent:** use this helper (or a separately reviewed equivalent with the same or stronger guarantees) for both device-owner and host-Entity consent. Do not treat `primary_contact_profile_id`, `can_manage`, a coordinator role, or a general Entity membership as a substitute for the canonical-owner signatory required by this helper. The owner and host decisions remain two separate consent records even if one Entity is both parties.
+
+**Correction to §19.1:** the presence of `users.profiles.profile_status` values `Pending`, `Verified` and `Suspended` does not prove that `Verified` is a required predicate for every technician appointment. The deployed signatory helper does not check that field. For technician eligibility, require the authenticated profile to be active, linked to the Auth user, `account_status = 'active'`, `is_active = true`, and not deleted; separately decide whether a device-class-specific verified qualification is mandatory. Do not make `profile_status = 'Verified'` a universal gate unless the product's technician policy explicitly adopts it.
+
+The work-order transaction must call the consent helper at the moment each consent is recorded and recheck both consents against the exact current terms digest before authorization and start. A consent cannot be carried across an Entity-owner change, context change, or material work-order amendment.
