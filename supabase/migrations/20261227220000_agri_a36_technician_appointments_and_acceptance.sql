@@ -41,6 +41,17 @@ CREATE INDEX installation_technician_qualification_lookup_idx
  ON agri_tech_lab.installation_technician_qualifications
  (technician_profile_id,provider_entity_id,device_class,verification_status,valid_until);
 
+CREATE TABLE agri_tech_lab.installation_technician_qualification_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  qualification_id uuid NOT NULL REFERENCES agri_tech_lab.installation_technician_qualifications(id) ON DELETE RESTRICT,
+  event_type text NOT NULL CHECK (event_type IN ('revoked')),
+  actor_profile_id uuid NOT NULL REFERENCES users.profiles(id) ON DELETE RESTRICT,
+  reason text NOT NULL CHECK (btrim(reason)<>'' AND length(reason)<=500),
+  occurred_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX installation_technician_qualification_events_latest_idx
+ ON agri_tech_lab.installation_technician_qualification_events(qualification_id,occurred_at DESC,id DESC);
+
 CREATE TABLE agri_tech_lab.installation_technician_appointments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   work_order_id uuid NOT NULL REFERENCES agri_tech_lab.installation_work_orders(id) ON DELETE RESTRICT,
@@ -120,6 +131,9 @@ CREATE TRIGGER installation_technician_appointment_events_immutable
 CREATE TRIGGER installation_technician_qualifications_immutable
  BEFORE UPDATE OR DELETE ON agri_tech_lab.installation_technician_qualifications
  FOR EACH ROW EXECUTE FUNCTION agri_tech_lab.reject_technician_appointment_ledger_mutation();
+CREATE TRIGGER installation_technician_qualification_events_immutable
+ BEFORE UPDATE OR DELETE ON agri_tech_lab.installation_technician_qualification_events
+ FOR EACH ROW EXECUTE FUNCTION agri_tech_lab.reject_technician_appointment_ledger_mutation();
 
 CREATE OR REPLACE FUNCTION agri_tech_lab.guard_technician_appointment()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
@@ -195,7 +209,8 @@ BEGIN
  OR p_provider_entity_id IS NULL OR p_qualification_id IS NULL
  OR p_task_scope IS NULL OR jsonb_typeof(p_task_scope)<>'array'
  OR jsonb_array_length(p_task_scope)=0 OR jsonb_array_length(p_task_scope)>8
- OR p_starts_at IS NULL OR p_ends_at IS NULL OR p_ends_at<=p_starts_at
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(p_task_scope) e WHERE jsonb_typeof(e)<>'string')
+ OR p_starts_at IS NULL OR p_ends_at IS NULL OR p_ends_at<=p_starts_at OR p_starts_at<=clock_timestamp()
  OR p_idempotency_key IS NULL OR btrim(p_idempotency_key)='' OR length(btrim(p_idempotency_key))>128 THEN
   RAISE EXCEPTION 'Valid technician, provider, qualification, scope, window and idempotency key are required' USING ERRCODE='22023';
  END IF;
@@ -245,7 +260,9 @@ BEGIN
  WHERE q.id=p_qualification_id AND q.technician_profile_id=p_technician_profile_id
  AND q.provider_entity_id=p_provider_entity_id AND q.device_class=v_device.classification
  AND q.verification_status='verified' AND q.valid_from<=clock_timestamp()
- AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp());
+ AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
+ AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
+   WHERE qe.qualification_id=q.id AND qe.event_type='revoked');
  IF NOT FOUND THEN
   RAISE EXCEPTION 'A current verified qualification reference for this device class is required' USING ERRCODE='42501';
  END IF;
@@ -339,6 +356,9 @@ BEGIN
  WHERE id=v_appointment.work_order_id FOR UPDATE;
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order is no longer awaiting a technician' USING ERRCODE='55000';
+ END IF;
+ IF v_appointment.starts_at<v_order.requested_start_at OR v_appointment.ends_at>v_order.requested_end_at THEN
+  RAISE EXCEPTION 'Technician appointment must fit inside the consented work-order window' USING ERRCODE='22023';
  END IF;
  v_expected_entity:=CASE p_approval_party WHEN 'device_owner' THEN v_order.owner_entity_id ELSE v_order.host_entity_id END;
  v_actor:=agri_tech_lab._require_device_unit_context(v_expected_entity,NULL);
@@ -452,18 +472,35 @@ BEGIN
    (SELECT d.classification FROM agri_tech_lab.device_registry d WHERE d.id=v_order.device_id)
   AND q.verification_status='verified' AND q.valid_from<=clock_timestamp()
   AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
+  AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
+    WHERE qe.qualification_id=q.id AND qe.event_type='revoked')
  ) THEN
   RAISE EXCEPTION 'Technician qualification is no longer verified/current' USING ERRCODE='42501';
  END IF;
  SELECT c.decision INTO v_owner_decision FROM agri_tech_lab.installation_work_order_consents c
  WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+ AND c.represented_entity_id=v_order.owner_entity_id AND c.terms_hash=v_order.offered_terms_hash
  ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
  SELECT c.decision INTO v_host_decision FROM agri_tech_lab.installation_work_order_consents c
  WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+ AND c.represented_entity_id=v_order.host_entity_id AND c.terms_hash=v_order.offered_terms_hash
  ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
  IF v_owner_decision IS DISTINCT FROM 'accepted' OR v_host_decision IS DISTINCT FROM 'accepted' THEN
   RAISE EXCEPTION 'Work-order owner and host consents are no longer both accepted' USING ERRCODE='42501';
  END IF;
+ PERFORM 1 FROM agri_tech_lab.device_registry d
+ WHERE d.id=v_order.device_id AND d.owner_entity_id=v_order.owner_entity_id
+ AND d.lifecycle_status='registered' AND d.security_status='unprovisioned'
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or registration state changed' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM agri_tech_lab.operational_locations l
+ WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Installation location is no longer active' USING ERRCODE='55000'; END IF;
+ IF EXISTS (SELECT 1 FROM agri_tech_lab.installation_episodes ie
+   WHERE ie.device_id=v_order.device_id AND ie.lifecycle_status NOT IN ('removed','closed')) THEN
+  RAISE EXCEPTION 'Device already has an active installation episode' USING ERRCODE='55000';
+ END IF;
+
  IF NOT EXISTS (
   SELECT 1 FROM agri_tech_lab.installation_technician_appointment_approvals a
   WHERE a.appointment_id=v_appointment.id AND a.approval_party='device_owner'
@@ -533,13 +570,15 @@ END;
 $function$;
 
 ALTER TABLE agri_tech_lab.installation_technician_qualifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri_tech_lab.installation_technician_qualification_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_technician_appointments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_technician_appointment_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agri_tech_lab.installation_technician_appointment_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE agri_tech_lab.installation_technician_qualifications,
  agri_tech_lab.installation_technician_appointments,
  agri_tech_lab.installation_technician_appointment_approvals,
- agri_tech_lab.installation_technician_appointment_events
+ agri_tech_lab.installation_technician_appointment_events,
+ agri_tech_lab.installation_technician_qualification_events
 FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.reject_technician_appointment_ledger_mutation() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.guard_technician_appointment() FROM PUBLIC,anon,authenticated,service_role;
