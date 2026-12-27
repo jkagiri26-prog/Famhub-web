@@ -641,6 +641,11 @@ DECLARE
  v_episode uuid;
  v_missing integer;
  v_failed integer;
+ v_host uuid;
+ v_target_type text;
+ v_target_id uuid;
+ v_owner_decision text;
+ v_host_decision text;
 BEGIN
  IF auth.uid() IS NULL OR p_work_order_id IS NULL OR p_reviewer_qualification_id IS NULL THEN
   RAISE EXCEPTION 'Independent authenticated commissioning reviewer required' USING ERRCODE='22023';
@@ -682,6 +687,57 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_episodes
   WHERE work_order_id=v_order.id AND lifecycle_status='installed' AND started_at IS NOT NULL) THEN
   RAISE EXCEPTION 'Installed episode is missing' USING ERRCODE='55000';
+ END IF;
+ PERFORM 1 FROM agri_tech_lab.operational_locations l
+ WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Installation location is no longer active' USING ERRCODE='55000'; END IF;
+ SELECT h.host_entity_id,h.target_type,h.target_id INTO v_host,v_target_type,v_target_id
+ FROM agri_tech_lab._resolve_installation_host(v_order.operational_location_id) h;
+ IF v_host IS DISTINCT FROM v_order.host_entity_id OR v_target_type IS DISTINCT FROM v_order.canonical_target_type
+ OR v_target_id IS DISTINCT FROM v_order.canonical_target_id THEN
+  RAISE EXCEPTION 'Canonical host target changed before commissioning approval' USING ERRCODE='55000';
+ END IF;
+ PERFORM 1 FROM core.entities e WHERE e.id=v_order.owner_entity_id AND e.is_active IS TRUE FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Device owner Entity is no longer active' USING ERRCODE='42501'; END IF;
+ SELECT c.decision INTO v_owner_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+ AND c.represented_entity_id=v_order.owner_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ SELECT c.decision INTO v_host_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+ AND c.represented_entity_id=v_order.host_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ IF v_owner_decision IS DISTINCT FROM 'accepted' OR v_host_decision IS DISTINCT FROM 'accepted' THEN
+  RAISE EXCEPTION 'Original owner and host consents must remain current through commissioning' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_appointment_approvals a
+  WHERE a.appointment_id=v_appointment.id AND a.approval_party='device_owner'
+  AND a.decision='accepted' AND a.appointment_terms_hash=v_appointment.appointment_terms_hash
+  AND a.id=(SELECT a2.id FROM agri_tech_lab.installation_technician_appointment_approvals a2
+   WHERE a2.appointment_id=v_appointment.id AND a2.approval_party='device_owner'
+   ORDER BY a2.decided_at DESC,a2.id DESC LIMIT 1))
+ OR NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_appointment_approvals a
+  WHERE a.appointment_id=v_appointment.id AND a.approval_party='host_entity'
+  AND a.decision='accepted' AND a.appointment_terms_hash=v_appointment.appointment_terms_hash
+  AND a.id=(SELECT a2.id FROM agri_tech_lab.installation_technician_appointment_approvals a2
+   WHERE a2.appointment_id=v_appointment.id AND a2.approval_party='host_entity'
+   ORDER BY a2.decided_at DESC,a2.id DESC LIMIT 1)) THEN
+  RAISE EXCEPTION 'Both Entities must retain approval of the exact technician appointment' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM core.entities e JOIN core.entity_members em ON em.entity_id=e.id
+  WHERE e.id=v_appointment.provider_entity_id AND e.is_active IS TRUE
+  AND em.profile_id=v_appointment.technician_profile_id AND em.is_active IS TRUE
+  AND em.membership_status='active') THEN
+  RAISE EXCEPTION 'Installer provider membership is no longer active' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualifications q
+  WHERE q.id=v_appointment.qualification_id AND q.technician_profile_id=v_appointment.technician_profile_id
+  AND q.provider_entity_id=v_appointment.provider_entity_id AND q.device_class=v_device.classification
+  AND q.qualification_kind='installer' AND q.verification_status='verified'
+  AND q.valid_from<=clock_timestamp() AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
+  AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
+   WHERE qe.qualification_id=q.id AND qe.event_type='revoked')) THEN
+  RAISE EXCEPTION 'Installer qualification is no longer current' USING ERRCODE='42501';
  END IF;
  SELECT count(*)::integer INTO v_missing
  FROM agri_tech_lab.installation_commissioning_check_catalog c
