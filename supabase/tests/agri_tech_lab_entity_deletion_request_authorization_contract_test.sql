@@ -69,7 +69,10 @@ BEGIN
     SELECT 1 FROM pg_trigger t
     WHERE t.tgrelid='agri_tech_lab.dataset_deletion_requests'::regclass
       AND t.tgfoid=to_regprocedure('agri_tech_lab.guard_dataset_deletion_request_lifecycle()')
-      AND NOT t.tgisinternal AND (t.tgtype & 2)=2 AND (t.tgtype & 4)=4
+      AND NOT t.tgisinternal
+      AND (t.tgtype & 2)=2 -- BEFORE
+      AND (t.tgtype & 4)=4 -- INSERT
+      AND (t.tgtype & 16)=16 -- UPDATE
   ) THEN
     RAISE EXCEPTION 'Lifecycle guard must remain a BEFORE INSERT OR UPDATE trigger';
   END IF;
