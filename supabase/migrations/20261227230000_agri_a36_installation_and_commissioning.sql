@@ -265,7 +265,8 @@ BEGIN
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='accepted' FOR UPDATE;
  IF NOT FOUND OR v_appointment.accepted_terms_hash<>v_appointment.appointment_terms_hash
- OR v_appointment.accepted_by_profile_id<>v_appointment.technician_profile_id THEN
+ OR v_appointment.accepted_by_profile_id<>v_appointment.technician_profile_id
+ OR v_appointment.ends_at<=clock_timestamp() THEN
   RAISE EXCEPTION 'A personally accepted technician appointment is required' USING ERRCODE='42501';
  END IF;
  IF v_appointment.starts_at<v_order.requested_start_at OR v_appointment.ends_at>v_order.requested_end_at THEN
@@ -469,6 +470,11 @@ DECLARE
  v_appointment agri_tech_lab.installation_technician_appointments%ROWTYPE;
  v_profile uuid;
  v_episode uuid;
+ v_host uuid;
+ v_target_type text;
+ v_target_id uuid;
+ v_owner_decision text;
+ v_host_decision text;
 BEGIN
  IF auth.uid() IS NULL OR p_work_order_id IS NULL THEN RAISE EXCEPTION 'Authenticated installer required' USING ERRCODE='22023'; END IF;
  SELECT p.id INTO v_profile FROM users.profiles p
@@ -482,6 +488,30 @@ BEGIN
  WHERE work_order_id=v_order.id AND lifecycle_status='in_progress' AND technician_profile_id=v_profile FOR UPDATE;
  IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
   RAISE EXCEPTION 'Only the appointed installer within the accepted work window may confirm placement' USING ERRCODE='42501';
+ END IF;
+ PERFORM 1 FROM agri_tech_lab.device_registry d
+ WHERE d.id=v_order.device_id AND d.owner_entity_id=v_order.owner_entity_id
+ AND d.lifecycle_status='registered' AND d.security_status='unprovisioned' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or security state changed before placement confirmation' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM agri_tech_lab.operational_locations l
+ WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Installation location is no longer active' USING ERRCODE='55000'; END IF;
+ SELECT h.host_entity_id,h.target_type,h.target_id INTO v_host,v_target_type,v_target_id
+ FROM agri_tech_lab._resolve_installation_host(v_order.operational_location_id) h;
+ IF v_host IS DISTINCT FROM v_order.host_entity_id OR v_target_type IS DISTINCT FROM v_order.canonical_target_type
+ OR v_target_id IS DISTINCT FROM v_order.canonical_target_id THEN
+  RAISE EXCEPTION 'Canonical host target changed before placement confirmation' USING ERRCODE='55000';
+ END IF;
+ SELECT c.decision INTO v_owner_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+ AND c.represented_entity_id=v_order.owner_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ SELECT c.decision INTO v_host_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+ AND c.represented_entity_id=v_order.host_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ IF v_owner_decision IS DISTINCT FROM 'accepted' OR v_host_decision IS DISTINCT FROM 'accepted' THEN
+  RAISE EXCEPTION 'Owner and host consents must remain current through physical placement' USING ERRCODE='42501';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualifications q
   WHERE q.id=v_appointment.qualification_id AND q.technician_profile_id=v_profile
