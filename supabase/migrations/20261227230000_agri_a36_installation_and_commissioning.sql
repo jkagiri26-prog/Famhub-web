@@ -27,10 +27,47 @@ ALTER TABLE agri_tech_lab.installation_episodes
  FOREIGN KEY (work_order_id) REFERENCES agri_tech_lab.installation_work_orders(id) ON DELETE RESTRICT,
  ADD CONSTRAINT installation_episodes_technician_appointment_id_fkey
  FOREIGN KEY (technician_appointment_id) REFERENCES agri_tech_lab.installation_technician_appointments(id) ON DELETE RESTRICT;
+ALTER TABLE agri_tech_lab.installation_episodes
+ ADD CONSTRAINT installation_episodes_a36_link_pair_ck
+ CHECK ((work_order_id IS NULL)=(technician_appointment_id IS NULL));
 CREATE UNIQUE INDEX installation_episodes_work_order_uq
  ON agri_tech_lab.installation_episodes(work_order_id) WHERE work_order_id IS NOT NULL;
 CREATE UNIQUE INDEX installation_episodes_technician_appointment_uq
  ON agri_tech_lab.installation_episodes(technician_appointment_id) WHERE technician_appointment_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION agri_tech_lab.guard_a36_installation_episode_binding()
+RETURNS trigger LANGUAGE plpgsql SET search_path=''
+AS $function$
+DECLARE
+ v_order agri_tech_lab.installation_work_orders%ROWTYPE;
+ v_appointment agri_tech_lab.installation_technician_appointments%ROWTYPE;
+BEGIN
+ IF NEW.work_order_id IS NULL AND NEW.technician_appointment_id IS NULL THEN
+  IF TG_OP='UPDATE' AND (OLD.work_order_id IS NOT NULL OR OLD.technician_appointment_id IS NOT NULL) THEN
+   RAISE EXCEPTION 'A3.6 episode bindings cannot be removed' USING ERRCODE='55000';
+  END IF;
+  RETURN NEW;
+ END IF;
+ IF TG_OP='UPDATE' AND (
+  NEW.work_order_id IS DISTINCT FROM OLD.work_order_id
+  OR NEW.technician_appointment_id IS DISTINCT FROM OLD.technician_appointment_id
+ ) THEN
+  RAISE EXCEPTION 'A3.6 episode work-order and appointment bindings are immutable' USING ERRCODE='55000';
+ END IF;
+ SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders WHERE id=NEW.work_order_id;
+ SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments WHERE id=NEW.technician_appointment_id;
+ IF NOT FOUND OR v_order.id IS NULL OR v_appointment.id IS NULL
+ OR v_appointment.work_order_id<>v_order.id
+ OR NEW.device_id<>v_order.device_id
+ OR NEW.operational_location_id<>v_order.operational_location_id THEN
+  RAISE EXCEPTION 'A3.6 episode must match its canonical work order and technician appointment' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END;
+$function$;
+CREATE TRIGGER installation_episodes_a36_binding_guard
+BEFORE INSERT OR UPDATE ON agri_tech_lab.installation_episodes
+FOR EACH ROW EXECUTE FUNCTION agri_tech_lab.guard_a36_installation_episode_binding();
 
 ALTER TABLE agri_tech_lab.installation_work_orders
  DROP CONSTRAINT installation_work_orders_lifecycle_status_check,
@@ -928,6 +965,7 @@ REVOKE ALL ON TABLE agri_tech_lab.installation_commissioning_check_catalog,
  agri_tech_lab.installation_commissioning_events
 FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.reject_commissioning_ledger_mutation() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION agri_tech_lab.guard_a36_installation_episode_binding() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.authorize_installation_work_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.start_installation_work_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.confirm_installation_placed(uuid) FROM PUBLIC,anon,authenticated,service_role;
