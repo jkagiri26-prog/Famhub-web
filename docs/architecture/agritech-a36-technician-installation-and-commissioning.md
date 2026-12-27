@@ -448,3 +448,121 @@ A direct read of the deployed `agri_tech_lab.assert_sharing_signatory(uuid)` fun
 **Correction to §19.1:** the presence of `users.profiles.profile_status` values `Pending`, `Verified` and `Suspended` does not prove that `Verified` is a required predicate for every technician appointment. The deployed signatory helper does not check that field. For technician eligibility, require the authenticated profile to be active, linked to the Auth user, `account_status = 'active'`, `is_active = true`, and not deleted; separately decide whether a device-class-specific verified qualification is mandatory. Do not make `profile_status = 'Verified'` a universal gate unless the product's technician policy explicitly adopts it.
 
 The work-order transaction must call the consent helper at the moment each consent is recorded and recheck both consents against the exact current terms digest before authorization and start. A consent cannot be carried across an Entity-owner change, context change, or material work-order amendment.
+
+
+## 21. Private implementation tranche 1 — 27 December 2026
+
+Repository branch `feat/agri-a36-work-orders-consent-20261227` now contains the first implementation migration:
+
+`supabase/migrations/20261227210000_agri_a36_private_work_orders_and_consents.sql`
+
+This tranche creates only:
+- private `installation_work_orders`, `installation_work_order_consents` and `installation_work_order_events` tables;
+- append-only consent/event ledgers and immutable work-order identity/terms;
+- server-side canonical host resolution for farm, field (through its parent farm) and infrastructure targets;
+- `create_installation_work_order`, requiring the session-bound active Entity context, the existing `agritech.installation.manage` permission and an active context that is either the registered device owner or resolved host Entity;
+- `decide_installation_consent`, requiring the existing canonical signatory helper and a separate decision for each party, bound to the exact terms digest;
+- idempotency protection, one open work order per device, active-target rechecks, and accepted A3.5 ownership verification.
+
+The work-order scope is hard-limited to passive monitoring. The migration does not create installation episodes, technician appointments, qualification records, commissioning decisions, credentials, provisioning, telemetry access, commands or device-resource links. It does not add or map any permission, expose the schema, or grant direct table access.
+
+**Release status:** repository implementation only. This migration has not been applied to production and has not yet been executed against a disposable PostgreSQL database. The RPC/table contracts therefore remain unvalidated at runtime. The next implementation tranche is the bounded technician appointment/acceptance and qualification-reference model, followed by installation evidence and independent commissioning review. No production deployment or permission mapping is authorized by this branch.
+
+
+## 22. Private implementation tranche 2 — technician appointment
+
+The same repository-only branch now includes:
+
+`supabase/migrations/20261227220000_agri_a36_technician_appointments_and_acceptance.sql`
+
+This tranche adds:
+- immutable, private technician qualification references containing only a digest/reference label and validity metadata; no licence scans, identity documents or sensitive document numbers;
+- a qualification revocation event ledger; a revoked reference cannot satisfy appointment or acceptance checks;
+- work-order-specific appointments with a fixed physical-task allowlist, explicit time window and immutable terms digest;
+- separate device-owner and host-Entity approval of the exact technician, provider, qualification reference, task scope and time window;
+- personal acceptance by the named technician's own authenticated profile, bound to the exact appointment digest;
+- current provider membership, technician account status, device class qualification, original work-order consents, device registration and canonical host target rechecks;
+- appointment revocation by a canonical owner/host signatory and append-only appointment events.
+
+The provider relationship is verified through active Entity membership; it is not treated as proof of competence. The appointment requires a separately verified qualification reference matching the registered device class. The qualification table intentionally has no client write grant or verification RPC in this tranche: a controlled qualification-review channel and its authority must be designed before references can be recorded as verified. No role assignment, marketplace listing or profile badge is treated as a qualification.
+
+The tranche does not create installation episodes, custody transfers, device-resource links, commissioning decisions, credentials, provisioning, telemetry access, commands or actuation. It adds no permission mapping and no schema exposure.
+
+**Release status:** both A3.6 migrations and their focused catalog/security contract tests are repository-only. They have not been run against a disposable PostgreSQL database and have not been applied to production. The contract tests are authored but not executed. Runtime validation remains required before merge or release.
+
+
+## 23. Private implementation tranche 3 — installation and commissioning
+
+The branch now also contains:
+
+`supabase/migrations/20261227230000_agri_a36_installation_and_commissioning.sql`
+
+This tranche:
+- adds direct work-order and technician-appointment foreign keys to the existing authoritative `installation_episodes` record;
+- extends the private workflow state machines for authorization, work start, physical placement, commissioning review and commissioned-pending-provisioning;
+- creates a fixed, versioned 12-check passive-monitoring commissioning checklist and append-only check/evidence-reference and event ledgers;
+- authorizes one planned installation episode only after current owner/host consents, dual technician-appointment approvals, personal technician acceptance, active provider membership, current installer qualification, active device registration and canonical site revalidation;
+- allows only the appointed technician to start the work, confirm physical placement and record bounded checklist results;
+- requires all mandatory checks before submission;
+- requires an independent reviewer with a separate verified commissioning-review qualification and the future permission key `agritech.installation.commissioning.review`;
+- commissions the existing episode only after independent review passes. A failed review returns the work to the corrective-check state.
+
+The reviewer permission is deliberately not created or mapped in this tranche. The review RPC fails closed until that permission is separately created and mapped through an approved role design. The qualification table still has no client write path; trusted qualification verification is a separate prerequisite.
+
+**Hard boundary:** successful commissioning sets the episode to `commissioned` and the work order to `commissioned_pending_provisioning`. It does not change device security status, set the episode to `operational`, create credentials, start ingestion, grant telemetry/data access, or enable commands or actuation.
+
+**Release status:** all three migrations and focused contract tests are repository-only. None has been applied to production. The tests have not been executed and the migrations have not been run against a disposable PostgreSQL database. Runtime SQL and end-to-end authorization validation remain mandatory before merge/release.
+
+
+The commissioning tranche also includes an owner/host-signatory suspension path. Once an episode has been authorized, pre-start appointment revocation is blocked so it cannot orphan a planned episode. Either canonical owner or host signatory can instead suspend an authorized, in-progress, submitted or commissioned-pending-provisioning workflow with a bounded reason. Installed/commissioned episodes move to `suspended`; an episode that is still `planned` remains planned but is blocked by the suspended work order pending a separately designed safe resolution/removal path.
+
+
+Before authorization, work start, placement, each commissioning check, submission and final review, the implementation revalidates both captured consents against the current Entity owner, active profile and active Entity membership. The final authorization RPC also requires an authorized coordinator acting in the owner or host Entity context; authenticated access alone cannot create an installation episode.
+
+## 24. Qualification intake, independent verification and correction workflow — 27 December 2026
+
+The A3.6 SQL intentionally has no client insert/update/delete path for `installation_technician_qualifications`. That is a safety boundary, not a temporary invitation to mark user-submitted references as verified. Appointment and commissioning RPCs require a current verified qualification; until the trusted review path exists, those transitions must fail closed.
+
+### 24.1 Qualification submission and verification
+
+The next qualification tranche should use a two-stage record:
+
+1. **Technician submission:** the authenticated technician submits only their own profile, active provider Entity membership, device class, qualification kind, issuer label, opaque reference digest and validity interval. No licence scans, identity-document images, government identifiers or raw certificate numbers are stored in Agritech tables. Submission is pending and cannot satisfy an appointment.
+2. **Independent verification:** an authorized reviewer verifies the reference with the issuing body or other approved source outside the client-submission path. The decision records the reviewer profile, verification timestamp, evidence-reference digest, source/issuer and validity interval. A submission alone can never create a verified qualification.
+3. **Revocation/expiry:** verification is append-only evidence; revocation is a separate event. Expiry is enforced at appointment, acceptance, work start, evidence recording and commissioning review. A later renewal is a new qualification record, not an edit to the old one.
+
+The reviewer must be distinct from the technician. Installer qualification and commissioning-review qualification remain different kinds. The verifier's authority and approved evidence sources must be defined before enabling a user-facing review workflow. Do not infer reviewer authority from profile status, provider membership, marketplace status or the Installation Coordinator role.
+
+### 24.2 Permission and deployment boundary
+
+No new permission key or role mapping is approved by this design note. Until a narrow qualification-verification permission and reviewer authority model are explicitly approved, qualification verification must remain unavailable to authenticated clients. A database-owner/manual operational process may be used only after its reviewer identity, evidence requirements, audit trail and separation-of-duties controls are approved; do not silently use `service_role` or the existing installation-management permission as a substitute.
+
+### 24.3 Failed commissioning and appointment-window recovery
+
+The current tranche returns a failed commissioning review to the corrective-check state. The accepted appointment's end time is still enforced when the installer records further checks. Therefore, if the original window has elapsed, the installer cannot continue merely because the reviewer rejected the submission.
+
+The follow-up must provide an explicit, auditable reschedule path:
+- a new appointment version/window with fresh technician acceptance and fresh owner/host approval of the exact revised terms; or
+- a new work order and fresh owner/host consent if the revised work falls outside the originally consented work-order window or materially changes the site, device, scope or risk.
+
+The original appointment, approvals, acceptance and rejected evidence remain immutable. Do not extend an appointment by editing its existing terms or bypass the appointment-window check. Until this path is implemented, an out-of-window correction remains blocked and must be handled through a newly authorized appointment/work order.
+
+**Current decision:** A3.6 remains a private draft. No qualification verification, reviewer permission, role mapping, production migration, device provisioning or deployment is authorized by this design note.
+
+
+## 25. Private technician qualification submission and verification workflow
+
+The A3.6 qualification workflow separates an untrusted claim from a verified qualification:
+
+1. A technician submits a qualification claim while authenticated in the active provider Entity to which they belong. The submission contains the device class, qualification kind, issuer label, validity window and a SHA-256 digest of the reference. Raw certificate/identity documents are not stored in these tables.
+2. Submission creates a private `pending` record only. It does not create an `installation_technician_qualifications` row and cannot satisfy an appointment or commissioning check.
+3. A separate reviewer, authenticated in their own session and holding the deliberately future permission `agritech.installation.qualification.verify` in the active reviewer Entity, may approve or reject the pending submission. A technician cannot review their own submission.
+4. Approval creates a new immutable verified qualification record with the reviewer profile and timestamp. Rejection creates no qualification. Both outcomes append an immutable review event.
+5. The submission's identity and claim fields cannot be edited or deleted. A pending submission can receive only one review decision. Re-submission after rejection requires a new idempotency key and new submission.
+6. Existing appointment and commissioning RPCs continue to require a verified, currently valid qualification and reject a qualification with a revocation event.
+
+The submission RPC uses the existing session-bound device-unit context helper and requires the submitting technician's active membership in the provider Entity. The review RPC requires the future permission above; this migration does not create that permission, map it to a role, or grant it to any profile. Until an authorized reviewer permission and operational verification policy are separately approved, the review RPC fails closed and no new qualification can be verified through the client.
+
+The reference digest is an integrity identifier, not proof that the issuer or credential is genuine. A reviewer must verify the underlying credential with its issuer or another approved authoritative source outside this workflow before approving. The database records the reviewer's accountable decision but does not claim an automated issuer integration or professional accreditation.
+
+This workflow is repository-only until runtime validation and separate production approval. No reviewer permission, role mapping, API exposure, storage access or production data was added.
