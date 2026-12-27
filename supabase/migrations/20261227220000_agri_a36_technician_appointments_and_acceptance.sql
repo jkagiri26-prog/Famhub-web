@@ -33,10 +33,11 @@ CREATE TABLE agri_tech_lab.installation_technician_qualifications (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CONSTRAINT installation_technician_qualification_window_ck CHECK (valid_until IS NULL OR valid_until>valid_from),
   CONSTRAINT installation_technician_qualification_verification_ck CHECK (
-    (verification_status='verified' AND verified_by_profile_id IS NOT NULL AND verified_at IS NOT NULL)
+    (verification_status='verified' AND verified_by_profile_id IS NOT NULL AND verified_by_profile_id<>technician_profile_id AND verified_at IS NOT NULL)
     OR verification_status<>'verified'
   )
 );
+COMMENT ON TABLE agri_tech_lab.installation_technician_qualifications IS 'Private verified qualification references only; no client insert/update/delete path is provided. Verification must come from a separately approved trusted review process.';
 CREATE INDEX installation_technician_qualification_lookup_idx
  ON agri_tech_lab.installation_technician_qualifications
  (technician_profile_id,provider_entity_id,device_class,verification_status,valid_until);
