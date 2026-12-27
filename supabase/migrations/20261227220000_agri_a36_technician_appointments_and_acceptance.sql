@@ -209,13 +209,13 @@ BEGIN
  OR p_provider_entity_id IS NULL OR p_qualification_id IS NULL
  OR p_task_scope IS NULL OR jsonb_typeof(p_task_scope)<>'array'
  OR jsonb_array_length(p_task_scope)=0 OR jsonb_array_length(p_task_scope)>8
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(p_task_scope) e WHERE jsonb_typeof(e)<>'string')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(p_task_scope) AS scope_item(value) WHERE jsonb_typeof(scope_item.value)<>'string')
  OR p_starts_at IS NULL OR p_ends_at IS NULL OR p_ends_at<=p_starts_at OR p_starts_at<=clock_timestamp()
  OR p_idempotency_key IS NULL OR btrim(p_idempotency_key)='' OR length(btrim(p_idempotency_key))>128 THEN
   RAISE EXCEPTION 'Valid technician, provider, qualification, scope, window and idempotency key are required' USING ERRCODE='22023';
  END IF;
  FOR v_scope_item IN SELECT jsonb_array_elements_text(p_task_scope) LOOP
-  IF v_scope_item NOT IN ('site_survey','mounting','enclosure','power_wiring','sensor_placement','calibration_recording','passive_connectivity_check','physical_safety_inspection') THEN
+  IF v_scope_item IS NULL OR v_scope_item NOT IN ('site_survey','mounting','enclosure','power_wiring','sensor_placement','calibration_recording','passive_connectivity_check','physical_safety_inspection') THEN
    RAISE EXCEPTION 'Task scope contains a prohibited or unsupported task' USING ERRCODE='22023';
   END IF;
  END LOOP;
@@ -434,6 +434,9 @@ DECLARE
  v_acceptance uuid;
  v_owner_decision text;
  v_host_decision text;
+ v_current_host uuid;
+ v_current_target_type text;
+ v_current_target_id uuid;
 BEGIN
  IF auth.uid() IS NULL OR p_appointment_id IS NULL OR p_terms_hash IS NULL
  OR p_terms_hash !~ '^[0-9a-f]{64}$' THEN
@@ -493,6 +496,16 @@ BEGIN
  AND d.lifecycle_status='registered' AND d.security_status='unprovisioned'
  FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or registration state changed' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM core.entities e WHERE e.id=v_order.owner_entity_id AND e.is_active IS TRUE FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Device owner Entity is no longer active' USING ERRCODE='55000'; END IF;
+ SELECT h.host_entity_id,h.target_type,h.target_id
+ INTO v_current_host,v_current_target_type,v_current_target_id
+ FROM agri_tech_lab._resolve_installation_host(v_order.operational_location_id) h;
+ IF v_current_host IS DISTINCT FROM v_order.host_entity_id
+ OR v_current_target_type IS DISTINCT FROM v_order.canonical_target_type
+ OR v_current_target_id IS DISTINCT FROM v_order.canonical_target_id THEN
+  RAISE EXCEPTION 'Canonical host target changed since work-order consent' USING ERRCODE='55000';
+ END IF;
  PERFORM 1 FROM agri_tech_lab.operational_locations l
  WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active' FOR SHARE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Installation location is no longer active' USING ERRCODE='55000'; END IF;
