@@ -467,3 +467,25 @@ This tranche creates only:
 The work-order scope is hard-limited to passive monitoring. The migration does not create installation episodes, technician appointments, qualification records, commissioning decisions, credentials, provisioning, telemetry access, commands or device-resource links. It does not add or map any permission, expose the schema, or grant direct table access.
 
 **Release status:** repository implementation only. This migration has not been applied to production and has not yet been executed against a disposable PostgreSQL database. The RPC/table contracts therefore remain unvalidated at runtime. The next implementation tranche is the bounded technician appointment/acceptance and qualification-reference model, followed by installation evidence and independent commissioning review. No production deployment or permission mapping is authorized by this branch.
+
+
+## 22. Private implementation tranche 2 — technician appointment
+
+The same repository-only branch now includes:
+
+`supabase/migrations/20261227220000_agri_a36_technician_appointments_and_acceptance.sql`
+
+This tranche adds:
+- immutable, private technician qualification references containing only a digest/reference label and validity metadata; no licence scans, identity documents or sensitive document numbers;
+- a qualification revocation event ledger; a revoked reference cannot satisfy appointment or acceptance checks;
+- work-order-specific appointments with a fixed physical-task allowlist, explicit time window and immutable terms digest;
+- separate device-owner and host-Entity approval of the exact technician, provider, qualification reference, task scope and time window;
+- personal acceptance by the named technician's own authenticated profile, bound to the exact appointment digest;
+- current provider membership, technician account status, device class qualification, original work-order consents, device registration and canonical host target rechecks;
+- appointment revocation by a canonical owner/host signatory and append-only appointment events.
+
+The provider relationship is verified through active Entity membership; it is not treated as proof of competence. The appointment requires a separately verified qualification reference matching the registered device class. The qualification table intentionally has no client write grant or verification RPC in this tranche: a controlled qualification-review channel and its authority must be designed before references can be recorded as verified. No role assignment, marketplace listing or profile badge is treated as a qualification.
+
+The tranche does not create installation episodes, custody transfers, device-resource links, commissioning decisions, credentials, provisioning, telemetry access, commands or actuation. It adds no permission mapping and no schema exposure.
+
+**Release status:** both A3.6 migrations and their focused catalog/security contract tests are repository-only. They have not been run against a disposable PostgreSQL database and have not been applied to production. The contract tests are authored but not executed. Runtime validation remains required before merge or release.
