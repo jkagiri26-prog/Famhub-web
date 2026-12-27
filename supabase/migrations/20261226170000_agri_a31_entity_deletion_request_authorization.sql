@@ -142,11 +142,24 @@ BEGIN
              ON ra.id=g.grantor_role_assignment_id
             AND ra.entity_id=g.granting_entity_id
             AND ra.recipient_profile_id=g.grantor_profile_id
+           JOIN core.user_roles grantor_role
+             ON grantor_role.id=ra.role_id
+            AND grantor_role.is_active IS TRUE
+            AND grantor_role.type='agritech'
+           JOIN core.role_permissions grantor_permission
+             ON grantor_permission.role_id=grantor_role.id
+            AND grantor_permission.is_active IS TRUE
+           JOIN core.permissions permission
+             ON permission.id=grantor_permission.permission_id
+            AND permission.code='agritech.data.stewardship.manage'
+            AND permission.module='agri_tech_lab'
+            AND permission.scope_type='module'
            JOIN users.profiles grantor ON grantor.id=g.grantor_profile_id
            WHERE g.dataset_id=NEW.dataset_id
              AND g.recipient_entity_id=NEW.requested_by_entity_id
-             AND (g.recipient_profile_id IS NULL OR g.recipient_profile_id=v_actor_profile_id)
+             AND g.recipient_profile_id IS NULL
              AND g.action='request_deletion'
+             AND g.grant_basis IN ('direct_authority','sharing_agreement')
              AND g.enabled IS TRUE AND g.lifecycle_status='active'
              AND g.valid_from<=clock_timestamp()
              AND (g.valid_until IS NULL OR g.valid_until>clock_timestamp())
