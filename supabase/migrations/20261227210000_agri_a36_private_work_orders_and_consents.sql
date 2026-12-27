@@ -153,7 +153,7 @@ BEGIN
          (array_agg(l.infrastructure_id))[1]
     INTO v_count,v_farm,v_field,v_infrastructure
   FROM agri_tech_lab.location_canonical_links l
-  WHERE l.operational_location_id=p_location_id;
+  WHERE l.operational_location_id=p_location_id AND l.relationship_type IN ('located_at','within');
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'Operational location must resolve to exactly one canonical target' USING ERRCODE='23514';
   END IF;
@@ -370,6 +370,14 @@ BEGIN
    WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active'
    FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Operational location is no longer active' USING ERRCODE='55000'; END IF;
+  PERFORM 1 FROM core.entities e WHERE e.id=v_order.owner_entity_id AND e.is_active IS TRUE FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Device owner Entity is no longer active' USING ERRCODE='55000'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM agri_tech_lab.installation_episodes ie
+    WHERE ie.device_id=v_order.device_id AND ie.lifecycle_status NOT IN ('removed','closed')
+  ) THEN
+    RAISE EXCEPTION 'Device already has an active installation episode' USING ERRCODE='55000';
+  END IF;
 
   SELECT h.host_entity_id,h.target_type,h.target_id
     INTO v_current_host,v_target_type,v_target_id
