@@ -554,6 +554,11 @@ DECLARE
  v_profile uuid;
  v_check agri_tech_lab.installation_commissioning_check_catalog%ROWTYPE;
  v_check_id uuid;
+ v_host uuid;
+ v_target_type text;
+ v_target_id uuid;
+ v_owner_decision text;
+ v_host_decision text;
 BEGIN
  IF auth.uid() IS NULL OR p_work_order_id IS NULL OR p_check_code IS NULL
  OR p_result IS NULL OR p_result NOT IN ('pass','fail','not_applicable')
@@ -573,6 +578,30 @@ BEGIN
  WHERE work_order_id=v_order.id AND technician_profile_id=v_profile AND lifecycle_status='in_progress' FOR UPDATE;
  IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
   RAISE EXCEPTION 'Only the appointed installer within the accepted work window may record checks' USING ERRCODE='42501';
+ END IF;
+ PERFORM 1 FROM agri_tech_lab.device_registry d
+ WHERE d.id=v_order.device_id AND d.owner_entity_id=v_order.owner_entity_id
+ AND d.lifecycle_status='registered' AND d.security_status='unprovisioned' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or security state changed during installation' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM agri_tech_lab.operational_locations l
+ WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Installation location is no longer active' USING ERRCODE='55000'; END IF;
+ SELECT h.host_entity_id,h.target_type,h.target_id INTO v_host,v_target_type,v_target_id
+ FROM agri_tech_lab._resolve_installation_host(v_order.operational_location_id) h;
+ IF v_host IS DISTINCT FROM v_order.host_entity_id OR v_target_type IS DISTINCT FROM v_order.canonical_target_type
+ OR v_target_id IS DISTINCT FROM v_order.canonical_target_id THEN
+  RAISE EXCEPTION 'Canonical host target changed during installation' USING ERRCODE='55000';
+ END IF;
+ SELECT c.decision INTO v_owner_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+ AND c.represented_entity_id=v_order.owner_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ SELECT c.decision INTO v_host_decision FROM agri_tech_lab.installation_work_order_consents c
+ WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+ AND c.represented_entity_id=v_order.host_entity_id AND c.terms_hash=v_order.offered_terms_hash
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ IF v_owner_decision IS DISTINCT FROM 'accepted' OR v_host_decision IS DISTINCT FROM 'accepted' THEN
+  RAISE EXCEPTION 'Owner and host consents must remain current during installation' USING ERRCODE='42501';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM core.entities e JOIN core.entity_members em ON em.entity_id=e.id
   WHERE e.id=v_appointment.provider_entity_id AND e.is_active IS TRUE
