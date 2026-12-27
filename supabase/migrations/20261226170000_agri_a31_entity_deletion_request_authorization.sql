@@ -159,6 +159,8 @@ BEGIN
              AND g.recipient_entity_id=NEW.requested_by_entity_id
              AND g.recipient_profile_id IS NULL
              AND g.action='request_deletion'
+             -- The grant authorizes the action; each request stores its own reason.
+             -- Do not couple the request reason to the grant's general purpose text.
              AND g.grant_basis IN ('direct_authority','sharing_agreement')
              AND g.enabled IS TRUE AND g.lifecycle_status='active'
              AND g.valid_from<=clock_timestamp()
