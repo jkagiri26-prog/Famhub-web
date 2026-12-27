@@ -33,7 +33,8 @@ BEGIN
   'agri_tech_lab.confirm_installation_placed(uuid)'::regprocedure,
   'agri_tech_lab.record_installation_commissioning_check(uuid,text,text,text,text,text)'::regprocedure,
   'agri_tech_lab.submit_installation_commissioning(uuid)'::regprocedure,
-  'agri_tech_lab.verify_installation_commissioning(uuid,uuid)'::regprocedure
+  'agri_tech_lab.verify_installation_commissioning(uuid,uuid)'::regprocedure,
+  'agri_tech_lab.suspend_installation_work_order(uuid,text)'::regprocedure
  ] LOOP
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid=v_function;
   IF NOT (COALESCE(v_config,ARRAY[]::text[]) @> ARRAY['search_path=""']) THEN
