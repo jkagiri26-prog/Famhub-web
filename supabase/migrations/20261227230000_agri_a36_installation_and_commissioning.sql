@@ -332,6 +332,8 @@ DECLARE
  v_device agri_tech_lab.device_registry%ROWTYPE;
  v_qualification agri_tech_lab.installation_technician_qualifications%ROWTYPE;
  v_episode uuid;
+ v_actor_entity uuid;
+ v_actor_profile uuid;
  v_host uuid;
  v_target_type text;
  v_target_id uuid;
@@ -346,6 +348,12 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order is not ready for authorization' USING ERRCODE='55000';
  END IF;
+ v_actor_entity:=core.get_active_entity();
+ IF v_actor_entity IS NULL OR v_actor_entity NOT IN (v_order.owner_entity_id,v_order.host_entity_id) THEN
+  RAISE EXCEPTION 'Work-order authorization must be initiated within owner or host Entity' USING ERRCODE='42501';
+ END IF;
+ v_actor_profile:=agri_tech_lab._require_device_unit_context(v_actor_entity,'agritech.installation.manage');
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='accepted' FOR UPDATE;
  IF NOT FOUND OR v_appointment.accepted_terms_hash<>v_appointment.appointment_terms_hash
@@ -451,11 +459,11 @@ BEGIN
  SET lifecycle_status='installation_authorized' WHERE id=v_order.id;
  INSERT INTO agri_tech_lab.installation_work_order_events(
   work_order_id,event_type,actor_profile_id,event_data)
- VALUES (v_order.id,'authorized',v_appointment.accepted_by_profile_id,
+ VALUES (v_order.id,'authorized',v_actor_profile,
   jsonb_build_object('episode_id',v_episode,'appointment_id',v_appointment.id));
  INSERT INTO agri_tech_lab.installation_commissioning_events(
   work_order_id,appointment_id,event_type,actor_profile_id,event_data)
- VALUES (v_order.id,v_appointment.id,'episode_authorized',v_appointment.accepted_by_profile_id,
+ VALUES (v_order.id,v_appointment.id,'episode_authorized',v_actor_profile,
   jsonb_build_object('episode_id',v_episode));
  RETURN v_episode;
 END;
@@ -484,6 +492,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'installation_authorized' THEN
   RAISE EXCEPTION 'Work order is not authorized to start' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='accepted' AND technician_profile_id=v_profile FOR UPDATE;
  IF NOT FOUND OR v_appointment.starts_at>clock_timestamp() OR v_appointment.ends_at<=clock_timestamp()
@@ -568,6 +577,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'installation_in_progress' THEN
   RAISE EXCEPTION 'Work order is not in physical installation progress' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='in_progress' AND technician_profile_id=v_profile FOR UPDATE;
  IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
@@ -658,6 +668,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'installation_in_progress' THEN
   RAISE EXCEPTION 'Commissioning checks can only be recorded during installation' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND technician_profile_id=v_profile AND lifecycle_status='in_progress' FOR UPDATE;
  IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
@@ -749,6 +760,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'installation_in_progress' THEN
   RAISE EXCEPTION 'Work order is not ready for commissioning submission' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND technician_profile_id=v_profile AND lifecycle_status='in_progress' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Only the appointed installer may submit commissioning' USING ERRCODE='42501'; END IF;
@@ -813,6 +825,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'commissioning_review' THEN
   RAISE EXCEPTION 'Work order is not awaiting independent commissioning review' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='submitted' FOR UPDATE;
  IF NOT FOUND OR v_appointment.technician_profile_id=v_reviewer_profile THEN
@@ -1013,6 +1026,7 @@ REVOKE ALL ON TABLE agri_tech_lab.installation_commissioning_check_catalog,
 FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.reject_commissioning_ledger_mutation() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.guard_a36_installation_episode_binding() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION agri_tech_lab._assert_current_work_order_consents(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.authorize_installation_work_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.start_installation_work_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION agri_tech_lab.confirm_installation_placed(uuid) FROM PUBLIC,anon,authenticated,service_role;
