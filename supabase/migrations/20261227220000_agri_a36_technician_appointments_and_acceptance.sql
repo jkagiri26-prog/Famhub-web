@@ -225,6 +225,9 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order must have both current party consents before technician appointment' USING ERRCODE='55000';
  END IF;
+ IF p_starts_at<v_order.requested_start_at OR p_ends_at>v_order.requested_end_at THEN
+  RAISE EXCEPTION 'Technician appointment must fit inside the consented work-order window' USING ERRCODE='22023';
+ END IF;
  SELECT * INTO v_device FROM agri_tech_lab.device_registry
  WHERE id=v_order.device_id FOR UPDATE;
  IF NOT FOUND OR v_device.owner_entity_id IS DISTINCT FROM v_order.owner_entity_id
@@ -430,7 +433,6 @@ DECLARE
  v_appointment agri_tech_lab.installation_technician_appointments%ROWTYPE;
  v_order agri_tech_lab.installation_work_orders%ROWTYPE;
  v_profile_id uuid;
- v_auth uuid;
  v_acceptance uuid;
  v_owner_decision text;
  v_host_decision text;
