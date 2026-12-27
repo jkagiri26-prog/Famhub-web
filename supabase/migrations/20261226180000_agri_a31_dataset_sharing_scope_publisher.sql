@@ -297,3 +297,90 @@ BEGIN
   RETURN NEW;
 END
 $function$;
+
+
+-- Keep the shared effectiveness predicate aligned with the additional dataset
+-- scope table. A dataset scope is ineffective if rights or lifecycle cease to
+-- satisfy the exact granting-Entity authority recorded by the agreement.
+CREATE OR REPLACE FUNCTION agri_tech_lab.sharing_agreement_version_is_effective(
+  p_version_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path=''
+AS $function$
+  SELECT v.status='active'
+    AND v.valid_from<=clock_timestamp()
+    AND (v.valid_until IS NULL OR v.valid_until>clock_timestamp())
+    AND e.is_active IS TRUE
+    AND r.is_active IS TRUE
+    AND (
+      SELECT count(*)
+      FROM agri_tech_lab.sharing_agreement_acceptances AS x
+      WHERE x.version_id=v.id
+        AND x.terms_hash=v.terms_hash
+        AND x.represented_entity_id IN (a.granting_entity_id,a.receiving_entity_id)
+    )=2
+    AND NOT EXISTS (
+      SELECT 1
+      FROM agri_tech_lab.sharing_agreement_acceptances AS x
+      LEFT JOIN core.entities AS represented ON represented.id=x.represented_entity_id
+      LEFT JOIN users.profiles AS p ON p.id=x.signatory_profile_id
+      LEFT JOIN core.entity_members AS m
+        ON m.entity_id=x.represented_entity_id
+       AND m.profile_id=x.signatory_profile_id
+      WHERE x.version_id=v.id
+        AND (
+          x.terms_hash IS DISTINCT FROM v.terms_hash
+          OR x.represented_entity_id NOT IN (a.granting_entity_id,a.receiving_entity_id)
+          OR represented.owner_id IS DISTINCT FROM x.signatory_profile_id
+          OR represented.is_active IS DISTINCT FROM TRUE
+          OR p.is_active IS DISTINCT FROM TRUE
+          OR p.account_status IS DISTINCT FROM 'active'
+          OR p.deleted_at IS NOT NULL
+          OR m.is_active IS DISTINCT FROM TRUE
+          OR m.membership_status IS DISTINCT FROM 'active'
+        )
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM agri_tech_lab.sharing_agreement_version_scopes AS s
+      WHERE s.version_id=v.id
+        AND (
+          (s.device_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1
+            FROM agri_tech_lab.device_registry AS d
+            WHERE d.id=s.device_id
+              AND d.owner_entity_id=a.granting_entity_id
+              AND d.lifecycle_status='active'
+          ))
+          OR
+          (s.resource_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1
+            FROM agri_tech_lab.resource_registry AS rr
+            WHERE rr.id=s.resource_id
+              AND rr.owner_entity_id=a.granting_entity_id
+              AND rr.lifecycle_status='active'
+          ))
+        )
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM agri_tech_lab.dataset_agreement_version_scopes AS ds
+      LEFT JOIN agri_tech_lab.dataset_registry AS d ON d.id=ds.dataset_id
+      WHERE ds.version_id=v.id
+        AND (
+          d.id IS NULL
+          OR d.classification_key IS NULL
+          OR d.lifecycle_status NOT IN ('registered','active')
+          OR d.rights_status IS DISTINCT FROM 'verified'
+          OR d.rights_holder_entity_id IS DISTINCT FROM a.granting_entity_id
+        )
+    )
+  FROM agri_tech_lab.sharing_agreement_versions AS v
+  JOIN agri_tech_lab.sharing_agreements AS a ON a.id=v.agreement_id
+  JOIN core.entities AS e ON e.id=a.granting_entity_id
+  JOIN core.entities AS r ON r.id=a.receiving_entity_id
+  WHERE v.id=p_version_id
+$function$;
