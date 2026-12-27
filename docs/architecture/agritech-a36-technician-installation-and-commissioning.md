@@ -512,3 +512,6 @@ The reviewer permission is deliberately not created or mapped in this tranche. T
 **Hard boundary:** successful commissioning sets the episode to `commissioned` and the work order to `commissioned_pending_provisioning`. It does not change device security status, set the episode to `operational`, create credentials, start ingestion, grant telemetry/data access, or enable commands or actuation.
 
 **Release status:** all three migrations and focused contract tests are repository-only. None has been applied to production. The tests have not been executed and the migrations have not been run against a disposable PostgreSQL database. Runtime SQL and end-to-end authorization validation remain mandatory before merge/release.
+
+
+The commissioning tranche also includes an owner/host-signatory suspension path. Once an episode has been authorized, pre-start appointment revocation is blocked so it cannot orphan a planned episode. Either canonical owner or host signatory can instead suspend an authorized, in-progress, submitted or commissioned-pending-provisioning workflow with a bounded reason. Installed/commissioned episodes move to `suspended`; an episode that is still `planned` remains planned but is blocked by the suspended work order pending a separately designed safe resolution/removal path.
