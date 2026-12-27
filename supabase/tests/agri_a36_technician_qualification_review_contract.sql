@@ -27,7 +27,7 @@ BEGIN
 
  FOREACH v_function IN ARRAY ARRAY[
   'agri_tech_lab.submit_installation_technician_qualification(text,text,text,text,timestamptz,timestamptz,text)'::regprocedure,
-  'agri_tech_lab.review_installation_technician_qualification(uuid,text,text)'::regprocedure
+  'agri_tech_lab.review_installation_technician_qualification(uuid,text,text,text)'::regprocedure
  ] LOOP
   SELECT p.proconfig INTO v_config FROM pg_proc p WHERE p.oid=v_function;
   IF NOT (COALESCE(v_config,ARRAY[]::text[]) @> ARRAY['search_path=""']) THEN
