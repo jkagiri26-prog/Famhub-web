@@ -6,6 +6,7 @@ DECLARE
   v_guard text;
   v_lifecycle text;
   v_oid regprocedure;
+  v_scope_constraint text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -32,6 +33,20 @@ BEGIN
      OR strpos(v_guard,'NEW.submitted_by_profile_id IS DISTINCT FROM OLD.submitted_by_profile_id')=0
      OR strpos(v_guard,'Fulfilment requires a completed executor manifest')=0 THEN
     RAISE EXCEPTION 'Identity immutability or executor manifest protection is missing';
+  END IF;
+
+  SELECT pg_get_constraintdef(c.oid) INTO v_scope_constraint
+  FROM pg_constraint c
+  WHERE c.conrelid='agri_tech_lab.dataset_agreement_version_scopes'::regclass
+    AND c.conname='dataset_agreement_version_scopes_action_check'
+    AND c.contype='c';
+  IF v_scope_constraint IS NULL
+     OR strpos(v_scope_constraint,'request_deletion')=0
+     OR strpos(v_scope_constraint,'view_metadata')=0
+     OR strpos(v_scope_constraint,'view_data')=0
+     OR strpos(v_scope_constraint,'analyze')=0
+     OR strpos(v_scope_constraint,'export')=0 THEN
+    RAISE EXCEPTION 'Dataset agreement scope must explicitly permit request_deletion and preserve existing actions';
   END IF;
 
   SELECT p.prosrc INTO v_lifecycle
