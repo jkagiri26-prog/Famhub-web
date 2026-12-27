@@ -23,6 +23,7 @@ CREATE TABLE agri_tech_lab.installation_technician_qualifications (
   technician_profile_id uuid NOT NULL REFERENCES users.profiles(id) ON DELETE RESTRICT,
   provider_entity_id uuid NOT NULL REFERENCES core.entities(id) ON DELETE RESTRICT,
   device_class text NOT NULL CHECK (btrim(device_class) <> ''),
+  qualification_kind text NOT NULL DEFAULT 'installer' CHECK (qualification_kind IN ('installer','commissioning_reviewer')),
   qualification_reference_digest text NOT NULL CHECK (qualification_reference_digest ~ '^[0-9a-f]{64}$'),
   issuer_name text NOT NULL CHECK (btrim(issuer_name) <> '' AND length(issuer_name)<=160),
   verification_status text NOT NULL CHECK (verification_status IN ('pending','verified','rejected','revoked','expired')),
@@ -40,7 +41,7 @@ CREATE TABLE agri_tech_lab.installation_technician_qualifications (
 COMMENT ON TABLE agri_tech_lab.installation_technician_qualifications IS 'Private verified qualification references only; no client insert/update/delete path is provided. Verification must come from a separately approved trusted review process.';
 CREATE INDEX installation_technician_qualification_lookup_idx
  ON agri_tech_lab.installation_technician_qualifications
- (technician_profile_id,provider_entity_id,device_class,verification_status,valid_until);
+ (technician_profile_id,provider_entity_id,device_class,qualification_kind,verification_status,valid_until);
 
 CREATE TABLE agri_tech_lab.installation_technician_qualification_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -263,7 +264,7 @@ BEGIN
  SELECT * INTO v_qualification FROM agri_tech_lab.installation_technician_qualifications q
  WHERE q.id=p_qualification_id AND q.technician_profile_id=p_technician_profile_id
  AND q.provider_entity_id=p_provider_entity_id AND q.device_class=v_device.classification
- AND q.verification_status='verified' AND q.valid_from<=clock_timestamp()
+ AND q.qualification_kind='installer' AND q.verification_status='verified' AND q.valid_from<=clock_timestamp()
  AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
  AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
    WHERE qe.qualification_id=q.id AND qe.event_type='revoked');
@@ -474,7 +475,7 @@ BEGIN
  IF NOT EXISTS (
   SELECT 1 FROM agri_tech_lab.installation_technician_qualifications q
   WHERE q.id=v_appointment.qualification_id AND q.technician_profile_id=v_profile_id
-  AND q.provider_entity_id=v_appointment.provider_entity_id AND q.device_class=
+  AND q.provider_entity_id=v_appointment.provider_entity_id AND q.qualification_kind='installer' AND q.device_class=
    (SELECT d.classification FROM agri_tech_lab.device_registry d WHERE d.id=v_order.device_id)
   AND q.verification_status='verified' AND q.valid_from<=clock_timestamp()
   AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
