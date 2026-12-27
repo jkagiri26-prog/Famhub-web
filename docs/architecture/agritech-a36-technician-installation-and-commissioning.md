@@ -548,3 +548,21 @@ The follow-up must provide an explicit, auditable reschedule path:
 The original appointment, approvals, acceptance and rejected evidence remain immutable. Do not extend an appointment by editing its existing terms or bypass the appointment-window check. Until this path is implemented, an out-of-window correction remains blocked and must be handled through a newly authorized appointment/work order.
 
 **Current decision:** A3.6 remains a private draft. No qualification verification, reviewer permission, role mapping, production migration, device provisioning or deployment is authorized by this design note.
+
+
+## 25. Private technician qualification submission and verification workflow
+
+The A3.6 qualification workflow separates an untrusted claim from a verified qualification:
+
+1. A technician submits a qualification claim while authenticated in the active provider Entity to which they belong. The submission contains the device class, qualification kind, issuer label, validity window and a SHA-256 digest of the reference. Raw certificate/identity documents are not stored in these tables.
+2. Submission creates a private `pending` record only. It does not create an `installation_technician_qualifications` row and cannot satisfy an appointment or commissioning check.
+3. A separate reviewer, authenticated in their own session and holding the deliberately future permission `agritech.installation.qualification.verify` in the active reviewer Entity, may approve or reject the pending submission. A technician cannot review their own submission.
+4. Approval creates a new immutable verified qualification record with the reviewer profile and timestamp. Rejection creates no qualification. Both outcomes append an immutable review event.
+5. The submission's identity and claim fields cannot be edited or deleted. A pending submission can receive only one review decision. Re-submission after rejection requires a new idempotency key and new submission.
+6. Existing appointment and commissioning RPCs continue to require a verified, currently valid qualification and reject a qualification with a revocation event.
+
+The submission RPC uses the existing session-bound device-unit context helper and requires the submitting technician's active membership in the provider Entity. The review RPC requires the future permission above; this migration does not create that permission, map it to a role, or grant it to any profile. Until an authorized reviewer permission and operational verification policy are separately approved, the review RPC fails closed and no new qualification can be verified through the client.
+
+The reference digest is an integrity identifier, not proof that the issuer or credential is genuine. A reviewer must verify the underlying credential with its issuer or another approved authoritative source outside this workflow before approving. The database records the reviewer's accountable decision but does not claim an automated issuer integration or professional accreditation.
+
+This workflow is repository-only until runtime validation and separate production approval. No reviewer permission, role mapping, API exposure, storage access or production data was added.
