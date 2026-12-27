@@ -275,6 +275,53 @@ CREATE TRIGGER installation_commissioning_catalog_immutable
  BEFORE UPDATE OR DELETE ON agri_tech_lab.installation_commissioning_check_catalog
  FOR EACH ROW EXECUTE FUNCTION agri_tech_lab.reject_commissioning_ledger_mutation();
 
+-- Revalidate both previously captured consents against current Entity ownership,
+-- profile state and active membership at every later authorization boundary.
+CREATE OR REPLACE FUNCTION agri_tech_lab._assert_current_work_order_consents(p_work_order_id uuid)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $function$
+DECLARE
+ v_order agri_tech_lab.installation_work_orders%ROWTYPE;
+ v_consent agri_tech_lab.installation_work_order_consents%ROWTYPE;
+BEGIN
+ SELECT * INTO v_order FROM agri_tech_lab.installation_work_orders WHERE id=p_work_order_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Installation work order does not exist' USING ERRCODE='23503'; END IF;
+
+ SELECT c.* INTO v_consent
+ FROM agri_tech_lab.installation_work_order_consents c
+ JOIN core.entities e ON e.id=c.represented_entity_id AND e.is_active IS TRUE
+ JOIN users.profiles p ON p.id=c.signatory_profile_id AND p.is_active IS TRUE
+  AND p.account_status='active' AND p.deleted_at IS NULL AND p.auth_user_id IS NOT NULL
+ JOIN core.entity_members em ON em.entity_id=e.id AND em.profile_id=p.id
+  AND em.is_active IS TRUE AND em.membership_status='active'
+ WHERE c.work_order_id=v_order.id AND c.consent_party='device_owner'
+  AND c.represented_entity_id=v_order.owner_entity_id
+  AND c.signatory_profile_id=e.owner_id
+  AND c.terms_hash=v_order.offered_terms_hash AND c.decision='accepted'
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'Current canonical device-owner consent is missing or no longer valid' USING ERRCODE='42501';
+ END IF;
+
+ SELECT c.* INTO v_consent
+ FROM agri_tech_lab.installation_work_order_consents c
+ JOIN core.entities e ON e.id=c.represented_entity_id AND e.is_active IS TRUE
+ JOIN users.profiles p ON p.id=c.signatory_profile_id AND p.is_active IS TRUE
+  AND p.account_status='active' AND p.deleted_at IS NULL AND p.auth_user_id IS NOT NULL
+ JOIN core.entity_members em ON em.entity_id=e.id AND em.profile_id=p.id
+  AND em.is_active IS TRUE AND em.membership_status='active'
+ WHERE c.work_order_id=v_order.id AND c.consent_party='host_entity'
+  AND c.represented_entity_id=v_order.host_entity_id
+  AND c.signatory_profile_id=e.owner_id
+  AND c.terms_hash=v_order.offered_terms_hash AND c.decision='accepted'
+ ORDER BY c.decided_at DESC,c.id DESC LIMIT 1;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'Current canonical host-Entity consent is missing or no longer valid' USING ERRCODE='42501';
+ END IF;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION agri_tech_lab.authorize_installation_work_order(p_work_order_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
