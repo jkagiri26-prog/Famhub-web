@@ -7,6 +7,7 @@ DECLARE
   v_activation text;
   v_effective text;
   v_wrapper regprocedure;
+  v_wrapper_source text;
 BEGIN
   SELECT pg_get_functiondef(
     to_regprocedure(
@@ -51,6 +52,22 @@ BEGIN
   );
   IF v_wrapper IS NULL THEN
     RAISE EXCEPTION 'Existing public agreement publisher signature must remain available';
+  END IF;
+
+  SELECT p.prosrc INTO v_wrapper_source
+  FROM pg_proc p
+  WHERE p.oid=v_wrapper;
+
+  IF v_wrapper_source IS NULL
+     OR strpos(v_wrapper_source,'pg_advisory_xact_lock')=0
+     OR strpos(v_wrapper_source,'Idempotency reference was already used with different version inputs')=0
+     OR strpos(v_wrapper_source,'_publish_sharing_agreement_version_impl')=0 THEN
+    RAISE EXCEPTION 'Public publisher must retain request-reference locking, idempotency checks, and internal delegation';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',v_wrapper,'EXECUTE')
+     OR has_function_privilege('anon',v_wrapper,'EXECUTE') THEN
+    RAISE EXCEPTION 'Public publisher execution must remain authenticated-only';
   END IF;
 END
 $test$;
