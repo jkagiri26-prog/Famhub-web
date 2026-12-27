@@ -518,3 +518,33 @@ The commissioning tranche also includes an owner/host-signatory suspension path.
 
 
 Before authorization, work start, placement, each commissioning check, submission and final review, the implementation revalidates both captured consents against the current Entity owner, active profile and active Entity membership. The final authorization RPC also requires an authorized coordinator acting in the owner or host Entity context; authenticated access alone cannot create an installation episode.
+
+## 24. Qualification intake, independent verification and correction workflow — 27 December 2026
+
+The A3.6 SQL intentionally has no client insert/update/delete path for `installation_technician_qualifications`. That is a safety boundary, not a temporary invitation to mark user-submitted references as verified. Appointment and commissioning RPCs require a current verified qualification; until the trusted review path exists, those transitions must fail closed.
+
+### 24.1 Qualification submission and verification
+
+The next qualification tranche should use a two-stage record:
+
+1. **Technician submission:** the authenticated technician submits only their own profile, active provider Entity membership, device class, qualification kind, issuer label, opaque reference digest and validity interval. No licence scans, identity-document images, government identifiers or raw certificate numbers are stored in Agritech tables. Submission is pending and cannot satisfy an appointment.
+2. **Independent verification:** an authorized reviewer verifies the reference with the issuing body or other approved source outside the client-submission path. The decision records the reviewer profile, verification timestamp, evidence-reference digest, source/issuer and validity interval. A submission alone can never create a verified qualification.
+3. **Revocation/expiry:** verification is append-only evidence; revocation is a separate event. Expiry is enforced at appointment, acceptance, work start, evidence recording and commissioning review. A later renewal is a new qualification record, not an edit to the old one.
+
+The reviewer must be distinct from the technician. Installer qualification and commissioning-review qualification remain different kinds. The verifier's authority and approved evidence sources must be defined before enabling a user-facing review workflow. Do not infer reviewer authority from profile status, provider membership, marketplace status or the Installation Coordinator role.
+
+### 24.2 Permission and deployment boundary
+
+No new permission key or role mapping is approved by this design note. Until a narrow qualification-verification permission and reviewer authority model are explicitly approved, qualification verification must remain unavailable to authenticated clients. A database-owner/manual operational process may be used only after its reviewer identity, evidence requirements, audit trail and separation-of-duties controls are approved; do not silently use `service_role` or the existing installation-management permission as a substitute.
+
+### 24.3 Failed commissioning and appointment-window recovery
+
+The current tranche returns a failed commissioning review to the corrective-check state. The accepted appointment's end time is still enforced when the installer records further checks. Therefore, if the original window has elapsed, the installer cannot continue merely because the reviewer rejected the submission.
+
+The follow-up must provide an explicit, auditable reschedule path:
+- a new appointment version/window with fresh technician acceptance and fresh owner/host approval of the exact revised terms; or
+- a new work order and fresh owner/host consent if the revised work falls outside the originally consented work-order window or materially changes the site, device, scope or risk.
+
+The original appointment, approvals, acceptance and rejected evidence remain immutable. Do not extend an appointment by editing its existing terms or bypass the appointment-window check. Until this path is implemented, an out-of-window correction remains blocked and must be handled through a newly authorized appointment/work order.
+
+**Current decision:** A3.6 remains a private draft. No qualification verification, reviewer permission, role mapping, production migration, device provisioning or deployment is authorized by this design note.
