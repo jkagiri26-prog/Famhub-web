@@ -448,3 +448,22 @@ A direct read of the deployed `agri_tech_lab.assert_sharing_signatory(uuid)` fun
 **Correction to §19.1:** the presence of `users.profiles.profile_status` values `Pending`, `Verified` and `Suspended` does not prove that `Verified` is a required predicate for every technician appointment. The deployed signatory helper does not check that field. For technician eligibility, require the authenticated profile to be active, linked to the Auth user, `account_status = 'active'`, `is_active = true`, and not deleted; separately decide whether a device-class-specific verified qualification is mandatory. Do not make `profile_status = 'Verified'` a universal gate unless the product's technician policy explicitly adopts it.
 
 The work-order transaction must call the consent helper at the moment each consent is recorded and recheck both consents against the exact current terms digest before authorization and start. A consent cannot be carried across an Entity-owner change, context change, or material work-order amendment.
+
+
+## 21. Private implementation tranche 1 — 27 December 2026
+
+Repository branch `feat/agri-a36-work-orders-consent-20261227` now contains the first implementation migration:
+
+`supabase/migrations/20261227210000_agri_a36_private_work_orders_and_consents.sql`
+
+This tranche creates only:
+- private `installation_work_orders`, `installation_work_order_consents` and `installation_work_order_events` tables;
+- append-only consent/event ledgers and immutable work-order identity/terms;
+- server-side canonical host resolution for farm, field (through its parent farm) and infrastructure targets;
+- `create_installation_work_order`, requiring the session-bound active Entity context, the existing `agritech.installation.manage` permission and an active context that is either the registered device owner or resolved host Entity;
+- `decide_installation_consent`, requiring the existing canonical signatory helper and a separate decision for each party, bound to the exact terms digest;
+- idempotency protection, one open work order per device, active-target rechecks, and accepted A3.5 ownership verification.
+
+The work-order scope is hard-limited to passive monitoring. The migration does not create installation episodes, technician appointments, qualification records, commissioning decisions, credentials, provisioning, telemetry access, commands or device-resource links. It does not add or map any permission, expose the schema, or grant direct table access.
+
+**Release status:** repository implementation only. This migration has not been applied to production and has not yet been executed against a disposable PostgreSQL database. The RPC/table contracts therefore remain unvalidated at runtime. The next implementation tranche is the bounded technician appointment/acceptance and qualification-reference model, followed by installation evidence and independent commissioning review. No production deployment or permission mapping is authorized by this branch.
