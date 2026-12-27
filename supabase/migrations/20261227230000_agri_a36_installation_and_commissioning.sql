@@ -470,7 +470,22 @@ BEGIN
  END IF;
  SELECT * INTO v_appointment FROM agri_tech_lab.installation_technician_appointments
  WHERE work_order_id=v_order.id AND lifecycle_status='in_progress' AND technician_profile_id=v_profile FOR UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'Only the appointed installer may confirm placement' USING ERRCODE='42501'; END IF;
+ IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
+  RAISE EXCEPTION 'Only the appointed installer within the accepted work window may confirm placement' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualifications q
+  WHERE q.id=v_appointment.qualification_id AND q.technician_profile_id=v_profile
+  AND q.qualification_kind='installer' AND q.verification_status='verified'
+  AND q.valid_from<=clock_timestamp() AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
+  AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
+   WHERE qe.qualification_id=q.id AND qe.event_type='revoked')) THEN
+  RAISE EXCEPTION 'Installer qualification is no longer valid' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM core.entities e JOIN core.entity_members em ON em.entity_id=e.id
+  WHERE e.id=v_appointment.provider_entity_id AND e.is_active IS TRUE
+  AND em.profile_id=v_profile AND em.is_active IS TRUE AND em.membership_status='active') THEN
+  RAISE EXCEPTION 'Provider membership is no longer active' USING ERRCODE='42501';
+ END IF;
  UPDATE agri_tech_lab.installation_episodes
  SET lifecycle_status='installed',started_at=clock_timestamp()
  WHERE work_order_id=v_order.id AND technician_appointment_id=v_appointment.id
@@ -518,6 +533,19 @@ BEGIN
  WHERE work_order_id=v_order.id AND technician_profile_id=v_profile AND lifecycle_status='in_progress' FOR UPDATE;
  IF NOT FOUND OR v_appointment.ends_at<=clock_timestamp() THEN
   RAISE EXCEPTION 'Only the appointed installer within the accepted work window may record checks' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM core.entities e JOIN core.entity_members em ON em.entity_id=e.id
+  WHERE e.id=v_appointment.provider_entity_id AND e.is_active IS TRUE
+  AND em.profile_id=v_profile AND em.is_active IS TRUE AND em.membership_status='active') THEN
+  RAISE EXCEPTION 'Provider membership is no longer active' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualifications q
+  WHERE q.id=v_appointment.qualification_id AND q.technician_profile_id=v_profile
+  AND q.qualification_kind='installer' AND q.verification_status='verified'
+  AND q.valid_from<=clock_timestamp() AND (q.valid_until IS NULL OR q.valid_until>clock_timestamp())
+  AND NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_technician_qualification_events qe
+   WHERE qe.qualification_id=q.id AND qe.event_type='revoked')) THEN
+  RAISE EXCEPTION 'Installer qualification is no longer valid' USING ERRCODE='42501';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM agri_tech_lab.installation_episodes
   WHERE work_order_id=v_order.id AND lifecycle_status='installed' AND started_at IS NOT NULL) THEN
