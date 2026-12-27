@@ -13,7 +13,8 @@ BEGIN
      OR to_regprocedure('agri_tech_lab._require_device_unit_context(uuid,text)') IS NULL
      OR to_regprocedure('agri_tech_lab.assert_sharing_signatory(uuid)') IS NULL
      OR to_regprocedure('core.get_active_entity()') IS NULL
-     OR to_regprocedure('core.has_permission(text)') IS NULL THEN
+     OR to_regprocedure('core.has_permission(text)') IS NULL
+     OR to_regprocedure('extensions.digest(bytea,text)') IS NULL THEN
     RAISE EXCEPTION 'A3.6 work orders require A2.7T, A3.5 registration, canonical locations and signatory foundations';
   END IF;
 END;
@@ -241,6 +242,12 @@ BEGIN
     RAISE EXCEPTION 'Device must have an accepted A3.5 ownership record' USING ERRCODE='42501';
   END IF;
   v_owner := v_device.owner_entity_id;
+  IF EXISTS (
+    SELECT 1 FROM agri_tech_lab.installation_episodes ie
+    WHERE ie.device_id=v_device.id AND ie.lifecycle_status NOT IN ('removed','closed')
+  ) THEN
+    RAISE EXCEPTION 'Device already has an active installation episode' USING ERRCODE='55000';
+  END IF;
 
   SELECT * INTO v_location FROM agri_tech_lab.operational_locations
    WHERE id=p_operational_location_id AND lifecycle_status='active' FOR SHARE;
@@ -359,6 +366,10 @@ BEGIN
      AND d.lifecycle_status='registered' AND d.security_status='unprovisioned'
    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Device ownership or registration state changed; consent is blocked' USING ERRCODE='42501'; END IF;
+  PERFORM 1 FROM agri_tech_lab.operational_locations l
+   WHERE l.id=v_order.operational_location_id AND l.lifecycle_status='active'
+   FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Operational location is no longer active' USING ERRCODE='55000'; END IF;
 
   SELECT h.host_entity_id,h.target_type,h.target_id
     INTO v_current_host,v_target_type,v_target_id
