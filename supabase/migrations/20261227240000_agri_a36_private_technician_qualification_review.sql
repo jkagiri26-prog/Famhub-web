@@ -113,8 +113,9 @@ DECLARE
  v_id uuid;
 BEGIN
  IF auth.uid() IS NULL OR p_device_class IS NULL OR btrim(p_device_class)=''
- OR length(p_device_class)>120 OR p_qualification_kind NOT IN ('installer','commissioning_reviewer')
- OR p_reference_digest !~ '^[0-9a-f]{64}$' OR p_issuer_name IS NULL
+ OR length(p_device_class)>120 OR p_qualification_kind IS NULL
+ OR p_qualification_kind NOT IN ('installer','commissioning_reviewer')
+ OR p_reference_digest IS NULL OR p_reference_digest !~ '^[0-9a-f]{64}$' OR p_issuer_name IS NULL
  OR btrim(p_issuer_name)='' OR length(p_issuer_name)>160
  OR p_valid_from IS NULL OR (p_valid_until IS NOT NULL AND p_valid_until<=p_valid_from)
  OR p_idempotency_key IS NULL OR btrim(p_idempotency_key)='' OR length(p_idempotency_key)>128 THEN
@@ -162,7 +163,7 @@ DECLARE
  v_reviewer_entity uuid;
  v_qualification uuid;
 BEGIN
- IF auth.uid() IS NULL OR p_submission_id IS NULL
+ IF auth.uid() IS NULL OR p_submission_id IS NULL OR p_decision IS NULL
  OR p_decision NOT IN ('approved','rejected') OR p_reason IS NULL
  OR btrim(p_reason)='' OR length(p_reason)>500 THEN
   RAISE EXCEPTION 'Authenticated qualification review decision and reason required' USING ERRCODE='22023';
