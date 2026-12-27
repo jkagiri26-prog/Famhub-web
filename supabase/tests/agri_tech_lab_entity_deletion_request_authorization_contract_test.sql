@@ -43,7 +43,7 @@ BEGIN
      OR strpos(v_lifecycle,'m.can_manage IS TRUE')=0
      OR strpos(v_lifecycle,'rights_holder_entity_id')=0
      OR strpos(v_lifecycle,'g.action=''request_deletion''')=0
-     OR strpos(v_lifecycle,'g.purpose')>0 THEN
+     OR strpos(v_lifecycle,'g.purpose')>0
      OR strpos(v_lifecycle,'g.grant_basis IN (''direct_authority'',''sharing_agreement'')')=0
      OR strpos(v_lifecycle,'grantor_role.type=''agritech''')=0
      OR strpos(v_lifecycle,'permission.code=''agritech.data.stewardship.manage''')=0
