@@ -201,3 +201,31 @@ After separately approved execution, verify catalog state rather than relying on
 Blocking items are A2.7T session-bound context; disposable runtime validation of A3.3–A3.5; A3.1 credential/retention/ingestion prerequisites; exact technician/provider and signatory authority contracts; and a concurrency-safe active-installation invariant. The Actions workflow has not started any test jobs, so no SQL contract test may be described as passed.
 
 This checklist authorizes documentation and planning only. It does not authorize writing the migration, applying it to production, mapping permissions, granting access, exposing the schema, deploying UI/API code, purchasing hardware or engaging suppliers/technicians.
+
+---
+
+## 11. Live production reconciliation — 27 December 2026
+
+This dated addendum supersedes conflicting historical dispositions above where the live evidence below is newer. The original 17 December design findings are retained for audit history; this read-only reconciliation is not a runtime integration test and does not authorize production changes.
+
+### 11.1 Confirmed production state
+
+- **A2.7T session binding is deployed.** Supabase migration `20261217223835_auth_session_bound_entity_context` is recorded as applied. The live `core.entity_context_sessions.session_id` column, `core.current_auth_session_id()` resolver and session-bound SELECT policy exist. The live table contains 564 context rows, with one active row and that active row bound to a session. This corrects the old statement that production session binding is absent. It does not by itself prove every stale-session/revocation race through the application.
+- **A3.3–A3.5 schema migrations are deployed.** Production records migrations `20261222084954_agri_device_manufacturer_onboarding_foundation`, `20261222085001_agri_device_catalog_review_workflow`, and `20261222085009_agri_device_unit_registration_and_ownership_acceptance`. The manufacturer/model, catalogue review, unit registration, ownership-event and custody tables are present.
+- **The active-installation invariant is deployed.** `agri_tech_lab.installation_one_active_episode_per_device_uq` exists as a partial unique index over non-ended episodes in installed, commissioned, operational, suspended or maintenance states. This corrects the old statement that the live schema has no one-active-episode-per-device invariant.
+- **A3.1 security and retention migrations are deployed.** Production records the credential pepper-version migration, private ingestion RPC migrations, retention executor/read-policy migrations, and the later deletion authorization/scope/publisher migrations. This confirms migration presence, not that real credentials have been issued or real telemetry is being accepted.
+- **No physical pilot records exist yet.** The read-only production counts returned zero registered devices, credentials, installation episodes, unit-registration requests, manufacturer models and catalogue-review events. The schema is present but no real device workflow has been exercised with production records.
+
+### 11.2 Remaining blockers — not cleared by migration presence
+
+- `agritech.device_units.register` and `agritech.device_catalog.review` exist in `core.permissions`, but each currently has zero active role mappings. Do not assign either permission to a role by guesswork. The intended manufacturer submitter and independent reviewer authority must be explicitly selected and kept separate.
+- A3.3–A3.5 disposable runtime/concurrency/authorization evidence remains a distinct release gate. The production migration ledger and object inventory do not count as those tests; do not repeat already-passed tests, but do not label unexecuted cases as passed.
+- A3.1 has key-version metadata and retention/deletion infrastructure, but the production credential table is empty. Credential issuance, managed pepper configuration, rotation/revocation operations and the live gateway release boundary must be reconciled before any device is provisioned.
+- Technician/provider relationship, appointment authority, personal acceptance, qualification evidence and owner/host signatory rules still need a precise authority matrix. The Installation Coordinator role alone is not proof of trade competence.
+- New A3.6 objects still need a reviewed classification, RLS/ACL/function-exposure design and narrowly scoped permission mapping. Keep the schema private and do not add UI/API exposure in this stage.
+
+### 11.3 Updated go/no-go
+
+**NO-GO for applying or exposing an A3.6 migration.** The old A2.7T-absent and missing-active-episode-index blockers are resolved by the production evidence above. The remaining authority, credential-readiness, disposable runtime evidence and module-security gates are still open.
+
+The next work should be a focused authority-contract and implementation-preflight reconciliation, reusing the now-deployed session binding, A3.3–A3.5 tables and active-episode index. Do not restart broad test suites, change production permissions, issue credentials, create pilot records, expose the schema or deploy an installation UI/API as part of this documentation update.
