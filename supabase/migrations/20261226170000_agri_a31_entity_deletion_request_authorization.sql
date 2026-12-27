@@ -235,6 +235,7 @@ BEGIN
        AND NEW.requested_by_entity_id IS NOT DISTINCT FROM OLD.requested_by_entity_id
        AND NEW.requested_by_profile_id IS NOT DISTINCT FROM OLD.requested_by_profile_id
        AND NEW.submitted_by_profile_id IS NOT DISTINCT FROM OLD.submitted_by_profile_id
+       AND NEW.responsible_stewardship_link_id IS NOT DISTINCT FROM OLD.responsible_stewardship_link_id
        AND NEW.request_reference=OLD.request_reference
        AND NEW.request_reason=OLD.request_reason
        AND NEW.requested_at=OLD.requested_at
