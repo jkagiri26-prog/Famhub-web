@@ -227,6 +227,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order must have both current party consents before technician appointment' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  IF p_starts_at<v_order.requested_start_at OR p_ends_at>v_order.requested_end_at THEN
   RAISE EXCEPTION 'Technician appointment must fit inside the consented work-order window' USING ERRCODE='22023';
  END IF;
@@ -362,6 +363,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order is no longer awaiting a technician' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  IF v_appointment.starts_at<v_order.requested_start_at OR v_appointment.ends_at>v_order.requested_end_at THEN
   RAISE EXCEPTION 'Technician appointment must fit inside the consented work-order window' USING ERRCODE='22023';
  END IF;
@@ -465,6 +467,7 @@ BEGIN
  IF NOT FOUND OR v_order.lifecycle_status<>'awaiting_technician' THEN
   RAISE EXCEPTION 'Work order is no longer eligible for technician acceptance' USING ERRCODE='55000';
  END IF;
+ PERFORM agri_tech_lab._assert_current_work_order_consents(v_order.id);
  IF NOT EXISTS (
   SELECT 1 FROM core.entities e JOIN core.entity_members em ON em.entity_id=e.id
   WHERE e.id=v_appointment.provider_entity_id AND e.is_active IS TRUE
