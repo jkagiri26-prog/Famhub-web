@@ -69,6 +69,7 @@ BEGIN
      OR strpos(v_lifecycle,'ra.status=''active''')=0
      OR strpos(v_lifecycle,'OLD.submitted_by_profile_id IS DISTINCT FROM v_actor_profile_id')=0
      OR strpos(v_lifecycle,'OLD.submitted_by_profile_id=NEW.reviewed_by_profile_id')=0
+     OR strpos(v_lifecycle,'NEW.responsible_stewardship_link_id IS NOT DISTINCT FROM OLD.responsible_stewardship_link_id')=0
      OR strpos(v_lifecycle,'completed manifest')=0 THEN
     RAISE EXCEPTION 'Entity authority, submitter attribution, cancellation, review independence, or executor protection is missing';
   END IF;
