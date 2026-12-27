@@ -153,7 +153,7 @@ BEGIN
          (array_agg(l.infrastructure_id))[1]
     INTO v_count,v_farm,v_field,v_infrastructure
   FROM agri_tech_lab.location_canonical_links l
-  WHERE l.operational_location_id=p_location_id AND l.relationship_type IN ('located_at','within');
+  WHERE l.operational_location_id=p_location_id;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'Operational location must resolve to exactly one canonical target' USING ERRCODE='23514';
   END IF;
