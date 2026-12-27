@@ -37,7 +37,8 @@ CREATE TABLE agri_tech_lab.installation_technician_qualification_review_events (
  reviewer_profile_id uuid NOT NULL REFERENCES users.profiles(id) ON DELETE RESTRICT,
  decision text NOT NULL CHECK (decision IN ('approved','rejected')),
  reason text NOT NULL CHECK (btrim(reason)<>'' AND length(reason)<=500),
- verification_evidence_digest text NOT NULL CHECK (verification_evidence_digest ~ '^[0-9a-f]{64}
+ verification_evidence_digest text NOT NULL CHECK (verification_evidence_digest ~ '^[0-9a-f]{64}$'),
+ resulting_qualification_id uuid REFERENCES agri_tech_lab.installation_technician_qualifications(id) ON DELETE RESTRICT,
  occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  CONSTRAINT a36_qualification_review_result_ck CHECK (
   (decision='approved' AND resulting_qualification_id IS NOT NULL)
@@ -166,7 +167,7 @@ BEGIN
  IF auth.uid() IS NULL OR p_submission_id IS NULL OR p_decision IS NULL
  OR p_decision NOT IN ('approved','rejected') OR p_reason IS NULL
  OR btrim(p_reason)='' OR length(p_reason)>500
- OR p_verification_evidence_digest IS NULL OR p_verification_evidence_digest !~ '^[0-9a-f]{64}
+ OR p_verification_evidence_digest IS NULL OR p_verification_evidence_digest !~ '^[0-9a-f]{64}$' THEN
   RAISE EXCEPTION 'Authenticated qualification review decision and reason required' USING ERRCODE='22023';
  END IF;
  v_reviewer_entity:=core.get_active_entity();
@@ -416,7 +417,7 @@ REVOKE ALL ON FUNCTION agri_tech_lab.submit_installation_technician_qualificatio
 REVOKE ALL ON FUNCTION agri_tech_lab.review_installation_technician_qualification(uuid,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION agri_tech_lab.submit_installation_technician_qualification(text,text,text,text,timestamptz,timestamptz,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION agri_tech_lab.review_installation_technician_qualification(uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION agri_tech_lab.review_installation_technician_qualification(uuid,text,text,text) TO authenticated;
 
 COMMIT;
  THEN
