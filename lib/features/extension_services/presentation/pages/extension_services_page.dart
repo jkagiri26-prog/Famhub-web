@@ -817,7 +817,7 @@ class _CreateServiceListingFormState extends State<_CreateServiceListingForm> {
             DropdownMenuItem(value: 'hourly', child: Text('Hourly')),
             DropdownMenuItem(value: 'free', child: Text('Free')),
           ],
-          onChanged: _saving ? null : (value) => setState(() {
+          onChanged: _saving || _funding != 'commercial' ? null : (value) => setState(() {
             _pricing = value ?? 'quote';
             if (_pricing == 'free') _price.text = '0';
           }),
