@@ -1199,7 +1199,15 @@ class _ProviderAppointmentsWorkspaceState extends State<_ProviderAppointmentsWor
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Appointments', style: TextStyle(fontWeight: FontWeight.w700)),
+        Row(children: [
+          const Expanded(child: Text('Appointments',
+              style: TextStyle(fontWeight: FontWeight.w700))),
+          IconButton(
+            onPressed: _loading ? null : _load,
+            tooltip: 'Refresh appointments',
+            icon: const Icon(Icons.refresh),
+          ),
+        ]),
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(10),
