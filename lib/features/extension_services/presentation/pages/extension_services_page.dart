@@ -1126,6 +1126,108 @@ class _ProviderRequestsWorkspaceState extends State<_ProviderRequestsWorkspace> 
             onInformation: () => _showMessageAction(request, 'request_information'),
             onPropose: () => _showProposal(request),
           ),
+        const SizedBox(height: 16),
+        _ProviderAppointmentsWorkspace(providerId: widget.providerId),
+      ],
+    );
+  }
+}
+
+class _ProviderAppointmentsWorkspace extends StatefulWidget {
+  const _ProviderAppointmentsWorkspace({required this.providerId});
+  final String providerId;
+
+  @override
+  State<_ProviderAppointmentsWorkspace> createState() => _ProviderAppointmentsWorkspaceState();
+}
+
+class _ProviderAppointmentsWorkspaceState extends State<_ProviderAppointmentsWorkspace> {
+  final SupabaseClient _client = Supabase.instance.client;
+  bool _loading = true;
+  List<Map<String, dynamic>> _appointments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final rows = await _client
+          .from('service_appointments')
+          .select('id,service_request_id,starts_at,ends_at,delivery_mode,'
+              'meeting_details,status,location_id')
+          .eq('provider_id', widget.providerId)
+          .order('starts_at')
+          .limit(100);
+      if (!mounted) return;
+      setState(() {
+        _appointments = rows.cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _complete(Map<String, dynamic> appointment) async {
+    try {
+      await _client.rpc('complete_service_request', params: {
+        'p_request_id': appointment['service_request_id'],
+      });
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Service marked as completed.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not complete this service. Confirm it is scheduled and try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final upcoming = _appointments.where((a) => a['status'] == 'confirmed').toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Appointments', style: TextStyle(fontWeight: FontWeight.w700)),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.all(10),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (upcoming.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('No confirmed appointments yet.'),
+          )
+        else
+          for (final appointment in upcoming)
+            Card(
+              margin: const EdgeInsets.only(top: 8),
+              child: ListTile(
+                leading: const Icon(Icons.event_available_outlined),
+                title: Text(DateTime.parse(appointment['starts_at'].toString())
+                    .toLocal().toString().substring(0, 16)),
+                subtitle: Text(
+                  '${appointment['delivery_mode']} · Ends ${DateTime.parse(appointment['ends_at'].toString()).toLocal().toString().substring(0, 16)}'
+                  '${appointment['meeting_details'] == null ? '' : '\n${appointment['meeting_details']}'}',
+                ),
+                isThreeLine: appointment['meeting_details'] != null,
+                trailing: IconButton(
+                  tooltip: 'Mark service completed',
+                  onPressed: () => _complete(appointment),
+                  icon: const Icon(Icons.task_alt),
+                ),
+              ),
+            ),
       ],
     );
   }
