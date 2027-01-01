@@ -442,6 +442,19 @@ class _ProviderWorkspaceCardState extends State<_ProviderWorkspaceCard> {
         providerId = _provider!['id'].toString();
       }
 
+      if (_provider != null &&
+          _provider!['lifecycle_status']?.toString() == 'draft') {
+        await _client
+            .from('service_provider_workspace')
+            .update({
+              'provider_kind': _kind,
+              'display_name': name,
+              'description': _description.text.trim().isEmpty
+                  ? null
+                  : _description.text.trim(),
+            })
+            .eq('id', providerId);
+      }
       if (_provider == null ||
           _provider!['lifecycle_status']?.toString() == 'draft') {
         await _client.rpc(
