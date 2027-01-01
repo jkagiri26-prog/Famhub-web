@@ -703,6 +703,14 @@ class _CreateServiceListingFormState extends State<_CreateServiceListingForm> {
       setState(() => _error = 'Free, sponsored and programme-supported services must be priced at zero.');
       return;
     }
+    if (_pricing != 'quote' && _pricing != 'free' && amount <= 0) {
+      setState(() => _error = 'Fixed and hourly services need a price greater than zero.');
+      return;
+    }
+    if (_funding != 'commercial' && _pricing != 'free') {
+      setState(() => _error = 'Non-commercial services must use the free pricing model.');
+      return;
+    }
     setState(() { _saving = true; _error = null; });
     try {
       await _client.schema('marketplace').from('listings').insert({
@@ -837,7 +845,10 @@ class _CreateServiceListingFormState extends State<_CreateServiceListingForm> {
           ],
           onChanged: _saving ? null : (value) => setState(() {
             _funding = value ?? 'commercial';
-            if (_funding != 'commercial') _price.text = '0';
+            if (_funding != 'commercial') {
+              _price.text = '0';
+              _pricing = 'free';
+            }
           }),
         ),
         const SizedBox(height: 9),
