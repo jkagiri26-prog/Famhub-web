@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
 
 import 'package:famhub_app/features/farm_management/presentation/pages/farmer_advisor_page.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
@@ -9,14 +11,14 @@ import 'package:famhub_app/shared/widgets/headers/section_header_widget.dart';
 /// Extension Services is a discovery and request surface over the shared
 /// marketplace listings and the verified Entity-backed provider directory.
 /// It deliberately does not create a second service catalogue.
-class ExtensionServicesPage extends StatefulWidget {
+class ExtensionServicesPage extends ConsumerStatefulWidget {
   const ExtensionServicesPage({super.key});
 
   @override
-  State<ExtensionServicesPage> createState() => _ExtensionServicesPageState();
+  ConsumerState<ExtensionServicesPage> createState() => _ExtensionServicesPageState();
 }
 
-class _ExtensionServicesPageState extends State<ExtensionServicesPage> {
+class _ExtensionServicesPageState extends ConsumerState<ExtensionServicesPage> {
   final SupabaseClient _client = Supabase.instance.client;
   final TextEditingController _searchController = TextEditingController();
 
@@ -254,6 +256,8 @@ class _ExtensionServicesPageState extends State<ExtensionServicesPage> {
             ),
             const SizedBox(height: 16),
             _AiDoctorCard(onTap: _openAiDoctor),
+            const SizedBox(height: 20),
+            _ProviderWorkspaceCard(entityId: ref.watch(contextProvider).entityId),
             const SizedBox(height: 24),
             const SectionHeaderWidget(title: 'Find an expert or service'),
             const SizedBox(height: 10),
@@ -330,6 +334,268 @@ class _ExtensionServicesPageState extends State<ExtensionServicesPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Provider self-service is scoped to the currently active, authorized Entity.
+/// The database remains authoritative for entity membership and verification.
+class _ProviderWorkspaceCard extends StatefulWidget {
+  const _ProviderWorkspaceCard({required this.entityId});
+  final String? entityId;
+
+  @override
+  State<_ProviderWorkspaceCard> createState() => _ProviderWorkspaceCardState();
+}
+
+class _ProviderWorkspaceCardState extends State<_ProviderWorkspaceCard> {
+  final SupabaseClient _client = Supabase.instance.client;
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  String _kind = 'individual';
+  Map<String, dynamic>? _provider;
+  bool _loading = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProviderWorkspaceCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entityId != widget.entityId) _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final entityId = widget.entityId;
+    if (entityId == null || entityId.isEmpty) {
+      if (mounted) setState(() { _provider = null; _loading = false; });
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final row = await _client
+          .from('service_provider_workspace')
+          .select('id,entity_id,provider_kind,display_name,description,'
+              'verification_status,lifecycle_status,submitted_at,verified_at')
+          .eq('entity_id', entityId)
+          .maybeSingle();
+      if (!mounted) return;
+      setState(() {
+        _provider = row;
+        if (row != null) {
+          _kind = row['provider_kind']?.toString() ?? 'individual';
+          _name.text = row['display_name']?.toString() ?? '';
+          _description.text = row['description']?.toString() ?? '';
+        }
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load this Entity’s provider profile.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _saveAndSubmit() async {
+    final entityId = widget.entityId;
+    final name = _name.text.trim();
+    if (entityId == null || entityId.isEmpty) {
+      setState(() => _error = 'Choose an authorized Entity context first.');
+      return;
+    }
+    if (name.length < 2) {
+      setState(() => _error = 'Enter a provider or institution name.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      String providerId;
+      if (_provider == null) {
+        final result = await _client.rpc(
+          'register_service_provider',
+          params: {
+            'p_entity_id': entityId,
+            'p_provider_kind': _kind,
+            'p_display_name': name,
+            'p_description': _description.text.trim().isEmpty
+                ? null
+                : _description.text.trim(),
+          },
+        );
+        providerId = result.toString();
+      } else {
+        providerId = _provider!['id'].toString();
+      }
+
+      if (_provider == null ||
+          _provider!['lifecycle_status']?.toString() == 'draft') {
+        await _client.rpc(
+          'submit_service_provider',
+          params: {'p_provider_id': providerId},
+        );
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Provider profile submitted for Vunio verification.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString().toLowerCase().contains('duplicate')
+            ? 'A provider profile already exists for this Entity. Refresh to load it.'
+            : 'We could not submit the provider profile. Check your Entity permissions and try again.';
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entityId = widget.entityId;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.business_center_outlined),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Services workspace',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+              IconButton(
+                tooltip: 'Refresh provider profile',
+                onPressed: _loading || entityId == null ? null : _load,
+                icon: const Icon(Icons.refresh),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            const Text(
+              'Register your active Entity as an agricultural service provider, '
+              'institution or independent expert.',
+              style: TextStyle(fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            if (entityId == null || entityId.isEmpty)
+              const Text('Select an authorized Entity workspace to manage its provider profile.')
+            else if (_loading)
+              const Center(child: Padding(
+                padding: EdgeInsets.all(12),
+                child: CircularProgressIndicator(),
+              ))
+            else if (_provider != null &&
+                _provider!['lifecycle_status']?.toString() != 'draft')
+              _ProviderStatus(provider: _provider!)
+            else ...[
+              DropdownButtonFormField<String>(
+                value: _kind,
+                decoration: const InputDecoration(labelText: 'Provider type'),
+                items: const [
+                  DropdownMenuItem(value: 'individual', child: Text('Individual expert')),
+                  DropdownMenuItem(value: 'organisation', child: Text('Organisation / business')),
+                  DropdownMenuItem(value: 'institution', child: Text('Institution / programme')),
+                ],
+                onChanged: _saving ? null : (value) {
+                  if (value != null) setState(() => _kind = value);
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _name,
+                enabled: !_saving,
+                decoration: const InputDecoration(
+                  labelText: 'Public provider name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _description,
+                enabled: !_saving,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'About your services',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _saving ? null : _saveAndSubmit,
+                  icon: _saving
+                      ? const SizedBox(width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.verified_user_outlined),
+                  label: Text(_saving ? 'Submitting…' : 'Submit provider profile'),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 12,
+              )),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderStatus extends StatelessWidget {
+  const _ProviderStatus({required this.provider});
+  final Map<String, dynamic> provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final lifecycle = provider['lifecycle_status']?.toString() ?? 'draft';
+    final verification = provider['verification_status']?.toString() ?? 'pending';
+    final verified = verification == 'verified' && lifecycle == 'active';
+    final message = verified
+        ? 'Your provider profile is verified and active. You can now publish service listings.'
+        : lifecycle == 'submitted'
+            ? 'Your profile has been submitted and is awaiting Vunio verification. Service listings become publicly visible after approval.'
+            : 'Your provider profile is saved as a draft.';
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(verified ? Icons.verified : Icons.hourglass_top,
+            color: verified ? Colors.green : Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(provider['display_name']?.toString() ?? 'Provider profile',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(message, style: const TextStyle(fontSize: 12, height: 1.4)),
+          ],
+        )),
+      ],
     );
   }
 }
