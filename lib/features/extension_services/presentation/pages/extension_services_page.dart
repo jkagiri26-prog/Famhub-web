@@ -308,6 +308,8 @@ class _ExtensionServicesPageState extends ConsumerState<ExtensionServicesPage> {
                   onRequest: () => _requestService(listing),
                 ),
             ],
+            const SizedBox(height: 20),
+            _MyServiceRequestsWorkspace(profileId: ref.watch(contextProvider).profileId),
             const SizedBox(height: 24),
             const SectionHeaderWidget(title: 'Areas of support'),
             const SizedBox(height: 10),
@@ -1289,6 +1291,263 @@ class _ProviderRequestCard extends StatelessWidget {
                 OutlinedButton(onPressed: onPropose, child: const Text('Propose time / price')),
                 OutlinedButton(onPressed: onDecline, child: const Text('Decline')),
                 FilledButton(onPressed: onAccept, child: const Text('Accept')),
+              ]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _MyServiceRequestsWorkspace extends StatefulWidget {
+  const _MyServiceRequestsWorkspace({required this.profileId});
+  final String? profileId;
+
+  @override
+  State<_MyServiceRequestsWorkspace> createState() => _MyServiceRequestsWorkspaceState();
+}
+
+class _MyServiceRequestsWorkspaceState extends State<_MyServiceRequestsWorkspace> {
+  final SupabaseClient _client = Supabase.instance.client;
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _requests = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MyServiceRequestsWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profileId != widget.profileId) _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.profileId == null) {
+      if (mounted) setState(() { _requests = []; _loading = false; });
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await _client
+          .from('service_requests')
+          .select('id,listing_id,request_message,status,provider_message,'
+              'proposed_start_at,proposed_end_at,offered_price,agreed_price,currency,created_at')
+          .eq('requester_profile_id', widget.profileId!)
+          .order('created_at', ascending: false)
+          .limit(50);
+      if (!mounted) return;
+      setState(() {
+        _requests = rows.cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Your service requests could not be loaded. Please refresh.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _confirm(Map<String, dynamic> request) async {
+    DateTime? start = request['proposed_start_at'] == null
+        ? null
+        : DateTime.tryParse(request['proposed_start_at'].toString())?.toLocal();
+    DateTime? end = request['proposed_end_at'] == null
+        ? null
+        : DateTime.tryParse(request['proposed_end_at'].toString())?.toLocal();
+    final selected = await showDialog<DateTimeRange>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Confirm service appointment'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(start == null
+                  ? 'Choose a suitable appointment date and time.'
+                  : 'The provider proposed the time below. You can adjust it before confirming.'),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today),
+                label: Text(start == null
+                    ? 'Choose date'
+                    : '${start!.year}-${start!.month.toString().padLeft(2,'0')}-${start!.day.toString().padLeft(2,'0')}'),
+                onPressed: () async {
+                  final date = await showDatePicker(
+                    context: ctx,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                    initialDate: start ?? DateTime.now().add(const Duration(days: 1)),
+                  );
+                  if (date != null) setDialogState(() {
+                    start = DateTime(date.year,date.month,date.day,9);
+                    end = start!.add(const Duration(hours: 1));
+                  });
+                },
+              ),
+              if (start != null)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: Text(TimeOfDay.fromDateTime(start!).format(ctx)),
+                  onPressed: () async {
+                    final time = await showTimePicker(
+                      context: ctx,
+                      initialTime: TimeOfDay.fromDateTime(start!),
+                    );
+                    if (time != null) setDialogState(() {
+                      start = DateTime(start!.year,start!.month,start!.day,time.hour,time.minute);
+                      end = start!.add(const Duration(hours: 1));
+                    });
+                  },
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: start == null || start!.isBefore(DateTime.now())
+                  ? null
+                  : () => Navigator.pop(ctx, DateTimeRange(start: start!, end: end!)),
+              child: const Text('Confirm appointment'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null) return;
+    try {
+      await _client.rpc('confirm_service_request', params: {
+        'p_request_id': request['id'],
+        'p_starts_at': selected.start.toUtc().toIso8601String(),
+        'p_ends_at': selected.end.toUtc().toIso8601String(),
+        'p_agreed_price': request['offered_price'],
+        'p_location_id': null,
+      });
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Appointment confirmed with the provider.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Appointment could not be confirmed. Check the provider’s price offer and proposed time.')),
+      );
+    }
+  }
+
+  Future<void> _withdraw(Map<String, dynamic> request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Withdraw service request?'),
+        content: const Text('The provider will no longer be able to proceed with this request.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep request')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Withdraw')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _client.rpc('withdraw_service_request', params: {
+        'p_request_id': request['id'],
+        'p_reason': 'Withdrawn by requester',
+      });
+      await _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This request can no longer be withdrawn.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Expanded(child: Text('My service requests',
+                  style: TextStyle(fontWeight: FontWeight.w700))),
+              IconButton(onPressed: _loading ? null : _load,
+                  tooltip: 'Refresh my requests', icon: const Icon(Icons.refresh)),
+            ]),
+            if (widget.profileId == null)
+              const Text('Sign in to track service requests.')
+            else if (_loading)
+              const Center(child: Padding(
+                padding: EdgeInsets.all(10), child: CircularProgressIndicator(),
+              ))
+            else if (_error != null)
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
+            else if (_requests.isEmpty)
+              const Text('Requests you send to providers will appear here.')
+            else
+              for (final request in _requests) _MyServiceRequestCard(
+                request: request,
+                onConfirm: () => _confirm(request),
+                onWithdraw: () => _withdraw(request),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MyServiceRequestCard extends StatelessWidget {
+  const _MyServiceRequestCard({
+    required this.request,
+    required this.onConfirm,
+    required this.onWithdraw,
+  });
+  final Map<String, dynamic> request;
+  final VoidCallback onConfirm;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = request['status']?.toString() ?? 'submitted';
+    final canConfirm = status == 'proposed' || status == 'accepted';
+    final canWithdraw = ['submitted','information_requested','proposed','accepted'].contains(status);
+    final price = request['offered_price'] ?? request['agreed_price'];
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Request · ${status.replaceAll('_',' ')}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 5),
+            Text(request['request_message']?.toString() ?? ''),
+            if (request['provider_message'] != null) ...[
+              const SizedBox(height: 5),
+              Text('Provider: ${request['provider_message']}'),
+            ],
+            if (request['proposed_start_at'] != null)
+              Text('Proposed time: ${DateTime.parse(request['proposed_start_at'].toString()).toLocal()}'),
+            if (price != null) Text('Price offered/agreed: ${request['currency']} $price'),
+            if (canConfirm || canWithdraw) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                if (canConfirm)
+                  FilledButton(onPressed: onConfirm, child: const Text('Confirm appointment')),
+                if (canWithdraw)
+                  TextButton(onPressed: onWithdraw, child: const Text('Withdraw')),
               ]),
             ],
           ],
