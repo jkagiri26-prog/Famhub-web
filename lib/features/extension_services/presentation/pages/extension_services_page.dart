@@ -1392,7 +1392,9 @@ class _MyServiceRequestsWorkspaceState extends State<_MyServiceRequestsWorkspace
                     context: ctx,
                     firstDate: DateTime.now(),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
-                    initialDate: start ?? DateTime.now().add(const Duration(days: 1)),
+                    initialDate: start != null && start!.isAfter(DateTime.now())
+                        ? start!
+                        : DateTime.now().add(const Duration(days: 1)),
                   );
                   if (date != null) setDialogState(() {
                     start = DateTime(date.year,date.month,date.day,9);
