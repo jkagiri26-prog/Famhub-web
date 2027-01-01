@@ -51,7 +51,7 @@ class _ExtensionServicesPageState extends State<ExtensionServicesPage> {
         _client
             .from('service_provider_directory')
             .select(
-              'id,entity_id,provider_kind,display_name,description,'
+              'id,provider_kind,display_name,description,
               'public_email,public_phone,public_website,verification_status,'
               'lifecycle_status,verified_at',
             )
