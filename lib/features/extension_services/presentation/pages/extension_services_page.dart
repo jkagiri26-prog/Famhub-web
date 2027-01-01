@@ -53,7 +53,7 @@ class _ExtensionServicesPageState extends ConsumerState<ExtensionServicesPage> {
         _client
             .from('service_provider_directory')
             .select(
-              'id,provider_kind,display_name,description,
+              'id,provider_kind,display_name,description,'
               'public_email,public_phone,public_website,verification_status,'
               'lifecycle_status,verified_at',
             )
@@ -609,6 +609,8 @@ class _ProviderStatus extends StatelessWidget {
             if (verified) ...[
               const SizedBox(height: 12),
               _CreateServiceListingForm(provider: provider),
+              const SizedBox(height: 12),
+              _ProviderRequestsWorkspace(providerId: provider['id'].toString()),
             ],
           ],
         )),
@@ -884,6 +886,312 @@ class _CreateServiceListingFormState extends State<_CreateServiceListingForm> {
           style: TextStyle(fontSize: 11, height: 1.4),
         ),
       ],
+    );
+  }
+}
+
+
+class _ProviderRequestsWorkspace extends StatefulWidget {
+  const _ProviderRequestsWorkspace({required this.providerId});
+  final String providerId;
+
+  @override
+  State<_ProviderRequestsWorkspace> createState() => _ProviderRequestsWorkspaceState();
+}
+
+class _ProviderRequestsWorkspaceState extends State<_ProviderRequestsWorkspace> {
+  final SupabaseClient _client = Supabase.instance.client;
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _requests = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProviderRequestsWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.providerId != widget.providerId) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await _client
+          .from('service_requests')
+          .select('id,listing_id,request_message,preferred_start_at,preferred_end_at,'
+              'proposed_start_at,proposed_end_at,offered_price,agreed_price,currency,'
+              'status,provider_message,created_at')
+          .eq('provider_id', widget.providerId)
+          .order('created_at', ascending: false)
+          .limit(100);
+      if (!mounted) return;
+      setState(() {
+        _requests = rows.cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load provider requests. Check your Entity permissions and connection.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _respond(
+    Map<String, dynamic> request,
+    String action, {
+    String? message,
+    DateTime? startsAt,
+    DateTime? endsAt,
+    double? offeredPrice,
+  }) async {
+    try {
+      await _client.rpc('respond_to_service_request', params: {
+        'p_request_id': request['id'],
+        'p_action': action,
+        'p_message': message,
+        'p_proposed_start_at': startsAt?.toUtc().toIso8601String(),
+        'p_proposed_end_at': endsAt?.toUtc().toIso8601String(),
+        'p_offered_price': offeredPrice,
+      });
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(switch (action) {
+          'accept' => 'Request accepted.',
+          'decline' => 'Request declined.',
+          'request_information' => 'More information requested.',
+          _ => 'Proposal sent to the requester.',
+        })),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your response could not be sent. Refresh and try again.')),
+      );
+    }
+  }
+
+  Future<void> _showMessageAction(Map<String, dynamic> request, String action) async {
+    final controller = TextEditingController();
+    final message = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(action == 'decline' ? 'Decline request' : 'Request more information'),
+        content: TextField(
+          controller: controller,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Message to requester',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (message == null) return;
+    await _respond(request, action, message: message.isEmpty ? null : message);
+  }
+
+  Future<void> _showProposal(Map<String, dynamic> request) async {
+    final messageController = TextEditingController();
+    final priceController = TextEditingController(
+      text: request['offered_price']?.toString() ?? '',
+    );
+    DateTime? start;
+    DateTime? end;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Propose an appointment'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: ctx,
+                      firstDate: DateTime.now().add(const Duration(minutes: 5)),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate: DateTime.now().add(const Duration(days: 1)),
+                    );
+                    if (date != null) setDialogState(() {
+                      start = DateTime(date.year, date.month, date.day, 9);
+                      end = start!.add(const Duration(hours: 1));
+                    });
+                  },
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(start == null ? 'Choose date (default 9:00 AM)' :
+                    '${start!.year}-${start!.month.toString().padLeft(2,'0')}-${start!.day.toString().padLeft(2,'0')}'),
+                ),
+                const SizedBox(height: 8),
+                if (start != null)
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final time = await showTimePicker(context: ctx, initialTime: TimeOfDay.fromDateTime(start!));
+                      if (time != null) setDialogState(() {
+                        start = DateTime(start!.year,start!.month,start!.day,time.hour,time.minute);
+                        end = start!.add(const Duration(hours: 1));
+                      });
+                    },
+                    icon: const Icon(Icons.schedule),
+                    label: Text('Start: ${TimeOfDay.fromDateTime(start!).format(ctx)} (1 hour)'),
+                  ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: priceController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Offered price (KES; leave blank if not applicable)'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: messageController,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Message (optional)'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: start == null ? null : () {
+                final raw = priceController.text.trim();
+                final price = raw.isEmpty ? null : double.tryParse(raw);
+                if (raw.isNotEmpty && (price == null || price < 0)) return;
+                Navigator.pop(ctx, {
+                  'start': start, 'end': end, 'price': price,
+                  'message': messageController.text.trim(),
+                });
+              },
+              child: const Text('Send proposal'),
+            ),
+          ],
+        ),
+      ),
+    );
+    messageController.dispose();
+    priceController.dispose();
+    if (result == null) return;
+    await _respond(
+      request,
+      'propose',
+      message: (result['message'] as String).isEmpty ? null : result['message'] as String,
+      startsAt: result['start'] as DateTime,
+      endsAt: result['end'] as DateTime,
+      offeredPrice: result['price'] as double?,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const Expanded(child: Text('Incoming service requests',
+              style: TextStyle(fontWeight: FontWeight.w700))),
+          IconButton(onPressed: _loading ? null : _load,
+              tooltip: 'Refresh requests', icon: const Icon(Icons.refresh)),
+        ]),
+        if (_loading)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(12), child: CircularProgressIndicator(),
+          ))
+        else if (_error != null)
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
+        else if (_requests.isEmpty)
+          const Text('No service requests yet. New requests will appear here.')
+        else
+          for (final request in _requests) _ProviderRequestCard(
+            request: request,
+            onAccept: () => _respond(request, 'accept'),
+            onDecline: () => _showMessageAction(request, 'decline'),
+            onInformation: () => _showMessageAction(request, 'request_information'),
+            onPropose: () => _showProposal(request),
+          ),
+      ],
+    );
+  }
+}
+
+class _ProviderRequestCard extends StatelessWidget {
+  const _ProviderRequestCard({
+    required this.request,
+    required this.onAccept,
+    required this.onDecline,
+    required this.onInformation,
+    required this.onPropose,
+  });
+
+  final Map<String, dynamic> request;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+  final VoidCallback onInformation;
+  final VoidCallback onPropose;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = request['status']?.toString() ?? 'submitted';
+    final actionable = status == 'submitted' || status == 'information_requested';
+    final created = DateTime.tryParse(request['created_at']?.toString() ?? '')?.toLocal();
+    final offered = request['offered_price'];
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.inbox_outlined, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Request · ${status.replaceAll('_', ' ')}',
+                  style: const TextStyle(fontWeight: FontWeight.w700))),
+            ]),
+            if (created != null) ...[
+              const SizedBox(height: 3),
+              Text('Received: ${created.toString().substring(0, 16)}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+            const SizedBox(height: 8),
+            Text(request['request_message']?.toString() ?? ''),
+            if (request['provider_message'] != null) ...[
+              const SizedBox(height: 6),
+              Text('Your last message: ${request['provider_message']}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (request['proposed_start_at'] != null)
+              Text('Proposed: ${DateTime.parse(request['proposed_start_at'].toString()).toLocal()}'),
+            if (offered != null) Text('Offered: KES $offered'),
+            if (actionable) ...[
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                OutlinedButton(onPressed: onInformation, child: const Text('Ask for details')),
+                OutlinedButton(onPressed: onPropose, child: const Text('Propose time / price')),
+                OutlinedButton(onPressed: onDecline, child: const Text('Decline')),
+                FilledButton(onPressed: onAccept, child: const Text('Accept')),
+              ]),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
