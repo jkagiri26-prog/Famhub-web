@@ -211,11 +211,14 @@ begin
   raise exception 'Appointment must have a valid future time window' using errcode='23514';
  end if;
  select * into v_listing from marketplace.listings where id=v_request.listing_id;
- v_price:=coalesce(p_agreed_price,v_request.offered_price,
+ v_price:=coalesce(v_request.offered_price,
   case when v_listing.service_pricing_model in ('fixed','hourly') then v_listing.price_per_unit
    when v_listing.service_pricing_model='free' then 0 end);
  if v_price is null or v_price<0 then
-  raise exception 'The service price must be agreed before confirmation' using errcode='23514';
+  raise exception 'The provider must agree a price before appointment confirmation' using errcode='23514';
+ end if;
+ if p_agreed_price is not null and p_agreed_price is distinct from v_price then
+  raise exception 'The requester cannot change the provider-confirmed price' using errcode='42501';
  end if;
  if v_listing.service_funding_type<>'commercial' and v_price<>0 then
   raise exception 'Sponsored or programme-supported services cannot charge the requester' using errcode='23514';
