@@ -606,8 +606,272 @@ class _ProviderStatus extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(message, style: const TextStyle(fontSize: 12, height: 1.4)),
+            if (verified) ...[
+              const SizedBox(height: 12),
+              _CreateServiceListingForm(provider: provider),
+            ],
           ],
         )),
+      ],
+    );
+  }
+}
+
+
+/// Creates service listings in the canonical marketplace.listings table.
+/// Entity and provider IDs are taken from the active verified provider profile;
+/// taxonomy and location IDs are selected from canonical reference tables.
+class _CreateServiceListingForm extends StatefulWidget {
+  const _CreateServiceListingForm({required this.provider});
+  final Map<String, dynamic> provider;
+
+  @override
+  State<_CreateServiceListingForm> createState() => _CreateServiceListingFormState();
+}
+
+class _CreateServiceListingFormState extends State<_CreateServiceListingForm> {
+  final SupabaseClient _client = Supabase.instance.client;
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _price = TextEditingController(text: '0');
+  List<Map<String, dynamic>> _categories = [];
+  List<Map<String, dynamic>> _locations = [];
+  String? _categoryId;
+  String? _locationId;
+  String _pricing = 'quote';
+  String _funding = 'commercial';
+  String _delivery = 'in_person';
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOptions();
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadOptions() async {
+    try {
+      final domain = await _client.schema('core').from('domains')
+          .select('id').eq('name', 'services').eq('is_active', true).maybeSingle();
+      if (domain == null) throw Exception('Services taxonomy is unavailable');
+      final results = await Future.wait([
+        _client.schema('core').from('categories')
+            .select('id,name').eq('domain_id', domain['id'])
+            .eq('is_active', true).order('name').limit(200),
+        _client.schema('core').from('locations')
+            .select('id,name').eq('is_active', true)
+            .order('name').limit(500),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _categories = (results[0] as List).cast<Map<String, dynamic>>();
+        _locations = (results[1] as List).cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load service categories or locations. Please retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _publish() async {
+    final title = _title.text.trim();
+    if (title.length < 3 || _categoryId == null || _locationId == null) {
+      setState(() => _error = 'Enter a title and choose a service category and location.');
+      return;
+    }
+    final amount = double.tryParse(_price.text.trim());
+    if (amount == null || amount < 0) {
+      setState(() => _error = 'Enter a valid non-negative price.');
+      return;
+    }
+    final freeOrSponsored = _pricing == 'free' || _funding != 'commercial';
+    if (freeOrSponsored && amount != 0) {
+      setState(() => _error = 'Free, sponsored and programme-supported services must be priced at zero.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      await _client.schema('marketplace').from('listings').insert({
+        'entity_id': widget.provider['entity_id'],
+        'title': title,
+        'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
+        'price_per_unit': amount,
+        'currency': 'KES',
+        'location_id': _locationId,
+        'status': 'active',
+        'listing_type': 'service',
+        'service_provider_id': widget.provider['id'],
+        'service_category_id': _categoryId,
+        'service_pricing_model': _pricing,
+        'service_funding_type': _funding,
+        'service_delivery_mode': _delivery,
+        'variant_id': null,
+        'stock_id': null,
+        'quantity_offered': null,
+      });
+      if (!mounted) return;
+      _title.clear();
+      _description.clear();
+      _price.text = '0';
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Service listing published to Vunio Marketplace and Extension Services.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        final raw = error.toString().toLowerCase();
+        _error = raw.contains('row-level security') || raw.contains('permission')
+            ? 'This Entity needs active selling permission to publish a service.'
+            : 'The service could not be published. Check the details and try again.';
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 24),
+        const Text('Publish a service',
+            style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _title,
+          enabled: !_saving,
+          decoration: const InputDecoration(
+            labelText: 'Service title',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 9),
+        TextField(
+          controller: _description,
+          enabled: !_saving,
+          minLines: 2,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'What does this service include?',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: _categoryId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Canonical service category'),
+          items: _categories.map((row) => DropdownMenuItem(
+            value: row['id'].toString(),
+            child: Text(row['name'].toString(), overflow: TextOverflow.ellipsis),
+          )).toList(),
+          onChanged: _saving ? null : (value) => setState(() => _categoryId = value),
+        ),
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: _locationId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Service location / coverage base'),
+          items: _locations.map((row) => DropdownMenuItem(
+            value: row['id'].toString(),
+            child: Text(row['name'].toString(), overflow: TextOverflow.ellipsis),
+          )).toList(),
+          onChanged: _saving ? null : (value) => setState(() => _locationId = value),
+        ),
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: _pricing,
+          decoration: const InputDecoration(labelText: 'Pricing model'),
+          items: const [
+            DropdownMenuItem(value: 'quote', child: Text('Request a quote')),
+            DropdownMenuItem(value: 'fixed', child: Text('Fixed price')),
+            DropdownMenuItem(value: 'hourly', child: Text('Hourly')),
+            DropdownMenuItem(value: 'free', child: Text('Free')),
+          ],
+          onChanged: _saving ? null : (value) => setState(() {
+            _pricing = value ?? 'quote';
+            if (_pricing == 'free') _price.text = '0';
+          }),
+        ),
+        const SizedBox(height: 9),
+        TextField(
+          controller: _price,
+          enabled: !_saving && _pricing != 'free' && _funding == 'commercial',
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Price (KES; use 0 for quote/free)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: _funding,
+          decoration: const InputDecoration(labelText: 'Funding'),
+          items: const [
+            DropdownMenuItem(value: 'commercial', child: Text('Commercial')),
+            DropdownMenuItem(value: 'public_free', child: Text('Public free')),
+            DropdownMenuItem(value: 'sponsored', child: Text('Sponsored')),
+            DropdownMenuItem(value: 'programme_supported', child: Text('Programme supported')),
+            DropdownMenuItem(value: 'community_supported', child: Text('Community supported')),
+          ],
+          onChanged: _saving ? null : (value) => setState(() {
+            _funding = value ?? 'commercial';
+            if (_funding != 'commercial') _price.text = '0';
+          }),
+        ),
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: _delivery,
+          decoration: const InputDecoration(labelText: 'Delivery mode'),
+          items: const [
+            DropdownMenuItem(value: 'in_person', child: Text('In person')),
+            DropdownMenuItem(value: 'remote', child: Text('Remote / online')),
+            DropdownMenuItem(value: 'hybrid', child: Text('Hybrid')),
+          ],
+          onChanged: _saving ? null : (value) => setState(() => _delivery = value ?? 'in_person'),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
+        ],
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _saving ? null : _publish,
+            icon: _saving
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.publish),
+            label: Text(_saving ? 'Publishing…' : 'Publish service listing'),
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Published services appear in the shared Marketplace and Extension Services catalogue. '
+          'The active Entity must have selling permission.',
+          style: TextStyle(fontSize: 11, height: 1.4),
+        ),
       ],
     );
   }
