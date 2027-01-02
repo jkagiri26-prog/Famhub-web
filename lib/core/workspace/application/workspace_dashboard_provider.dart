@@ -57,8 +57,9 @@ import 'package:famhub_app/core/workspace/domain/workspace_catalog_item.dart';
 class WorkspaceDashboardCatalog {
   /// workspace type → ordered module keys (first = primary experience)
   ///
-  /// Only the retained workspace types get a curated workspace dashboard:
-  ///   farmer, trader/supplier, institution, admin.
+  /// Curated operational landing pages are mapped for supported workspaces:
+  ///   farmer, trader/supplier, institution, service_provider,
+  ///   knowledge_partner, admin.
   ///
   /// The Admin workspace's primary experience is the Admin Console
   /// (`admin_console`). Whether the console's capabilities are actually
