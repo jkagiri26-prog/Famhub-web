@@ -93,6 +93,19 @@ class WorkspaceDashboardCatalog {
       'opportunities',
       'marketplace',
     ],
+    // Provider operations live inside Extension Services. The page keeps
+    // its public directory and consumer workflows available to everyone;
+    // only its provider-management surface is gated by workspace selection.
+    'service_provider': [
+      'extension_services',
+      'marketplace',
+      'analytics',
+    ],
+    'knowledge_partner': [
+      'knowledge',
+      'analytics',
+      'opportunities',
+    ],
     'admin': [
       'admin_console',
     ],
