@@ -4,44 +4,49 @@ import 'package:famhub_app/core/workspace/domain/workspace_catalog_item.dart';
 
 void main() {
   group('WorkspaceCatalogItem.fromRow', () {
-    test('parses a standard system.workspaces row', () {
+    test('parses stable key and display fields from system.workspaces', () {
       final item = WorkspaceCatalogItem.fromRow({
         'id': 'ws-1',
-        'name': 'Trader',
-        'description': 'Trade agricultural produce',
-        'category': 'Trader / Retailer',
-        'icon': 'sell',
+        'key': 'service_provider',
+        'name': 'Service Provider',
+        'description': 'Agricultural service providers',
+        'category': 'Provider',
+        'icon': 'support_agent',
       });
 
       expect(item.id, 'ws-1');
-      expect(item.name, 'Trader');
-      expect(item.description, 'Trade agricultural produce');
-      expect(item.category, 'Trader / Retailer');
-      expect(item.iconKey, 'sell');
+      expect(item.workspaceKey, 'service_provider');
+      expect(item.name, 'Service Provider');
+      expect(item.description, 'Agricultural service providers');
+      expect(item.category, 'Provider');
+      expect(item.iconKey, 'support_agent');
     });
 
-    test('falls back defensively when columns vary', () {
+    test('accepts alternate backend field names', () {
       final item = WorkspaceCatalogItem.fromRow({
         'id': 'ws-2',
-        'title': 'Aggregator',
-        'subtitle': 'Aggregate produce',
-        'workspace_type': 'Aggregator / Suppliers',
+        'workspace_key': 'future_partner',
+        'title': 'Future Partner',
+        'subtitle': 'A future workspace',
+        'workspace_type': 'Partner',
         'icon_key': 'store',
       });
 
-      expect(item.id, 'ws-2');
-      expect(item.name, 'Aggregator');
-      expect(item.description, 'Aggregate produce');
-      expect(item.category, 'Aggregator / Suppliers');
+      expect(item.workspaceKey, 'future_partner');
+      expect(item.name, 'Future Partner');
+      expect(item.description, 'A future workspace');
+      expect(item.category, 'Partner');
       expect(item.iconKey, 'store');
     });
 
-    test('no hardcoded catalog — any future workspace renders', () {
+    test('future workspace types require no frontend enum', () {
       final item = WorkspaceCatalogItem.fromRow({
         'id': 'ws-future',
+        'key': 'labour_service',
         'name': 'Labour Service',
       });
 
+      expect(item.workspaceKey, 'labour_service');
       expect(item.name, 'Labour Service');
       expect(item.category, isNull);
       expect(item.description, isNull);
