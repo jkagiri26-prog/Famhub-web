@@ -35,3 +35,8 @@ This is a navigation aid, not a declaration that every linked audit is current a
 Every substantive implementation record must distinguish design approval from actual implementation, test validation and production deployment. Do not describe work as production-verified without production evidence.
 
 The documentation inventory and branch reconciliation are ongoing. Existing files are not silently moved, renamed or discarded as part of this initial governance entry point.
+
+## Governance and branch audit
+
+- [Documentation governance](DOCUMENTATION_GOVERNANCE.md) — rules for the authoritative project record and branch-to-main reconciliation.
+- [Branch documentation audit (2027-01-02)](BRANCH_DOCUMENTATION_AUDIT_2027-01-02.md) — initial read-only findings on records present in accessible branches but absent from `main`.
