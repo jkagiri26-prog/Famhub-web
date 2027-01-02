@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:famhub_app/core/context_engine/providers/context_provider.dart';
+import 'package:famhub_app/core/workspace/presentation/widgets/selected_workspace_only.dart';
 
 import 'package:famhub_app/features/farm_management/presentation/pages/farmer_advisor_page.dart';
 import 'package:famhub_app/shared/layouts/responsive_wrappers_widget.dart';
@@ -257,7 +258,12 @@ class _ExtensionServicesPageState extends ConsumerState<ExtensionServicesPage> {
             const SizedBox(height: 16),
             _AiDoctorCard(onTap: _openAiDoctor),
             const SizedBox(height: 20),
-            _ProviderWorkspaceCard(entityId: ref.watch(contextProvider).entityId),
+            SelectedWorkspaceOnly(
+              workspaceType: 'service_provider',
+              child: _ProviderWorkspaceCard(
+                entityId: ref.watch(contextProvider).entityId,
+              ),
+            ),
             const SizedBox(height: 24),
             const SectionHeaderWidget(title: 'Find an expert or service'),
             const SizedBox(height: 10),
